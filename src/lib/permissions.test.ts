@@ -1,0 +1,29 @@
+import { espacesVisibles, peutSurDeliberation } from "./permissions";
+
+describe("peutSurDeliberation", () => {
+  const membre = { permissions: [], jurys: [{ deliberationId: 1, qualite: "MEMBRE" as const }] };
+
+  it("donne au membre du jury les droits de SA délibération seulement", () => {
+    expect(peutSurDeliberation(membre, "DOSSIER_STATUER", 1)).toBe(true);
+    expect(peutSurDeliberation(membre, "DOSSIER_STATUER", 2)).toBe(false);
+    expect(peutSurDeliberation(membre, "DELIB_VALIDER", 1)).toBe(false);
+  });
+
+  it("accepte une permission accordée par un rôle", () => {
+    expect(peutSurDeliberation({ permissions: ["DOSSIER_STATUER"], jurys: [] }, "DOSSIER_STATUER", 9)).toBe(true);
+  });
+});
+
+describe("espacesVisibles", () => {
+  it("montre le journal à l'auditeur seulement", () => {
+    expect(espacesVisibles({ permissions: ["AUDIT_CONSULTER"], jurys: [] })).toEqual({
+      deliberations: false,
+      journal: true,
+      gestion: false,
+    });
+  });
+
+  it("montre les délibérations à un membre de jury sans rôle", () => {
+    expect(espacesVisibles({ permissions: [], jurys: [{ deliberationId: 1, qualite: "PRESIDENT" }] }).deliberations).toBe(true);
+  });
+});

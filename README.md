@@ -31,13 +31,3 @@ Les écrans de délibération (M7) utilisent toujours des données fictives tant
 | `pnpm theme` | régénère le thème depuis `tokens/tokens.json` (`--sync` : copie depuis `../delibera-ui`) |
 | `pnpm android` / `pnpm ios` / `pnpm web` | lance sur une plateforme |
 
-## Nettoyage du modèle Expo
-
-Fichiers du modèle `create-expo-app` encore présents, à supprimer :
-
-```bash
-rm -rf src/components src/constants src/hooks src/app/explore.tsx scripts/reset-project.js LICENSE
-pnpm remove @expo/ui expo-glass-effect expo-symbols expo-device expo-web-browser expo-image
-```
-
-Retirer ensuite la ligne `explore` de `src/app/_layout.tsx`.

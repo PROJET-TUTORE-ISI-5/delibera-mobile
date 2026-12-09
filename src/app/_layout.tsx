@@ -31,7 +31,6 @@ function Navigation() {
       <Stack.Protected guard={etat.statut === "connecte"}>
         <Stack.Screen name="(espace)" />
         <Stack.Screen name="index" />
-        <Stack.Screen name="explore" />
       </Stack.Protected>
       <Stack.Protected guard={etat.statut === "etape"}>
         <Stack.Screen name="code" />

@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo-google-fonts/inter": "^0.4.3",
     "@expo/vector-icons": "^15.1.1",
     "@tanstack/react-query": "^5.108.7",
     "expo": "~58.1.2",
@@ -22,6 +23,7 @@
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
+    "react-native-svg": "15.16.0",
     "react-native-web": "~0.21.4",
     "react-native-worklets": "0.13.0",
     "zod": "^4.6.7"
@@ -47,7 +49,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "theme": "node scripts/generer-theme.mjs",
-    "verifier": "pnpm lint && pnpm typecheck && pnpm test"
+    "verifier": "pnpm lint && pnpm typecheck && pnpm test",
+    "icones": "node scripts/generer-icones.mjs"
   },
   "private": true,
   "jest": {

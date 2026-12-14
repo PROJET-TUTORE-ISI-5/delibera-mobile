@@ -22,7 +22,19 @@ module.exports = {
   // l'aperçu web reste en clair (sauf classe « dark » sur <html>).
   darkMode: "class",
   theme: {
-    extend: { colors, borderRadius },
+    extend: {
+      colors,
+      borderRadius,
+      // Inter, chargée par @expo-google-fonts/inter (src/app/_layout.tsx). Une famille par graisse :
+      // sur Android, fontWeight ne choisit pas la variante d'une police chargée. N'utilisez donc
+      // pas font-medium ou font-semibold, mais font-inter-medium, font-inter-semibold…
+      fontFamily: {
+        inter: ["Inter_400Regular"],
+        "inter-medium": ["Inter_500Medium"],
+        "inter-semibold": ["Inter_600SemiBold"],
+        "inter-bold": ["Inter_700Bold"],
+      },
+    },
   },
   plugins: [],
 };

@@ -48,12 +48,14 @@ export function peutSurDeliberation(h: Habilitations, code: CodePermission, deli
   return h.jurys.some((j) => j.deliberationId === deliberationId && PERMISSIONS_JURY[j.qualite].includes(code));
 }
 
-/** Espaces de l'application mobile, selon les habilitations (docs/perimetre.md). */
+/**
+ * Espaces de l'application mobile, selon les habilitations (docs/perimetre.md). Pas d'espace
+ * « Gestion » : la maquette mobile n'en a pas ; import et paramètres se font sur le site web.
+ */
 export function espacesVisibles(h: Habilitations) {
   return {
     deliberations:
       h.jurys.length > 0 || aUneDesPermissions(h, ["DOSSIER_CONSULTER", "PREDELIB_LANCER", "JURY_CONSTITUER"]),
     journal: aUneDesPermissions(h, ["AUDIT_CONSULTER"]),
-    gestion: aUneDesPermissions(h, ["DONNEES_IMPORTER", "PARAM_GERER", "REGLE_GERER"]),
   };
 }

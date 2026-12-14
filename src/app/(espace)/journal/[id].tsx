@@ -29,7 +29,12 @@ export default function EntreeJournal() {
   const e = detail.data?.entree;
 
   return (
-    <Ecran>
+    <Ecran
+      entete={{
+        titre: e?.libelleAction ?? "Entrée du journal",
+        sousTitre: e ? dateHeure(e.dateAction) : undefined,
+      }}
+    >
       {detail.isPending ? <Chargement /> : null}
       {detail.isError ? <MessageErreur message={messageErreur(detail.error)} reessayer={() => detail.refetch()} /> : null}
       {detail.data && e ? (

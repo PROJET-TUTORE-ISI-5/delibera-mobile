@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, View } from "react-native";
 
 import { Bouton, Champ, Ecran, Information, MessageErreur, Texte, Titre } from "@/composants/ui";
 import { config } from "@/lib/config";
+import { CODE_FICTIF } from "@/modules/securite/fictif";
 import { useSession } from "@/modules/securite/session";
 
 /** CU00 – Connexion : adresse et mot de passe (POST /auth/mobile/connexion). */
@@ -41,7 +42,7 @@ export default function Connexion() {
         {config.modeFictif ? (
           <Information>
             Mode fictif : jury@…, gestion@… ou audit@… pour un profil, toute autre adresse pour les trois ;
-            mot de passe quelconque.
+            mot de passe quelconque ; code de vérification {CODE_FICTIF}.
           </Information>
         ) : null}
         <Champ

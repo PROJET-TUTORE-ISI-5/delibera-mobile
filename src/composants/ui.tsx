@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { router } from "expo-router";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -14,68 +15,258 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useCouleurs } from "@/theme/use-couleurs";
 
+import { Icone } from "./icone";
+
 /**
- * Composants de base de l'application, aux couleurs de Délibéra UI (classes générées depuis
- * tokens/tokens.json). Les composants web de delibera-ui ne s'utilisent pas en React Native.
+ * Composants de base de l'application, d'après la maquette « Délibéra Mobile – Maquettes »
+ * (page Composants) et les jetons de Délibéra UI (classes générées depuis tokens/tokens.json).
+ * Les composants web de delibera-ui ne s'utilisent pas en React Native.
  */
 
-function classes(...valeurs: (string | false | null | undefined)[]): string {
+export function classes(...valeurs: (string | false | null | undefined)[]): string {
   return valeurs.filter(Boolean).join(" ");
 }
 
-/** Écran : fond de l'application, marges sûres, défilement. */
-export function Ecran({
+// ---------------------------------------------------------------------------------------------
+// Typographie : les styles de texte de la maquette (Inter).
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Styles de texte de la maquette, sans couleur : la couleur passe par la prop `couleur` de Typo.
+ * (Deux classes du même type dans un className ne se départagent pas par leur ordre, mais par
+ * l'ordre du CSS généré : une couleur ajoutée par className pourrait perdre.)
+ */
+const STYLES_TEXTE = {
+  /** Text/title-screen : titre d'un écran à onglet. */
+  "titre-ecran": { classe: "font-inter-semibold text-[28px] leading-[34px] tracking-[-0.56px]", couleur: "primaire" },
+  /** Text/title. */
+  titre: { classe: "font-inter-semibold text-[20px] leading-[28px] tracking-[-0.2px]", couleur: "primaire" },
+  /** Text/headline : titre d'une carte, de l'en-tête. */
+  intertitre: { classe: "font-inter-semibold text-[17px] leading-[22px]", couleur: "primaire" },
+  /** Text/numeric-large : chiffre d'un indicateur. */
+  chiffre: { classe: "font-inter-semibold text-[24px] leading-[30px] tracking-[-0.24px]", couleur: "primaire" },
+  /** Titre d'une ligne de liste (délibération). */
+  "titre-ligne": { classe: "font-inter-semibold text-[16px] leading-[22px]", couleur: "primaire" },
+  /** Nom dans une ligne dossier. */
+  "nom-ligne": { classe: "font-inter-semibold text-[15px] leading-[22px]", couleur: "primaire" },
+  /** Text/body-large. */
+  "corps-grand": { classe: "font-inter text-[16px] leading-[22px]", couleur: "primaire" },
+  /** Text/label-large. */
+  "libelle-grand": { classe: "font-inter-medium text-[16px] leading-[22px]", couleur: "primaire" },
+  /** Text/body. */
+  corps: { classe: "font-inter text-[14px] leading-[20px]", couleur: "secondaire" },
+  /** Text/label. */
+  libelle: { classe: "font-inter-medium text-[14px] leading-[20px] tracking-[-0.14px]", couleur: "encre" },
+  /** Text/small. */
+  petit: { classe: "font-inter text-[12px] leading-[16px]", couleur: "tertiaire" },
+  /** Text/caption : libellé d'onglet. */
+  legende: { classe: "font-inter-medium text-[12px] leading-[16px] tracking-[-0.36px]", couleur: "secondaire" },
+  /** Libellé de l'onglet actif. */
+  "legende-forte": { classe: "font-inter-semibold text-[12px] leading-[16px] tracking-[-0.36px]", couleur: "lien" },
+  /** Intitulé de section, en capitales. */
+  section: {
+    classe: "font-inter-semibold text-[12px] uppercase leading-[16px] tracking-[-0.36px]",
+    couleur: "tertiaire",
+  },
+} as const;
+
+/** Couleurs de texte permises (classes écrites en entier pour que Tailwind les génère). */
+const COULEURS_TEXTE = {
+  primaire: "text-fg-primary",
+  encre: "text-fg-ink",
+  secondaire: "text-fg-secondary",
+  tertiaire: "text-fg-tertiary",
+  inverse: "text-fg-inverse",
+  lien: "text-brand-blue-deep",
+  bleu: "text-badge-blue",
+  vert: "text-badge-green",
+  orange: "text-badge-orange",
+  rouge: "text-badge-red",
+  erreur: "text-destructive",
+} as const;
+
+export type StyleTexte = keyof typeof STYLES_TEXTE;
+export type CouleurTexte = keyof typeof COULEURS_TEXTE;
+
+/**
+ * Texte dans un style de la maquette. `couleur` remplace la couleur du style ; className ne sert
+ * qu'à la mise en page (flex-1, text-center…), jamais à la police ni à la couleur.
+ */
+export function Typo({
+  style = "corps",
+  couleur,
+  className,
   children,
-  defilement = true,
-  bordsHaut = false,
-}: {
-  children: ReactNode;
-  defilement?: boolean;
-  /** Vrai sur un écran sans en-tête de navigation (connexion). */
-  bordsHaut?: boolean;
-}) {
-  const contenu = defilement ? (
-    <ScrollView contentContainerClassName="gap-4 p-4 pb-10" keyboardShouldPersistTaps="handled">
-      {children}
-    </ScrollView>
-  ) : (
-    <View className="flex-1 gap-4 p-4">{children}</View>
-  );
+  ...props
+}: { style?: StyleTexte; couleur?: CouleurTexte; className?: string; children: ReactNode } & Omit<
+  ComponentProps<typeof Text>,
+  "style"
+>) {
+  const s = STYLES_TEXTE[style];
   return (
-    <SafeAreaView
-      // Sur le web, la barre d'onglets est en haut de l'écran : on laisse sa place.
-      className={classes("flex-1 bg-bg-app", bordsHaut && Platform.OS === "web" && "pt-12")}
-      edges={bordsHaut ? ["top", "left", "right"] : ["left", "right"]}
-    >
-      {contenu}
-    </SafeAreaView>
-  );
-}
-
-export function Titre({ children }: { children: ReactNode }) {
-  return <Text className="text-2xl font-semibold tracking-tight text-fg-primary">{children}</Text>;
-}
-
-export function SousTitre({ children }: { children: ReactNode }) {
-  return <Text className="text-lg font-semibold text-fg-primary">{children}</Text>;
-}
-
-export function Texte({ children, secondaire, className }: { children: ReactNode; secondaire?: boolean; className?: string }) {
-  return (
-    <Text className={classes("text-sm leading-5", secondaire ? "text-fg-tertiary" : "text-fg-secondary", className)}>
+    <Text className={classes(s.classe, COULEURS_TEXTE[couleur ?? s.couleur], className)} {...props}>
       {children}
     </Text>
   );
 }
 
-export function Carte({ children, className }: { children: ReactNode; className?: string }) {
+export function Titre({ children }: { children: ReactNode }) {
   return (
-    <View className={classes("gap-2 rounded-card border border-border bg-bg-surface p-4", className)}>{children}</View>
+    <Typo style="titre-ecran" accessibilityRole="header">
+      {children}
+    </Typo>
   );
 }
 
-type VarianteBouton = "primaire" | "secondaire" | "lien";
+export function SousTitre({ children }: { children: ReactNode }) {
+  return (
+    <Typo style="intertitre" accessibilityRole="header">
+      {children}
+    </Typo>
+  );
+}
 
+export function Texte({
+  children,
+  secondaire,
+  className,
+}: {
+  children: ReactNode;
+  secondaire?: boolean;
+  className?: string;
+}) {
+  return (
+    <Typo style={secondaire ? "petit" : "corps"} className={className}>
+      {children}
+    </Typo>
+  );
+}
+
+/** Intitulé de section en capitales (« À DÉLIBÉRER · 3 DOSSIERS », « AUJOURD'HUI · 10 DÉCEMBRE »). */
+export function IntituleSection({ children }: { children: ReactNode }) {
+  return (
+    <Typo style="section" accessibilityRole="header">
+      {children}
+    </Typo>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Mise en page : écran, en-tête des écrans empilés, carte.
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * En-tête des écrans empilés (composant « Header ») : retour 44 px, titre, sous-titre.
+ * Remplace l'en-tête natif de la pile pour suivre la maquette sur Android et iOS.
+ */
+export function EnTete({ titre, sousTitre }: { titre: string; sousTitre?: string }) {
+  return (
+    <View className="flex-row items-center gap-1 border-b border-border bg-bg-surface pb-3 pl-1 pr-4 pt-3.5">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Retour"
+        hitSlop={4}
+        onPress={() => router.back()}
+        className="h-11 w-11 items-center justify-center rounded-round active:bg-bg-inset"
+      >
+        <Icone nom="back" taille={22} couleur="brand-blue-deep" />
+      </Pressable>
+      <View className="flex-1 gap-px">
+        <Typo style="intertitre" numberOfLines={1} accessibilityRole="header">
+          {titre}
+        </Typo>
+        {sousTitre ? (
+          <Typo style="petit" numberOfLines={1}>
+            {sousTitre}
+          </Typo>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Écran : fond de l'application, marges sûres, défilement. Avec `entete`, écran empilé (en-tête
+ * de la maquette en haut) ; sans, écran d'onglet ou d'accès, qui gère lui-même son haut.
+ */
+export function Ecran({
+  children,
+  defilement = true,
+  bordsHaut = false,
+  entete,
+}: {
+  children: ReactNode;
+  defilement?: boolean;
+  /** Vrai sur un écran sans en-tête (onglet, connexion) : laisse la place de la barre d'état. */
+  bordsHaut?: boolean;
+  entete?: { titre: string; sousTitre?: string };
+}) {
+  const marges = entete ? "gap-[14px] px-4 pb-10 pt-[14px]" : "gap-[14px] px-4 pb-10 pt-5";
+  const contenu = defilement ? (
+    <ScrollView contentContainerClassName={marges} keyboardShouldPersistTaps="handled">
+      {children}
+    </ScrollView>
+  ) : (
+    <View className={classes("flex-1", marges)}>{children}</View>
+  );
+  const haut = Boolean(entete) || bordsHaut;
+  return (
+    <SafeAreaView
+      // Sur le web (aperçu), la barre d'état n'existe pas : on garde une marge équivalente.
+      className={classes("flex-1 bg-bg-app", haut && !entete && Platform.OS === "web" && "pt-6")}
+      edges={haut ? ["top", "left", "right"] : ["left", "right"]}
+    >
+      {entete ? <EnTete titre={entete.titre} sousTitre={entete.sousTitre} /> : null}
+      {contenu}
+    </SafeAreaView>
+  );
+}
+
+/** Carte de la maquette : surface blanche, bordure, rayon 16, marge 16. `accent` = carte mise en avant. */
+export function Carte({
+  children,
+  className,
+  accent,
+}: {
+  children: ReactNode;
+  className?: string;
+  accent?: boolean;
+}) {
+  return (
+    <View
+      className={classes(
+        "gap-2.5 rounded-card border p-4",
+        accent ? "border-brand-blue bg-brand-blue-soft" : "border-border bg-bg-surface",
+        className,
+      )}
+    >
+      {children}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Actions et saisie.
+// ---------------------------------------------------------------------------------------------
+
+type VarianteBouton = "primaire" | "secondaire" | "lien" | "danger";
+
+const BOUTONS: Record<VarianteBouton, { fond: string; texte: CouleurTexte; indicateur: "fg-inverse" | "fg-secondary" }> = {
+  primaire: { fond: "bg-brand-blue active:bg-brand-blue-press", texte: "inverse", indicateur: "fg-inverse" },
+  secondaire: {
+    fond: "border border-border bg-bg-surface active:bg-bg-inset",
+    texte: "primaire",
+    indicateur: "fg-secondary",
+  },
+  lien: { fond: "active:bg-brand-blue-soft", texte: "lien", indicateur: "fg-secondary" },
+  danger: {
+    fond: "border border-status-danger-soft bg-bg-surface active:bg-status-danger-soft",
+    texte: "rouge",
+    indicateur: "fg-secondary",
+  },
+};
+
+/** Bouton 48 px (cible tactile ≥ 44 px). Primaire = action principale, Danger = déconnexion. */
 export function Bouton({
   libelle,
   variante = "primaire",
@@ -83,78 +274,321 @@ export function Bouton({
   disabled,
   ...props
 }: PressableProps & { libelle: string; variante?: VarianteBouton; chargement?: boolean }) {
+  const couleurs = useCouleurs();
   const inactif = disabled || chargement;
+  const v = BOUTONS[variante];
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={libelle}
       accessibilityState={{ disabled: !!inactif, busy: !!chargement }}
       disabled={inactif}
       className={classes(
-        "min-h-12 flex-row items-center justify-center gap-2 rounded-button px-4 active:opacity-80",
-        variante === "primaire" && "bg-brand-blue",
-        variante === "secondaire" && "border border-border bg-bg-surface",
+        "h-12 flex-row items-center justify-center gap-2 rounded-button px-4",
+        v.fond,
         inactif && "opacity-50",
       )}
       {...props}
     >
-      {chargement ? <ActivityIndicator color={variante === "primaire" ? "#ffffff" : undefined} /> : null}
-      <Text
-        className={classes(
-          "text-base font-medium",
-          variante === "primaire" ? "text-fg-inverse" : variante === "lien" ? "text-brand-blue-deep" : "text-fg-primary",
-        )}
-      >
+      {chargement ? <ActivityIndicator color={couleurs[v.indicateur]} /> : null}
+      <Typo style="libelle-grand" couleur={v.texte}>
         {libelle}
-      </Text>
+      </Typo>
     </Pressable>
   );
 }
 
+/** Champ de saisie 48 px (composant « Field ») : défaut, focus (contour bleu de 2 px), erreur. */
 export function Champ({
   libelle,
   erreur,
   obligatoire,
   aide,
+  multiline,
+  onFocus,
+  onBlur,
   ...props
 }: TextInputProps & { libelle: string; erreur?: string; obligatoire?: boolean; aide?: string }) {
   const couleurs = useCouleurs();
+  const [focus, setFocus] = useState(false);
   return (
     <View className="gap-1.5">
-      <Text className="text-sm font-medium text-fg-ink">
+      <Typo style="libelle">
         {libelle}
         {obligatoire ? <Text className="text-destructive"> *</Text> : null}
-      </Text>
+      </Typo>
       <TextInput
         accessibilityLabel={libelle}
-        placeholderTextColor={couleurs["fg-quaternary"]}
+        accessibilityHint={erreur ?? aide}
+        placeholderTextColor={couleurs["fg-tertiary"]}
+        multiline={multiline}
+        onFocus={(e) => {
+          setFocus(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocus(false);
+          onBlur?.(e);
+        }}
         className={classes(
-          "min-h-12 rounded-input border bg-bg-surface px-3 text-base text-fg-primary",
-          erreur ? "border-destructive" : "border-input",
+          "rounded-input bg-bg-surface font-inter text-[16px] leading-[22px] text-fg-primary",
+          multiline ? "min-h-24 py-3" : "h-12",
+          // Le contour de 2 px au focus mange 1 px de marge : le texte ne bouge pas.
+          focus
+            ? "border-2 border-brand-blue px-[11px]"
+            : classes("border px-3", erreur ? "border-destructive" : "border-input"),
         )}
         {...props}
       />
-      {erreur ? <Text className="text-xs text-destructive">{erreur}</Text> : aide ? <Texte secondaire>{aide}</Texte> : null}
+      {erreur ? (
+        <Typo style="petit" couleur="erreur">
+          {erreur}
+        </Typo>
+      ) : aide ? (
+        <Typo style="petit">{aide}</Typo>
+      ) : null}
     </View>
   );
 }
 
+/** Recherche dans une liste (composant « Search »), 44 px. */
+export function Recherche({
+  indication = "Rechercher…",
+  ...props
+}: Omit<TextInputProps, "placeholder"> & { indication?: string }) {
+  const couleurs = useCouleurs();
+  return (
+    <View className="h-11 flex-row items-center gap-2 rounded-row border border-border bg-bg-surface px-3">
+      <Icone nom="search" taille={18} couleur="fg-tertiary" />
+      <TextInput
+        accessibilityLabel={indication}
+        placeholder={indication}
+        placeholderTextColor={couleurs["fg-tertiary"]}
+        returnKeyType="search"
+        autoCorrect={false}
+        className="h-11 flex-1 font-inter text-[16px] leading-[22px] text-fg-primary"
+        {...props}
+      />
+    </View>
+  );
+}
+
+/** Filtre de liste à choix unique (composant « Chip »), 36 px. */
+export function Puce({
+  libelle,
+  selectionnee,
+  onPress,
+}: {
+  libelle: string;
+  selectionnee: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: selectionnee }}
+      onPress={onPress}
+      hitSlop={{ top: 4, bottom: 4 }}
+      className={classes(
+        "h-9 justify-center rounded-round border px-3.5",
+        selectionnee ? "border-brand-blue bg-brand-blue-soft" : "border-border bg-bg-surface active:bg-bg-inset",
+      )}
+    >
+      <Typo style="libelle" couleur={selectionnee ? "bleu" : "secondaire"}>
+        {libelle}
+      </Typo>
+    </Pressable>
+  );
+}
+
+/** Ligne de choix (composants « Option radio » et « Option case ») : libellé et description. */
+function Option({
+  role,
+  libelle,
+  description,
+  choisie,
+  onPress,
+  controle,
+}: {
+  role: "radio" | "checkbox";
+  libelle: string;
+  description?: string;
+  choisie: boolean;
+  onPress: () => void;
+  controle: ReactNode;
+}) {
+  return (
+    <Pressable
+      accessibilityRole={role}
+      accessibilityState={{ checked: choisie }}
+      accessibilityLabel={description ? `${libelle}, ${description}` : libelle}
+      onPress={onPress}
+      className={classes(
+        "min-h-12 flex-row items-center gap-3 rounded-row border px-3 py-2.5",
+        choisie ? "border-brand-blue bg-brand-blue-soft" : "border-border bg-bg-surface active:bg-bg-inset",
+      )}
+    >
+      {controle}
+      <View className="flex-1 gap-0.5">
+        <Typo style="corps-grand">{libelle}</Typo>
+        {description ? <Typo style="petit">{description}</Typo> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+type PropsOption = { libelle: string; description?: string; choisie: boolean; onPress: () => void };
+
+/** Choix unique (état de décision, option de relèvement). Jamais de présélection pour une décision. */
+export function OptionRadio(props: PropsOption) {
+  return (
+    <Option
+      role="radio"
+      {...props}
+      controle={
+        <View
+          className={classes(
+            "h-5 w-5 items-center justify-center rounded-round border-2",
+            props.choisie ? "border-brand-blue" : "border-ring",
+          )}
+        >
+          {props.choisie ? <View className="h-2.5 w-2.5 rounded-round bg-brand-blue" /> : null}
+        </View>
+      }
+    />
+  );
+}
+
+/** Choix multiple (UE exigées pour « Sous condition »). */
+export function OptionCase(props: PropsOption) {
+  return (
+    <Option
+      role="checkbox"
+      {...props}
+      controle={
+        props.choisie ? (
+          <View className="h-5 w-5 items-center justify-center rounded-control bg-brand-blue">
+            <Icone nom="check" taille={14} couleur="fg-inverse" />
+          </View>
+        ) : (
+          <View className="h-5 w-5 rounded-control border-2 border-ring" />
+        )
+      }
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// États et messages.
+// ---------------------------------------------------------------------------------------------
+
 const TONS = {
   vert: { fond: "bg-status-success-soft", texte: "text-badge-green", point: "bg-badge-green" },
   orange: { fond: "bg-status-warning-soft", texte: "text-badge-orange", point: "bg-badge-orange" },
-  rouge: { fond: "bg-status-danger-soft", texte: "text-badge-red", point: "bg-badge-red" },
+  rouge: { fond: "bg-status-danger-soft", texte: "rouge", point: "bg-badge-red" },
   bleu: { fond: "bg-brand-blue-soft", texte: "text-badge-blue", point: "bg-badge-blue" },
   neutre: { fond: "bg-bg-inset", texte: "text-badge-neutral", point: "bg-badge-neutral" },
+  // Absent du kit mobile, repris de Délibéra UI (Badge « violet ») pour Bloqué pour dette.
+  violet: { fond: "bg-[rgba(161,133,253,0.1)]", texte: "text-badge-violet", point: "bg-badge-violet" },
 } as const;
 
 export type Ton = keyof typeof TONS;
 
-/** Pastille : point de couleur et libellé (le libellé porte toujours le sens). */
+/** Pastille (composant « Badge ») : point de couleur et libellé en capitales ; le libellé porte le sens. */
 export function Pastille({ libelle, ton }: { libelle: string; ton: Ton }) {
   const t = TONS[ton];
   return (
     <View className={classes("flex-row items-center gap-1.5 self-start rounded-round px-2.5 py-1", t.fond)}>
       <View className={classes("h-1.5 w-1.5 rounded-round", t.point)} />
-      <Text className={classes("text-xs font-medium uppercase", t.texte)}>{libelle}</Text>
+      <Text className={classes("font-inter-semibold text-[11px] uppercase leading-[14px] tracking-[0.22px]", t.texte)}>
+        {libelle}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * Indicateur du tableau de bord : nombre de dossiers par état (fourni par l'API).
+ * Sélectionné = filtre actif.
+ */
+export function Indicateur({
+  libelle,
+  nombre,
+  ton,
+  selectionne,
+  onPress,
+}: {
+  libelle: string;
+  nombre: number;
+  ton: Ton;
+  selectionne: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${libelle} : ${nombre}`}
+      accessibilityState={{ selected: selectionne }}
+      onPress={onPress}
+      className={classes(
+        "flex-1 gap-1 rounded-card",
+        // Le contour de 2 px du filtre actif mange 1 px de marge : le contenu ne bouge pas.
+        selectionne ? "border-2 border-brand-blue bg-brand-blue-soft p-[11px]" : "border border-border bg-bg-surface p-3",
+      )}
+    >
+      <View className="flex-row items-center gap-1.5">
+        <View className={classes("h-2 w-2 rounded-round", TONS[ton].point)} />
+        <Typo style="corps">{libelle}</Typo>
+      </View>
+      <Typo style="chiffre">{nombre}</Typo>
+    </Pressable>
+  );
+}
+
+const ALERTES = {
+  info: { fond: "rounded-card bg-status-info-soft", texte: "bleu", icone: "info", couleur: "badge-blue" },
+  avertissement: {
+    fond: "rounded-row bg-status-warning-soft",
+    texte: "orange",
+    icone: "info",
+    couleur: "badge-orange",
+  },
+  neutre: { fond: "rounded-card bg-bg-inset", texte: "secondaire", icone: "lock", couleur: "fg-secondary" },
+} as const;
+
+/**
+ * Message (composant « Alert ») : information (bleu), vigilance (ambre : conflit 409, condition en
+ * échec) ou neutre (renvoi vers le site web).
+ */
+export function Alerte({ ton = "info", children }: { ton?: keyof typeof ALERTES; children: ReactNode }) {
+  const a = ALERTES[ton];
+  return (
+    <View
+      className={classes("flex-row items-start gap-2.5 p-3", a.fond)}
+      accessibilityRole={ton === "avertissement" ? "alert" : undefined}
+    >
+      <View className="pt-px">
+        <Icone nom={a.icone} taille={18} couleur={a.couleur} />
+      </View>
+      <Typo style="corps" couleur={a.texte} className="flex-1">
+        {children}
+      </Typo>
+    </View>
+  );
+}
+
+/** Information (bleu). */
+export function Information({ children }: { children: ReactNode }) {
+  return <Alerte ton="info">{children}</Alerte>;
+}
+
+export function MessageErreur({ message, reessayer }: { message: string; reessayer?: () => void }) {
+  return (
+    <View className="gap-3 rounded-card bg-status-danger-soft p-3" accessibilityRole="alert">
+      <Typo style="corps" couleur="rouge">
+        {message}
+      </Typo>
+      {reessayer ? <Bouton libelle="Réessayer" variante="secondaire" onPress={reessayer} /> : null}
     </View>
   );
 }
@@ -178,33 +612,30 @@ export function EtatVide({ titre, description }: { titre: string; description?: 
   );
 }
 
-export function MessageErreur({ message, reessayer }: { message: string; reessayer?: () => void }) {
-  return (
-    <View className="gap-3 rounded-card bg-status-danger-soft p-4" accessibilityRole="alert">
-      <Text className="text-sm text-badge-red">{message}</Text>
-      {reessayer ? <Bouton libelle="Réessayer" variante="secondaire" onPress={reessayer} /> : null}
-    </View>
-  );
-}
-
-export function Information({ children }: { children: ReactNode }) {
-  return (
-    <View className="rounded-card bg-status-info-soft p-3">
-      <Text className="text-sm text-badge-blue">{children}</Text>
-    </View>
-  );
-}
-
-/** Ligne cliquable d'une liste. */
-export function LigneListe({ children, onPress, libelle }: { children: ReactNode; onPress: () => void; libelle: string }) {
+/** Ligne cliquable d'une liste, avec chevron (base des lignes de src/composants/lignes.tsx). */
+export function LigneListe({
+  children,
+  onPress,
+  libelle,
+  chevron = true,
+  serree,
+}: {
+  children: ReactNode;
+  onPress: () => void;
+  libelle: string;
+  chevron?: boolean;
+  /** Lignes du contenu espacées de 4 px au lieu de 6 (ligne dossier). */
+  serree?: boolean;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={libelle}
       onPress={onPress}
-      className="gap-1.5 rounded-row border border-border bg-bg-surface p-4 active:bg-bg-inset"
+      className="flex-row items-center gap-3 rounded-row border border-border bg-bg-surface px-4 py-3.5 active:bg-bg-inset"
     >
-      {children}
+      <View className={classes("flex-1", serree ? "gap-1" : "gap-1.5")}>{children}</View>
+      {chevron ? <Icone nom="chevron" taille={20} couleur="fg-quaternary" /> : null}
     </Pressable>
   );
 }

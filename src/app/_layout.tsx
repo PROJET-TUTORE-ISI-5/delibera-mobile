@@ -1,6 +1,11 @@
 import "../global.css";
 
+import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
+import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
+import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
+import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useFonts } from "expo-font";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -18,13 +23,23 @@ SplashScreen.preventAutoHideAsync();
  */
 function Navigation() {
   const { etat } = useSession();
+  // Inter, police de la maquette : seules les quatre graisses utilisées sont embarquées.
+  const [policesChargees, erreurPolices] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
+  // Sans police (erreur de chargement), l'application reste utilisable avec celle du système.
+  const polices = policesChargees || erreurPolices !== null;
+  const pret = polices && etat.statut !== "chargement";
 
   useEffect(() => {
-    if (etat.statut !== "chargement") SplashScreen.hideAsync();
-  }, [etat.statut]);
+    if (pret) SplashScreen.hideAsync();
+  }, [pret]);
 
-  // Reprise de la session en cours : l'écran de démarrage reste affiché.
-  if (etat.statut === "chargement") return null;
+  // Reprise de la session en cours ou chargement des polices : l'écran de démarrage reste affiché.
+  if (!pret) return null;
 
   return (
     <Stack screenOptions={{ headerShown: false }}>

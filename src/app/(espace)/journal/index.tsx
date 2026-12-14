@@ -1,9 +1,10 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { FlatList, View } from "react-native";
+import { FlatList, Platform, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Bouton, Chargement, EtatVide, LigneListe, MessageErreur, Pastille, Texte, type Ton } from "@/composants/ui";
+import { EntreeJournal } from "@/composants/lignes";
+import { Bouton, Chargement, EtatVide, MessageErreur, Pastille, Texte, Titre, type Ton } from "@/composants/ui";
 import { messageErreur } from "@/lib/api/probleme";
 import { dateHeure } from "@/lib/format";
 import { lireJournal } from "@/modules/audit/api";
@@ -25,11 +26,14 @@ export default function Journal() {
   const entrees = journal.data?.pages.flatMap((p) => p.content) ?? [];
 
   return (
-    <SafeAreaView className="flex-1 bg-bg-app" edges={["left", "right"]}>
+    <SafeAreaView
+      className={`flex-1 bg-bg-app ${Platform.OS === "web" ? "pt-6" : ""}`}
+      edges={["top", "left", "right"]}
+    >
       <FlatList
         data={entrees}
         keyExtractor={(e) => String(e.id)}
-        contentContainerClassName="gap-2 p-4 pb-10"
+        contentContainerClassName="gap-2.5 px-4 pb-10 pt-5"
         refreshing={journal.isRefetching}
         onRefresh={() => journal.refetch()}
         onEndReachedThreshold={0.5}
@@ -37,7 +41,12 @@ export default function Journal() {
           if (journal.hasNextPage && !journal.isFetchingNextPage) journal.fetchNextPage();
         }}
         ListHeaderComponent={
-          journal.data ? <Texte secondaire>{journal.data.pages[0].totalElements} entrées</Texte> : undefined
+          <View className="mb-1 gap-0.5">
+            <Titre>Journal d’audit</Titre>
+            <Texte secondaire>
+              Lecture seule{journal.data ? ` · ${journal.data.pages[0].totalElements} entrées` : ""}
+            </Texte>
+          </View>
         }
         ListEmptyComponent={
           journal.isPending ? (
@@ -56,14 +65,13 @@ export default function Journal() {
           ) : undefined
         }
         renderItem={({ item: e }) => (
-          <LigneListe libelle={e.libelleAction} onPress={() => router.push(`/journal/${e.id}`)}>
-            <View className="flex-row items-center justify-between gap-2">
-              <Pastille libelle={e.libelleAction} ton={TONS[e.categorieAction]} />
-              <Texte secondaire>{dateHeure(e.dateAction)}</Texte>
-            </View>
-            <Texte>{e.auteur ?? "Auteur non identifié"}</Texte>
-            {e.resume ? <Texte secondaire>{e.resume}</Texte> : null}
-          </LigneListe>
+          <EntreeJournal
+            categorie={<Pastille libelle={e.libelleAction} ton={TONS[e.categorieAction]} />}
+            heure={dateHeure(e.dateAction)}
+            resume={e.resume ?? e.libelleAction}
+            auteur={e.auteur ?? "Auteur non identifié"}
+            onPress={() => router.push(`/journal/${e.id}`)}
+          />
         )}
       />
     </SafeAreaView>

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -209,8 +209,12 @@ export default function DossierEtudiant() {
     : false;
 
   return (
-    <Ecran>
-      <Stack.Screen options={{ title: d ? `${d.prenom} ${d.nom}` : "Dossier" }} />
+    <Ecran
+      entete={{
+        titre: d ? `${d.prenom} ${d.nom}` : "Dossier étudiant",
+        sousTitre: d ? `${d.matricule} · ${d.filiere}` : undefined,
+      }}
+    >
       {dossier.isPending ? <Chargement /> : null}
       {dossier.isError ? (
         <MessageErreur message={messageErreur(dossier.error)} reessayer={() => dossier.refetch()} />

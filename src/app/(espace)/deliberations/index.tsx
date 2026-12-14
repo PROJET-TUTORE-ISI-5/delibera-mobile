@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { View } from "react-native";
-
-import { Chargement, Ecran, EtatVide, Information, LigneListe, MessageErreur, Pastille, SousTitre, Texte } from "@/composants/ui";
+import { LigneDeliberation } from "@/composants/lignes";
+import { Chargement, Ecran, EtatVide, Information, MessageErreur, Pastille, Titre } from "@/composants/ui";
 import { messageErreur } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
 import { dateLongue } from "@/lib/format";
@@ -20,7 +19,8 @@ export default function ListeDeliberations() {
   });
 
   return (
-    <Ecran>
+    <Ecran bordsHaut>
+      <Titre>Délibérations</Titre>
       {!config.deliberationDisponible ? (
         <Information>Données fictives : le module de délibération (M7) n’est pas encore dans l’API.</Information>
       ) : null}
@@ -33,21 +33,25 @@ export default function ListeDeliberations() {
         />
       ) : null}
       {requete.data?.map((d) => (
-        <LigneListe key={d.id} libelle={d.libelle} onPress={() => router.push(`/deliberations/${d.id}`)}>
-          <View className="flex-row items-center justify-between gap-2">
-            <SousTitre>{d.libelle}</SousTitre>
+        <LigneDeliberation
+          key={d.id}
+          titre={d.libelle}
+          statut={
             <Pastille
               libelle={STATUTS_DELIBERATION[d.statut]}
               ton={d.statut === "EN_SEANCE" ? "orange" : d.statut === "CLOTUREE" ? "neutre" : "bleu"}
             />
-          </View>
-          <Texte secondaire>
-            {d.cycle} · {dateLongue(d.date)} · {d.effectif} étudiants
-          </Texte>
-          {d.qualiteJury ? (
-            <Texte>{d.qualiteJury === "PRESIDENT" ? "Vous présidez le jury" : "Vous êtes membre du jury"}</Texte>
-          ) : null}
-        </LigneListe>
+          }
+          meta={`${d.cycle} · ${dateLongue(d.date)} · ${d.effectif} étudiants`}
+          role={
+            d.qualiteJury === "PRESIDENT"
+              ? "Vous présidez le jury"
+              : d.qualiteJury
+                ? "Vous êtes membre du jury"
+                : undefined
+          }
+          onPress={() => router.push(`/deliberations/${d.id}`)}
+        />
       ))}
     </Ecran>
   );

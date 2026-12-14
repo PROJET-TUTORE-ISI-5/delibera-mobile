@@ -10,7 +10,7 @@ import { useMoi } from "@/modules/securite/session";
 export default function Accueil() {
   const moi = useMoi();
   const espaces = espacesVisibles(moi);
-  const aucunEspace = !espaces.deliberations && !espaces.journal && !espaces.gestion;
+  const aucunEspace = !espaces.deliberations && !espaces.journal;
 
   return (
     <Ecran bordsHaut>

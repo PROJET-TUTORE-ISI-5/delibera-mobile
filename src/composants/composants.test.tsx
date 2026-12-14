@@ -1,9 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 
+import { SaisieCode } from "./acces";
 import { BarreOnglets } from "./barre-onglets";
 import { BadgeDecision } from "./badge-decision";
 import { LigneDossier } from "./lignes";
+import { Logo } from "./logo";
 import { Champ, OptionCase, OptionRadio } from "./ui";
 
 async function barre(index: number, masques: string[] = []) {
@@ -95,5 +97,30 @@ describe("LigneDossier", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Étudiant Fictif" }));
     expect(ouvrir).toHaveBeenCalled();
     expect(screen.getByText("43 crédits · écart −2")).toBeOnTheScreen();
+  });
+});
+
+describe("SaisieCode", () => {
+  it("ne garde que des chiffres et signale le sixième", async () => {
+    const changer = jest.fn();
+    const complet = jest.fn();
+    await render(<SaisieCode valeur="12345" onChange={changer} onComplet={complet} />);
+    await fireEvent.changeText(screen.getByLabelText("Code, 6 chiffres"), "12a3456");
+    expect(changer).toHaveBeenCalledWith("123456");
+    expect(complet).toHaveBeenCalledWith("123456");
+  });
+
+  it("affiche un chiffre par case", async () => {
+    await render(<SaisieCode valeur="482" onChange={() => {}} />);
+    expect(screen.getByText("4")).toBeOnTheScreen();
+    expect(screen.getByText("8")).toBeOnTheScreen();
+    expect(screen.getByText("2")).toBeOnTheScreen();
+  });
+});
+
+describe("Logo", () => {
+  it("est annoncé comme une image nommée Délibéra", async () => {
+    await render(<Logo taille={56} />);
+    expect(screen.getByRole("image", { name: "Délibéra" })).toBeOnTheScreen();
   });
 });

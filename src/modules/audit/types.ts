@@ -39,6 +39,8 @@ export type FiltreJournal = {
   au?: string;
   /** Texte cherché dans l'objet et le motif. */
   texte?: string;
+  /** [Proposition] Catégorie d'action (puces de la maquette) : absente de FiltreAudit de l'API. */
+  categorie?: CategorieAction;
 };
 
 /** GET /journal-audit : page de Spring Data (50 entrées). `number` commence à 0. */

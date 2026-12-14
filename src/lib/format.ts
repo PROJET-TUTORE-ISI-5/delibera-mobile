@@ -57,3 +57,31 @@ export function ecart(valeur: number): string {
 export function credits(nombre: number): string {
   return `${nombre} crédit${nombre > 1 ? "s" : ""}`;
 }
+
+const HEURE = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const JOUR_MOIS_NUM = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit" });
+const JOUR_SEUL = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
+
+/** Instant (ISO) -> « 17:00 », heure du téléphone. */
+export function heure(iso: string): string {
+  return HEURE.format(new Date(iso));
+}
+
+/** Instant (ISO) -> « 10/12 17:00 » (historique d'un objet). */
+export function jourHeure(iso: string): string {
+  return `${JOUR_MOIS_NUM.format(new Date(iso))} ${heure(iso)}`;
+}
+
+/**
+ * Intitulé du jour d'une entrée : « Aujourd'hui · 10 décembre », « Hier · 9 décembre », sinon
+ * « lundi 8 décembre ». `maintenant` : pour les tests.
+ */
+export function intituleJour(iso: string, maintenant = new Date()): string {
+  const jour = aujourdhuiIso(new Date(iso));
+  const hier = new Date(maintenant);
+  hier.setDate(hier.getDate() - 1);
+  if (jour === aujourdhuiIso(maintenant)) return `Aujourd’hui · ${JOUR_SEUL.format(new Date(iso))}`;
+  if (jour === aujourdhuiIso(hier)) return `Hier · ${JOUR_SEUL.format(new Date(iso))}`;
+  return jourEtMois(iso);
+}
+

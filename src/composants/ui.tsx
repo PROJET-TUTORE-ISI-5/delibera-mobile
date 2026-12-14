@@ -37,6 +37,8 @@ export function classes(...valeurs: (string | false | null | undefined)[]): stri
  * l'ordre du CSS généré : une couleur ajoutée par className pourrait perdre.)
  */
 const STYLES_TEXTE = {
+  /** Text/display : nom de l'application sur la connexion. */
+  affichage: { classe: "font-inter-semibold text-[32px] leading-[38px] tracking-[-0.64px]", couleur: "primaire" },
   /** Text/title-screen : titre d'un écran à onglet. */
   "titre-ecran": { classe: "font-inter-semibold text-[28px] leading-[34px] tracking-[-0.56px]", couleur: "primaire" },
   /** Text/title. */
@@ -77,6 +79,8 @@ const COULEURS_TEXTE = {
   secondaire: "text-fg-secondary",
   tertiaire: "text-fg-tertiary",
   inverse: "text-fg-inverse",
+  /** Blanc atténué, sur le fond bleu de l'écran de démarrage. */
+  "inverse-attenue": "text-fg-on-marketing-muted",
   lien: "text-brand-blue-deep",
   bleu: "text-badge-blue",
   vert: "text-badge-green",

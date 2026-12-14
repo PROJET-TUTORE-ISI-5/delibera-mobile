@@ -1,15 +1,24 @@
 import "../global.css";
 
+import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
+import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
+import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
+import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useFonts } from "expo-font";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { useColorScheme } from "react-native";
 
+import { EcranReprise } from "@/composants/acces";
 import { FournisseurSession, useSession } from "@/modules/securite/session";
 
 SplashScreen.preventAutoHideAsync();
+
+/** Au-delà, la reprise de session est « lente » : l'application affiche EcranReprise (maquette). */
+const DELAI_REPRISE_LENTE = 1500;
 
 /**
  * Écrans accessibles selon l'état de la session (Stack.Protected). Aucune redirection manuelle :
@@ -18,13 +27,33 @@ SplashScreen.preventAutoHideAsync();
  */
 function Navigation() {
   const { etat } = useSession();
+  // Inter, police de la maquette : seules les quatre graisses utilisées sont embarquées.
+  const [policesChargees, erreurPolices] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
+  // Sans police (erreur de chargement), l'application reste utilisable avec celle du système.
+  const polices = policesChargees || erreurPolices !== null;
+  const reprise = etat.statut === "chargement";
+  const pret = polices && !reprise;
+  // Reprise lente : au-delà de DELAI_REPRISE_LENTE, l'écran système cède la place à EcranReprise.
+  const [lente, setLente] = useState(false);
 
   useEffect(() => {
-    if (etat.statut !== "chargement") SplashScreen.hideAsync();
-  }, [etat.statut]);
+    if (!polices || !reprise) return;
+    const minuterie = setTimeout(() => setLente(true), DELAI_REPRISE_LENTE);
+    return () => clearTimeout(minuterie);
+  }, [polices, reprise]);
 
-  // Reprise de la session en cours : l'écran de démarrage reste affiché.
-  if (etat.statut === "chargement") return null;
+  useEffect(() => {
+    if (pret || (polices && lente)) SplashScreen.hideAsync();
+  }, [pret, polices, lente]);
+
+  if (polices && reprise && lente) return <EcranReprise />;
+  // Reprise de la session en cours ou chargement des polices : l'écran de démarrage reste affiché.
+  if (!pret) return null;
 
   return (
     <Stack screenOptions={{ headerShown: false }}>

@@ -1,21 +1,9 @@
 import { Stack } from "expo-router";
 
-import { useCouleurs } from "@/theme/use-couleurs";
-
+/**
+ * Pile de l'onglet Délibérations. Pas d'en-tête natif : la liste a son titre d'écran, les écrans
+ * empilés affichent l'en-tête de la maquette (<Ecran entete={…} />).
+ */
 export default function DeliberationsLayout() {
-  const couleurs = useCouleurs();
-  return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: couleurs["bg-surface"] },
-        headerTintColor: couleurs["brand-blue-deep"],
-        headerTitleStyle: { color: couleurs["fg-primary"] },
-        headerBackTitle: "Retour",
-      }}
-    >
-      <Stack.Screen name="index" options={{ title: "Délibérations" }} />
-      <Stack.Screen name="[id]" options={{ title: "Tableau de bord" }} />
-      <Stack.Screen name="dossier/[situationId]" options={{ title: "Dossier" }} />
-    </Stack>
-  );
+  return <Stack screenOptions={{ headerShown: false }} />;
 }

@@ -7,10 +7,12 @@ Ce document attend la validation de l'équipe.
 | Profil | Espace | Écrans |
 |---|---|---|
 | Membre de jury | Délibérations | Liste des jurys, tableau de bord, dossier étudiant, décision, relèvement de note |
-| Gestionnaire académique | Délibérations, Gestion | Suivi des délibérations ; import et paramètres (à venir) |
+| Gestionnaire académique | Délibérations | Suivi des délibérations (lecture) ; import et paramètres sur le site web |
 | Auditeur | Journal | Journal d'audit, détail d'une entrée |
 
-Les onglets visibles dépendent des permissions renvoyées par `GET /moi` (`src/lib/permissions.ts`).
+Quatre onglets, comme la maquette « Délibéra Mobile – Maquettes » : Accueil, Délibérations,
+Journal, Compte. Délibérations et Journal dépendent des permissions renvoyées par `GET /moi`
+(`src/lib/permissions.ts`).
 
 ## Hors périmètre
 

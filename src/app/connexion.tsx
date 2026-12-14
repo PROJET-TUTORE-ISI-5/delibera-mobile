@@ -1,11 +1,18 @@
+import Constants from "expo-constants";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, View } from "react-native";
+import { View } from "react-native";
 
-import { Bouton, Champ, Ecran, Information, MessageErreur, Texte, Titre } from "@/composants/ui";
+import { EcranAcces } from "@/composants/acces";
+import { Logo } from "@/composants/logo";
+import { Alerte, Bouton, Champ, MessageErreur, Typo } from "@/composants/ui";
 import { config } from "@/lib/config";
+import { CODE_FICTIF } from "@/modules/securite/fictif";
 import { useSession } from "@/modules/securite/session";
 
-/** CU00 – Connexion : adresse et mot de passe (POST /auth/mobile/connexion). */
+/**
+ * CU00 – Connexion (maquette « Connexion ») : adresse et mot de passe
+ * (POST /auth/mobile/connexion). Mot de passe oublié et première connexion : sur le site web.
+ */
 export default function Connexion() {
   const { etat, connecter } = useSession();
   const [email, setEmail] = useState("");
@@ -29,23 +36,29 @@ export default function Connexion() {
   }
 
   return (
-    <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <Ecran bordsHaut>
-        <View className="gap-2 pt-10">
-          <Titre>Délibéra</Titre>
-          <Texte>Connectez-vous avec le compte que votre école vous a ouvert.</Texte>
-        </View>
-        {etat.statut === "deconnecte" && etat.motif === "expiree" ? (
-          <Information>Votre session a expiré. Reconnectez-vous.</Information>
-        ) : null}
-        {config.modeFictif ? (
-          <Information>
-            Mode fictif : jury@…, gestion@… ou audit@… pour un profil, toute autre adresse pour les trois ;
-            mot de passe quelconque.
-          </Information>
-        ) : null}
+    <EcranAcces
+      pied={
+        <Typo style="petit" className="text-center">
+          Plateforme de délibération · v{Constants.expoConfig?.version ?? "1.0"}
+        </Typo>
+      }
+    >
+      <View className="gap-[14px] pt-14">
+        <Logo taille={56} />
+        <Typo style="affichage" accessibilityRole="header">
+          Délibéra
+        </Typo>
+        <Typo style="corps">Connectez-vous avec le compte que votre école vous a ouvert.</Typo>
+      </View>
+
+      {etat.statut === "deconnecte" && etat.motif === "expiree" ? (
+        <Alerte ton="avertissement">Votre session a expiré. Reconnectez-vous.</Alerte>
+      ) : null}
+
+      <View className="gap-4 pt-3">
         <Champ
           libelle="Adresse e-mail"
+          placeholder="prenom.nom@ecole.cm"
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
@@ -53,6 +66,7 @@ export default function Connexion() {
           keyboardType="email-address"
           textContentType="username"
           inputMode="email"
+          returnKeyType="next"
         />
         <Champ
           libelle="Mot de passe"
@@ -61,14 +75,21 @@ export default function Connexion() {
           secureTextEntry
           autoComplete="current-password"
           textContentType="password"
+          returnKeyType="go"
           onSubmitEditing={envoyer}
         />
         {erreur ? <MessageErreur message={erreur} /> : null}
         <Bouton libelle="Se connecter" onPress={envoyer} chargement={envoi} />
-        <Texte secondaire>
-          Mot de passe oublié, ou première connexion : passez par le site web de Délibéra.
-        </Texte>
-      </Ecran>
-    </KeyboardAvoidingView>
+      </View>
+
+      <Alerte ton="info">Mot de passe oublié ou première connexion : passez par le site web de Délibéra.</Alerte>
+
+      {config.modeFictif ? (
+        <Alerte ton="neutre">
+          Mode fictif : jury@…, gestion@… ou audit@… pour un profil, toute autre adresse pour les trois ; mot de
+          passe quelconque ; code de vérification {CODE_FICTIF}.
+        </Alerte>
+      ) : null}
+    </EcranAcces>
   );
 }

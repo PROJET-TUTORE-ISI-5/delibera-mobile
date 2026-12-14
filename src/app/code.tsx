@@ -1,10 +1,17 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Bouton, Champ, Ecran, MessageErreur, Texte, Titre } from "@/composants/ui";
+import { EcranAcces, SaisieCode } from "@/composants/acces";
+import { Icone } from "@/composants/icone";
+import { Alerte, Bouton, MessageErreur, Typo } from "@/composants/ui";
+import { config } from "@/lib/config";
+import { CODE_FICTIF } from "@/modules/securite/fictif";
 import { useSession } from "@/modules/securite/session";
 
-/** CU00 – Étape CODE_TOTP : code de l'application d'authentification (POST /auth/mobile/code). */
+/**
+ * CU00 – Étape CODE_TOTP (maquette « Code de vérification ») : code de l'application
+ * d'authentification en six cases (POST /auth/mobile/code). Envoyé dès le sixième chiffre.
+ */
 export default function Code() {
   const { etat, validerCode, deconnecter } = useSession();
   const [code, setCode] = useState("");
@@ -16,15 +23,17 @@ export default function Code() {
   if (etat.statut !== "etape") return null;
 
   const { identite } = etat.etape;
+  const nom = identite?.prenom ? `${identite.prenom} ${identite.nom ?? ""}`.trim() : null;
 
-  async function envoyer() {
-    if (!/^\d{6}$/.test(code)) {
+  async function envoyer(valeur = code) {
+    if (envoi) return;
+    if (!/^\d{6}$/.test(valeur)) {
       setErreur("Le code comporte 6 chiffres.");
       return;
     }
     setEnvoi(true);
     setErreur(null);
-    const resultat = await validerCode(code);
+    const resultat = await validerCode(valeur);
     setEnvoi(false);
     if (!resultat.ok) {
       setCode("");
@@ -37,28 +46,37 @@ export default function Code() {
   }
 
   return (
-    <Ecran bordsHaut>
-      <View className="gap-2 pt-10">
-        <Titre>Code de vérification</Titre>
-        <Texte>
-          {identite?.prenom ? `${identite.prenom} ${identite.nom ?? ""}, saisissez` : "Saisissez"} le code à
-          6 chiffres de votre application d’authentification.
-        </Texte>
+    <EcranAcces>
+      <View className="gap-3 pt-14">
+        <View className="h-12 w-12 items-center justify-center rounded-round bg-brand-blue-soft">
+          <Icone nom="shield" taille={24} couleur="brand-blue-deep" />
+        </View>
+        <Typo style="titre-ecran" accessibilityRole="header">
+          Code de vérification
+        </Typo>
+        <Typo style="corps">
+          {nom ? `${nom}, saisissez` : "Saisissez"} le code à 6 chiffres de votre application d’authentification.
+        </Typo>
       </View>
-      <Champ
-        libelle="Code"
-        value={code}
-        onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, 6))}
-        keyboardType="number-pad"
-        autoComplete="one-time-code"
-        textContentType="oneTimeCode"
-        maxLength={6}
-        autoFocus
-        onSubmitEditing={envoyer}
-      />
+
+      <View className="gap-2">
+        <SaisieCode
+          valeur={code}
+          onChange={(v) => {
+            setCode(v);
+            if (erreur) setErreur(null);
+          }}
+          onComplet={envoyer}
+          erreur={Boolean(erreur)}
+        />
+        <Typo style="petit">Le code change toutes les 30 secondes.</Typo>
+      </View>
+
       {erreur ? <MessageErreur message={erreur} /> : null}
-      <Bouton libelle="Valider" onPress={envoyer} chargement={envoi} />
+      <Bouton libelle="Valider" onPress={() => envoyer()} chargement={envoi} />
       <Bouton libelle="Changer de compte" variante="lien" onPress={deconnecter} />
-    </Ecran>
+
+      {config.modeFictif ? <Alerte ton="neutre">Mode fictif : code {CODE_FICTIF}.</Alerte> : null}
+    </EcranAcces>
   );
 }

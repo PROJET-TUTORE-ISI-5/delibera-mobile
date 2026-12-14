@@ -1,11 +1,14 @@
 import { ErreurApi } from "@/lib/api/probleme";
 
+import { FILTRES_DELIBERATIONS } from "./libelles";
 import type {
   DecisionSaisie,
   Deliberation,
   Dossier,
   EtatDecision,
   LigneSituation,
+  RechercheDeliberations,
+  RechercheSituations,
   RelevementSaisi,
 } from "./types";
 
@@ -17,9 +20,9 @@ import type {
  */
 
 const DELIBERATIONS: Deliberation[] = [
-  { id: 1, libelle: "Ing 1 · 2025-2026", niveau: "Ing 1", cycle: "Cycle ingénieur", annee: "2025-2026", statut: "EN_SEANCE", date: "2026-12-10", effectif: 12, qualiteJury: "PRESIDENT" },
-  { id: 2, libelle: "Ing 3 · 2025-2026", niveau: "Ing 3", cycle: "Cycle ingénieur", annee: "2025-2026", statut: "PRE_DELIBEREE", date: "2026-12-12", effectif: 6, qualiteJury: "MEMBRE" },
-  { id: 3, libelle: "Ing 2 · 2024-2025", niveau: "Ing 2", cycle: "Cycle ingénieur", annee: "2024-2025", statut: "CLOTUREE", date: "2025-07-04", effectif: 4, qualiteJury: null },
+  { id: 1, libelle: "Ing 1 · 2025-2026", niveau: "Ing 1", cycle: "Cycle ingénieur", annee: "2025-2026", statut: "EN_SEANCE", date: "2026-12-10", effectif: 12, seuil: 45, seuilLimite: 42, versionRegles: 3, qualiteJury: "PRESIDENT" },
+  { id: 2, libelle: "Ing 3 · 2025-2026", niveau: "Ing 3", cycle: "Cycle ingénieur", annee: "2025-2026", statut: "PRE_DELIBEREE", date: "2026-12-12", effectif: 6, seuil: 45, seuilLimite: 42, versionRegles: 3, qualiteJury: "MEMBRE" },
+  { id: 3, libelle: "Ing 2 · 2024-2025", niveau: "Ing 2", cycle: "Cycle ingénieur", annee: "2024-2025", statut: "CLOTUREE", date: "2025-07-04", effectif: 4, seuil: 45, seuilLimite: 42, versionRegles: 2, qualiteJury: null },
 ];
 
 const PRENOMS = ["Aline", "Boris", "Carine", "Daniel", "Estelle", "Franck", "Grâce", "Hervé", "Inès", "Joël", "Kevin", "Laure"];
@@ -66,10 +69,18 @@ function trouverLigne(situationId: number): { ligne: LigneSituation; deliberatio
   throw new ErreurApi({ status: 404 });
 }
 
-export async function deliberationsFictives(jurys: readonly { deliberationId: number }[], voitTout: boolean): Promise<Deliberation[]> {
+export async function deliberationsFictives(
+  jurys: readonly { deliberationId: number }[],
+  voitTout: boolean,
+  recherche: RechercheDeliberations = {},
+): Promise<Deliberation[]> {
   await attendre(300);
+  const statuts = FILTRES_DELIBERATIONS.find((f) => f.valeur === (recherche.etat ?? "TOUTES"))?.statuts ?? null;
+  const texte = recherche.texte?.trim().toLowerCase() ?? "";
   // Un membre de jury ne voit que les délibérations de ses jurys (filtrage par l'API).
-  return DELIBERATIONS.filter((d) => voitTout || jurys.some((j) => j.deliberationId === d.id));
+  return DELIBERATIONS.filter((d) => voitTout || jurys.some((j) => j.deliberationId === d.id))
+    .filter((d) => !statuts || (statuts as readonly string[]).includes(d.statut))
+    .filter((d) => !texte || `${d.libelle} ${d.niveau} ${d.cycle}`.toLowerCase().includes(texte));
 }
 
 export async function deliberationFictive(id: number): Promise<Deliberation> {
@@ -79,9 +90,12 @@ export async function deliberationFictive(id: number): Promise<Deliberation> {
   return deliberation;
 }
 
-export async function situationsFictives(id: number): Promise<LigneSituation[]> {
+export async function situationsFictives(id: number, recherche: RechercheSituations = {}): Promise<LigneSituation[]> {
   await attendre(300);
-  return [...(SITUATIONS.get(id) ?? [])];
+  const texte = recherche.texte?.trim().toLowerCase() ?? "";
+  return (SITUATIONS.get(id) ?? []).filter(
+    (l) => !texte || `${l.matricule} ${l.prenom} ${l.nom}`.toLowerCase().includes(texte),
+  );
 }
 
 export async function dossierFictif(situationId: number): Promise<Dossier> {
@@ -92,29 +106,38 @@ export async function dossierFictif(situationId: number): Promise<Dossier> {
     ...ligne,
     deliberationId: deliberation.id,
     deliberationCloturee: deliberation.statut === "CLOTUREE",
+    creditsMax: 60,
     verrou: VERROUS.get(situationId) ?? 1,
     version: VERROUS.get(situationId) ?? 1,
-    regleAppliquee: `Passage ${deliberation.niveau} · ${ligne.filiere}`,
-    conditionEnEchec: enEchec ? `Crédits annuels ≥ ${ligne.seuil} (seuil limite ${ligne.seuilLimite})` : null,
+    regleAppliquee:
+      ligne.proposition === "A_DELIBERER"
+        ? "R2 · Passage dans la marge : entre le seuil limite et le seuil, le jury statue."
+        : ligne.proposition === "BLOQUE_POUR_DETTE"
+          ? "R4 · Dette d'une année antérieure : le passage attend la validation de la dette."
+          : enEchec
+            ? "R3 · Sous le seuil limite : l'étudiant est ajourné."
+            : "R1 · Passage de droit : seuil de crédits atteint.",
+    conditionEnEchec: enEchec ? "UE fondamentale ISI1100 non validée" : null,
     dettes: ligne.proposition === "BLOQUE_POUR_DETTE" ? 1 : 0,
     ecNonValides: enEchec
       ? [
-          { resultatEcId: situationId * 10 + 1, code: "ISI1104", libelle: "Algorithmique avancée", ue: "ISI1100", note: 8.5, credits: 3 },
+          { resultatEcId: situationId * 10 + 1, code: "ISI1101", libelle: "Logique", ue: "ISI1100", note: 8.5, credits: 3 },
           { resultatEcId: situationId * 10 + 2, code: "ISI1107", libelle: "Bases de données", ue: "ISI1100", note: 9.25, credits: 2 },
+          { resultatEcId: situationId * 10 + 3, code: "ISI1201", libelle: "Analyse", ue: "ISI1200", note: 7.75, credits: 4 },
         ]
       : [],
     optionsRelevement:
       ligne.proposition === "A_DELIBERER"
         ? [
-            { resultatEcId: situationId * 10 + 2, ec: "ISI1107 Bases de données", noteActuelle: 9.25, noteCible: 10, pointsAjoutes: 0.75, creditsObtenus: 2 },
-            { resultatEcId: situationId * 10 + 1, ec: "ISI1104 Algorithmique avancée", noteActuelle: 8.5, noteCible: 10, pointsAjoutes: 1.5, creditsObtenus: 3 },
+            { resultatEcId: situationId * 10 + 2, codeEc: "ISI1107", ec: "ISI1107 Bases de données", noteActuelle: 9.25, noteCible: 10, pointsAjoutes: 0.75, creditsObtenus: 2 },
+            { resultatEcId: situationId * 10 + 1, codeEc: "ISI1101", ec: "ISI1101 Logique", noteActuelle: 8.5, noteCible: 10, pointsAjoutes: 1.5, creditsObtenus: 3 },
           ]
         : [],
     uePrioritaires: enEchec ? [{ code: "ISI1100", libelle: "Informatique fondamentale" }] : [],
     uesNonValidees: enEchec
       ? [
-          { code: "ISI1100", libelle: "Informatique fondamentale" },
-          { code: "ISI1200", libelle: "Mathématiques pour l'ingénieur" },
+          { code: "ISI1100", libelle: "Informatique fondamentale", credits: 5 },
+          { code: "ISI1200", libelle: "Mathématiques pour l’ingénieur", credits: 4 },
         ]
       : [],
     motifDecision: MOTIFS.get(situationId) ?? null,

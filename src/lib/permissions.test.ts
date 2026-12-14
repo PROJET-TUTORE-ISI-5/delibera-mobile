@@ -19,7 +19,6 @@ describe("espacesVisibles", () => {
     expect(espacesVisibles({ permissions: ["AUDIT_CONSULTER"], jurys: [] })).toEqual({
       deliberations: false,
       journal: true,
-      gestion: false,
     });
   });
 

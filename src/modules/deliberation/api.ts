@@ -10,18 +10,33 @@ import {
   releverFictif,
   situationsFictives,
 } from "./fictif";
-import type { DecisionSaisie, Deliberation, Dossier, LigneSituation, RelevementSaisi } from "./types";
+import type {
+  DecisionSaisie,
+  Deliberation,
+  Dossier,
+  LigneSituation,
+  RechercheDeliberations,
+  RechercheSituations,
+  RelevementSaisi,
+} from "./types";
 
 /**
  * M7 – Délibération et jury. [Proposition] Routes du SPEC deliberation de delibera-frontoffice
  * (§4) ; tant que config.deliberationDisponible est faux, tout est fictif.
  */
 
-export function lireDeliberations(appeler: AppelAuthentifie, h: Habilitations): Promise<Deliberation[]> {
+export function lireDeliberations(
+  appeler: AppelAuthentifie,
+  h: Habilitations,
+  recherche: RechercheDeliberations = {},
+): Promise<Deliberation[]> {
   if (!config.deliberationDisponible) {
-    return deliberationsFictives(h.jurys, h.permissions.includes("DOSSIER_CONSULTER"));
+    return deliberationsFictives(h.jurys, h.permissions.includes("DOSSIER_CONSULTER"), recherche);
   }
-  return appeler<Deliberation[]>("/deliberations");
+  const parametres: Record<string, string> = {};
+  if (recherche.etat && recherche.etat !== "TOUTES") parametres.etat = recherche.etat;
+  if (recherche.texte?.trim()) parametres.texte = recherche.texte.trim();
+  return appeler<Deliberation[]>("/deliberations", { parametres });
 }
 
 export function lireDeliberation(appeler: AppelAuthentifie, id: number): Promise<Deliberation> {
@@ -29,9 +44,14 @@ export function lireDeliberation(appeler: AppelAuthentifie, id: number): Promise
   return appeler<Deliberation>(`/deliberations/${id}`);
 }
 
-export function lireSituations(appeler: AppelAuthentifie, id: number): Promise<LigneSituation[]> {
-  if (!config.deliberationDisponible) return situationsFictives(id);
-  return appeler<LigneSituation[]>(`/deliberations/${id}/situations`);
+export function lireSituations(
+  appeler: AppelAuthentifie,
+  id: number,
+  recherche: RechercheSituations = {},
+): Promise<LigneSituation[]> {
+  if (!config.deliberationDisponible) return situationsFictives(id, recherche);
+  const texte = recherche.texte?.trim();
+  return appeler<LigneSituation[]>(`/deliberations/${id}/situations`, { parametres: texte ? { texte } : {} });
 }
 
 export function lireDossier(appeler: AppelAuthentifie, situationId: number): Promise<Dossier> {

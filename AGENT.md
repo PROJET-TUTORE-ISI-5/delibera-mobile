@@ -6,7 +6,8 @@ académiques et les auditeurs. À lire avant toute modification, par une personn
 ## 1. Pile
 
 - Expo SDK 58, React Native 0.88, React 19 (React Compiler actif), TypeScript strict.
-- expo-router (routes dans `src/app`, routes typées), `NativeTabs` pour les onglets.
+- expo-router (routes dans `src/app`, routes typées) ; onglets JavaScript (`expo-router/js-tabs`)
+  avec la barre de la maquette (`src/composants/barre-onglets.tsx`).
 - NativeWind 4 + Tailwind 3 : couleurs et rayons générés depuis `tokens/tokens.json` (delibera-ui).
 - @tanstack/react-query pour les données.
 - pnpm 10 (`node-linker=hoisted`, requis par Expo).
@@ -37,17 +38,21 @@ académiques et les auditeurs. À lire avant toute modification, par une personn
 
 ```
 src/app/            routes (expo-router) ; (espace)/ = onglets après connexion
-src/composants/     composants d'interface partagés (ui.tsx)
+src/composants/     composants de la maquette : ui.tsx (base), lignes.tsx, icone.tsx, logo.tsx,
+                    barre-onglets.tsx ; icones-svg.ts est généré
 src/lib/            client API, session, permissions, formats, configuration
 src/modules/<m>/    types.ts, api.ts, fictif.ts, libelles.ts (securite, audit, deliberation)
 src/theme/          couleurs générées (ne pas modifier à la main)
-scripts/            generer-theme.mjs
+scripts/            generer-theme.mjs, generer-icones.mjs
+assets/icones/      icônes SVG exportées de la maquette
 ```
 
 ## 5. Mode fictif
 
-- `EXPO_PUBLIC_MODE_FICTIF=true` : connexion et journal sans API, en développement seulement
-  (`__DEV__`), jamais dans un build de production.
+- `EXPO_PUBLIC_MODE_FICTIF=true` : connexion et journal sans API, en développement (`__DEV__`)
+  ou dans le build de démonstration (profil EAS `demo`, `EXPO_PUBLIC_PROFIL=demo`). Jamais dans un
+  build de production : le profil `production` ne l'active pas, quelle que soit la variable
+  (`modeFictifPermis`, `src/lib/config.ts`).
 - Le module M7 (délibération) n'existe pas encore dans l'API : `config.deliberationDisponible`
   reste à `false` et ses écrans lisent `fictif.ts`. Passer à `true` quand ses routes sont publiées.
 
@@ -58,7 +63,28 @@ scripts/            generer-theme.mjs
 - Utiliser les classes Tailwind (`bg-bg-app`, `text-fg-muted`…), jamais de couleur en dur.
 - Sur le web, le thème sombre n'est pas géré (aperçu seulement) ; sur mobile, il suit le système.
 
-## 7. Qualité
+## 7. Design
+
+- Source : le fichier Figma **« Délibéra Mobile – Maquettes »** (pages Écrans et Composants). Il
+  prime sur les écrans bureau du fichier Délibéra principal. Un écart volontaire se signale à
+  l'équipe et se note dans le commentaire du composant.
+- Police Inter (quatre graisses, `@expo-google-fonts/inter`). Une famille par graisse :
+  `font-inter`, `font-inter-medium`, `font-inter-semibold`, `font-inter-bold` ; jamais
+  `font-medium` ni `font-semibold` (sans effet sur Android avec une police chargée).
+- Texte : `<Typo style="…" couleur="…">` (styles de la maquette : `titre-ecran`, `intertitre`,
+  `corps`, `petit`…). La couleur passe par `couleur`, jamais par `className` : deux classes du même
+  type ne se départagent pas par leur ordre dans `className`.
+- Icônes : `<Icone nom="…" />`, tracés de `assets/icones` (`pnpm icones` régénère
+  `icones-svg.ts`). Pas de bibliothèque d'icônes tierce.
+- Écran empilé : `<Ecran entete={{ titre, sousTitre }}>` (en-tête de la maquette, pas l'en-tête
+  natif). Écran d'onglet : `<Ecran bordsHaut>` et un `<Titre>`.
+- Cibles tactiles d'au moins 44 px (boutons et champs de 48 px, comme la maquette).
+- `Bloqué pour dette` est violet (DecisionBadge de Délibéra UI), même si le kit mobile n'a pas ce ton.
+
+## 8. Qualité
 
 Avant chaque commit : `pnpm verifier` (lint, typecheck, tests). La CI rejoue la même chose.
+Tests d'écran dans `src/test/ecrans/` (pas dans `src/app/`, où expo-router en ferait des routes) :
+session et routeur simulés, `rendre()` de `src/test/rendu.tsx`. Avec Testing Library 14,
+`render` et `fireEvent` sont asynchrones : `await`.
 Messages de commit en français, au format Conventional Commits.

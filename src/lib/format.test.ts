@@ -1,0 +1,45 @@
+import { aujourdhuiIso, credits, dateCourte, ecart, heure, intituleJour, jourEtMois, jourHeure } from "./format";
+
+describe("formats de date de la maquette", () => {
+  it("abrège le mois et écrit « 1er » pour le premier du mois", () => {
+    expect(dateCourte("2026-12-10")).toBe("10 déc. 2026");
+    expect(dateCourte("2025-09-01")).toBe("1er sept. 2025");
+  });
+
+  it("donne le jour de la semaine et le mois en toutes lettres", () => {
+    expect(jourEtMois("2026-12-12T12:00:00")).toBe("samedi 12 décembre");
+  });
+
+  it("donne le jour local au format ISO", () => {
+    expect(aujourdhuiIso(new Date(2026, 0, 5, 23, 30))).toBe("2026-01-05");
+  });
+});
+
+describe("écart et crédits", () => {
+  it("écrit l'écart avec son signe, moins typographique compris", () => {
+    expect(ecart(-2)).toBe("−2");
+    expect(ecart(7)).toBe("+7");
+    expect(ecart(0)).toBe("0");
+  });
+
+  it("accorde « crédit »", () => {
+    expect(credits(1)).toBe("1 crédit");
+    expect(credits(3)).toBe("3 crédits");
+  });
+});
+
+describe("heures et jours du journal", () => {
+  const maintenant = new Date(2026, 11, 10, 18, 0);
+
+  it("intitule aujourd'hui, hier, puis le jour de la semaine", () => {
+    expect(intituleJour(new Date(2026, 11, 10, 17, 0).toISOString(), maintenant)).toBe("Aujourd’hui · 10 décembre");
+    expect(intituleJour(new Date(2026, 11, 9, 9, 0).toISOString(), maintenant)).toBe("Hier · 9 décembre");
+    expect(intituleJour(new Date(2026, 11, 7, 9, 0).toISOString(), maintenant)).toBe("lundi 7 décembre");
+  });
+
+  it("donne l'heure seule, et le jour et l'heure", () => {
+    const instant = new Date(2026, 11, 10, 17, 0).toISOString();
+    expect(heure(instant)).toBe("17:00");
+    expect(jourHeure(instant)).toBe("10/12 17:00");
+  });
+});

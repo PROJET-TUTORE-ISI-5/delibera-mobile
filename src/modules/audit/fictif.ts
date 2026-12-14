@@ -1,6 +1,8 @@
 import { ErreurApi } from "@/lib/api/probleme";
 
-import type { CategorieAction, DetailEntreeAudit, EntreeAudit, PageEntrees } from "./types";
+import { aujourdhuiIso } from "@/lib/format";
+
+import type { CategorieAction, DetailEntreeAudit, EntreeAudit, FiltreJournal, PageEntrees } from "./types";
 
 /** Journal fictif (mode fictif seulement). Noms et adresses inventés (loi n° 2024/017). */
 
@@ -16,12 +18,16 @@ const MODELES: { action: string; libelle: string; categorie: CategorieAction; en
 
 const AUTEURS = ["Awa Ndongo", "Paul Essomba", "Mireille Tchoua", null];
 
+/** Dernière entrée : une minute avant le lancement (le jour même, sauf dans la minute après minuit). */
+const DEPART = Date.now() - 60_000;
+
 const ENTREES: EntreeAudit[] = Array.from({ length: 120 }, (_, i) => {
   const m = MODELES[i % MODELES.length];
   const auteur = AUTEURS[i % AUTEURS.length];
   return {
     id: 1000 - i,
-    dateAction: new Date(Date.UTC(2026, 11, 9, 16, 0) - i * 37 * 60_000).toISOString(),
+    // Relatives au lancement de l'application : le journal fictif a toujours des entrées du jour.
+    dateAction: new Date(DEPART - i * 37 * 60_000).toISOString(),
     utilisateurId: auteur ? 10 + (i % 3) : null,
     auteur,
     adresseIp: "192.0.2.15",
@@ -38,14 +44,21 @@ const ENTREES: EntreeAudit[] = Array.from({ length: 120 }, (_, i) => {
 
 const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** `page` commence à 0, comme l'API. */
-export async function pageFictive(page: number): Promise<PageEntrees> {
+/** `page` commence à 0, comme l'API. Les jours sont ceux du téléphone (l'API : ceux de l'école). */
+export async function pageFictive(page: number, filtre: FiltreJournal = {}): Promise<PageEntrees> {
   await attendre(250);
+  const texte = filtre.texte?.trim().toLowerCase() ?? "";
+  const retenues = ENTREES.filter((e) => {
+    const jour = aujourdhuiIso(new Date(e.dateAction));
+    if (filtre.du && jour < filtre.du) return false;
+    if (filtre.au && jour > filtre.au) return false;
+    return !texte || `${e.resume ?? ""} ${e.motif ?? ""} ${e.auteur ?? ""}`.toLowerCase().includes(texte);
+  });
   const debut = page * TAILLE_PAGE;
   return {
-    content: ENTREES.slice(debut, debut + TAILLE_PAGE),
-    totalElements: ENTREES.length,
-    totalPages: Math.ceil(ENTREES.length / TAILLE_PAGE),
+    content: retenues.slice(debut, debut + TAILLE_PAGE),
+    totalElements: retenues.length,
+    totalPages: Math.ceil(retenues.length / TAILLE_PAGE),
     number: page,
     size: TAILLE_PAGE,
   };

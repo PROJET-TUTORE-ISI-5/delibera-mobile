@@ -86,6 +86,7 @@ const COULEURS_TEXTE = {
   vert: "text-badge-green",
   orange: "text-badge-orange",
   rouge: "text-badge-red",
+  violet: "text-badge-violet",
   erreur: "text-destructive",
 } as const;
 
@@ -350,6 +351,52 @@ export function Champ({
         </Typo>
       ) : aide ? (
         <Typo style="petit">{aide}</Typo>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Zone de texte sans libellé visible (motif d'une décision) : le titre de la carte sert de
+ * libellé, repris pour les lecteurs d'écran. Contour bleu de 2 px au focus, rouge en erreur.
+ */
+export function ZoneTexte({
+  libelle,
+  erreur,
+  onFocus,
+  onBlur,
+  ...props
+}: TextInputProps & { libelle: string; erreur?: string }) {
+  const couleurs = useCouleurs();
+  const [focus, setFocus] = useState(false);
+  return (
+    <View className="gap-1.5">
+      <TextInput
+        accessibilityLabel={libelle}
+        accessibilityHint={erreur}
+        placeholderTextColor={couleurs["fg-tertiary"]}
+        multiline
+        textAlignVertical="top"
+        onFocus={(e) => {
+          setFocus(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocus(false);
+          onBlur?.(e);
+        }}
+        className={classes(
+          "min-h-24 rounded-input bg-bg-surface py-2.5 font-inter text-[16px] leading-[22px] text-fg-primary",
+          focus
+            ? "border-2 border-brand-blue px-[11px]"
+            : classes("border px-3", erreur ? "border-destructive" : "border-input"),
+        )}
+        {...props}
+      />
+      {erreur ? (
+        <Typo style="petit" couleur="erreur">
+          {erreur}
+        </Typo>
       ) : null}
     </View>
   );

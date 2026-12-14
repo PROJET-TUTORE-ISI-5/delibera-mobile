@@ -6,6 +6,7 @@ import { BarreOnglets } from "./barre-onglets";
 import { BadgeDecision } from "./badge-decision";
 import { LigneDossier } from "./lignes";
 import { Logo } from "./logo";
+import { JaugeCredits } from "./seance";
 import { Champ, OptionCase, OptionRadio } from "./ui";
 
 async function barre(index: number, masques: string[] = []) {
@@ -122,5 +123,12 @@ describe("Logo", () => {
   it("est annoncé comme une image nommée Délibéra", async () => {
     await render(<Logo taille={56} />);
     expect(screen.getByRole("image", { name: "Délibéra" })).toBeOnTheScreen();
+  });
+});
+
+describe("JaugeCredits", () => {
+  it("annonce les crédits obtenus et les seuils", async () => {
+    await render(<JaugeCredits credits={43} seuil={45} seuilLimite={42} max={60} ton="orange" />);
+    expect(screen.getByRole("progressbar", { name: "43 crédits sur 60 ; seuil 45, seuil limite 42" })).toBeOnTheScreen();
   });
 });

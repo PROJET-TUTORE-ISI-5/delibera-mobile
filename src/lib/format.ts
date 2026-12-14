@@ -45,3 +45,15 @@ export function aujourdhuiIso(maintenant = new Date()): string {
 export function note(valeur: number): string {
   return valeur.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
+
+/** Écart au seuil, fourni par l'API : « −2 », « +7 », « 0 » (signe moins typographique). */
+export function ecart(valeur: number): string {
+  if (valeur > 0) return `+${valeur}`;
+  if (valeur < 0) return `−${Math.abs(valeur)}`;
+  return "0";
+}
+
+/** « 1 crédit », « 3 crédits ». */
+export function credits(nombre: number): string {
+  return `${nombre} crédit${nombre > 1 ? "s" : ""}`;
+}

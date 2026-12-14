@@ -1,4 +1,4 @@
-import { aujourdhuiIso, dateCourte, jourEtMois } from "./format";
+import { aujourdhuiIso, credits, dateCourte, ecart, jourEtMois } from "./format";
 
 describe("formats de date de la maquette", () => {
   it("abrège le mois et écrit « 1er » pour le premier du mois", () => {
@@ -12,5 +12,18 @@ describe("formats de date de la maquette", () => {
 
   it("donne le jour local au format ISO", () => {
     expect(aujourdhuiIso(new Date(2026, 0, 5, 23, 30))).toBe("2026-01-05");
+  });
+});
+
+describe("écart et crédits", () => {
+  it("écrit l'écart avec son signe, moins typographique compris", () => {
+    expect(ecart(-2)).toBe("−2");
+    expect(ecart(7)).toBe("+7");
+    expect(ecart(0)).toBe("0");
+  });
+
+  it("accorde « crédit »", () => {
+    expect(credits(1)).toBe("1 crédit");
+    expect(credits(3)).toBe("3 crédits");
   });
 });

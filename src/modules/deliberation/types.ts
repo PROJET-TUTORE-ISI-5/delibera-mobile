@@ -38,6 +38,11 @@ export type Deliberation = {
   statut: StatutDeliberation;
   date: string;
   effectif: number;
+  /** [Proposition] Seuils de la règle de passage, figés avec la délibération (bandeau). */
+  seuil: number;
+  seuilLimite: number | null;
+  /** [Proposition] Version des règles appliquées. */
+  versionRegles: number;
   /** Qualité de l'utilisateur dans le jury, s'il y siège. */
   qualiteJury: QualiteJury | null;
 };
@@ -64,6 +69,8 @@ export type EcNonValide = { resultatEcId: number; code: string; libelle: string;
 /** Option de relèvement calculée par l'API (algorithme A6). */
 export type OptionRelevement = {
   resultatEcId: number;
+  /** [Proposition] Code de l'EC (« ISI1107 »), pour le libellé court de la maquette. */
+  codeEc: string;
   ec: string;
   noteActuelle: number;
   noteCible: number;
@@ -71,12 +78,18 @@ export type OptionRelevement = {
   creditsObtenus: number;
 };
 
-export type Ue = { code: string; libelle: string };
+/** UE ; `credits` [Proposition] pour la description des UE exigées. */
+export type Ue = { code: string; libelle: string; credits?: number };
+
+/** Critère de GET /deliberations/{id}/situations ([Proposition] : paramètre `texte`). */
+export type RechercheSituations = { texte?: string };
 
 /** GET /situations/{id}. */
 export type Dossier = LigneSituation & {
   deliberationId: number;
   deliberationCloturee: boolean;
+  /** [Proposition] Crédits de l'année (fin de la jauge de la maquette). */
+  creditsMax: number;
   /** Version de la situation, renvoyée avec chaque modification (409 si elle a changé). */
   verrou: number;
   version: number;

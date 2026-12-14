@@ -16,6 +16,7 @@ import type {
   Dossier,
   LigneSituation,
   RechercheDeliberations,
+  RechercheSituations,
   RelevementSaisi,
 } from "./types";
 
@@ -43,9 +44,14 @@ export function lireDeliberation(appeler: AppelAuthentifie, id: number): Promise
   return appeler<Deliberation>(`/deliberations/${id}`);
 }
 
-export function lireSituations(appeler: AppelAuthentifie, id: number): Promise<LigneSituation[]> {
-  if (!config.deliberationDisponible) return situationsFictives(id);
-  return appeler<LigneSituation[]>(`/deliberations/${id}/situations`);
+export function lireSituations(
+  appeler: AppelAuthentifie,
+  id: number,
+  recherche: RechercheSituations = {},
+): Promise<LigneSituation[]> {
+  if (!config.deliberationDisponible) return situationsFictives(id, recherche);
+  const texte = recherche.texte?.trim();
+  return appeler<LigneSituation[]>(`/deliberations/${id}/situations`, { parametres: texte ? { texte } : {} });
 }
 
 export function lireDossier(appeler: AppelAuthentifie, situationId: number): Promise<Dossier> {

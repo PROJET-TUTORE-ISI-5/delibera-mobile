@@ -20,6 +20,13 @@ export type EtatChoisi = "ADMIS" | "AJOURNE" | "SOUS_CONDITION";
 
 export type StatutDeliberation = "EN_PREPARATION" | "PRE_DELIBEREE" | "EN_SEANCE" | "CLOTUREE" | "ROUVERTE";
 
+/** Critères de GET /deliberations ([Proposition] : paramètres `etat` et `texte`). */
+export type RechercheDeliberations = {
+  etat?: "TOUTES" | "EN_COURS" | "A_VENIR" | "CLOTUREES";
+  /** Niveau, année… */
+  texte?: string;
+};
+
 /** Une ligne de GET /deliberations. */
 export type Deliberation = {
   id: number;

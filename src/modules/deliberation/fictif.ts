@@ -1,11 +1,13 @@
 import { ErreurApi } from "@/lib/api/probleme";
 
+import { FILTRES_DELIBERATIONS } from "./libelles";
 import type {
   DecisionSaisie,
   Deliberation,
   Dossier,
   EtatDecision,
   LigneSituation,
+  RechercheDeliberations,
   RelevementSaisi,
 } from "./types";
 
@@ -66,10 +68,18 @@ function trouverLigne(situationId: number): { ligne: LigneSituation; deliberatio
   throw new ErreurApi({ status: 404 });
 }
 
-export async function deliberationsFictives(jurys: readonly { deliberationId: number }[], voitTout: boolean): Promise<Deliberation[]> {
+export async function deliberationsFictives(
+  jurys: readonly { deliberationId: number }[],
+  voitTout: boolean,
+  recherche: RechercheDeliberations = {},
+): Promise<Deliberation[]> {
   await attendre(300);
+  const statuts = FILTRES_DELIBERATIONS.find((f) => f.valeur === (recherche.etat ?? "TOUTES"))?.statuts ?? null;
+  const texte = recherche.texte?.trim().toLowerCase() ?? "";
   // Un membre de jury ne voit que les délibérations de ses jurys (filtrage par l'API).
-  return DELIBERATIONS.filter((d) => voitTout || jurys.some((j) => j.deliberationId === d.id));
+  return DELIBERATIONS.filter((d) => voitTout || jurys.some((j) => j.deliberationId === d.id))
+    .filter((d) => !statuts || (statuts as readonly string[]).includes(d.statut))
+    .filter((d) => !texte || `${d.libelle} ${d.niveau} ${d.cycle}`.toLowerCase().includes(texte));
 }
 
 export async function deliberationFictive(id: number): Promise<Deliberation> {

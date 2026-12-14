@@ -20,6 +20,27 @@ export function dateLongue(iso: string): string {
   return DATE.format(new Date(iso));
 }
 
+const MOIS_COURT = new Intl.DateTimeFormat("fr-FR", { month: "short", year: "numeric" });
+const JOUR_MOIS = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+
+/** Date (ISO) -> « 10 déc. 2026 », « 1er sept. 2025 » (maquette mobile). */
+export function dateCourte(iso: string): string {
+  const date = new Date(iso);
+  const jour = date.getDate();
+  return `${jour === 1 ? "1er" : jour} ${MOIS_COURT.format(date)}`;
+}
+
+/** Date (ISO) -> « samedi 12 décembre ». */
+export function jourEtMois(iso: string): string {
+  return JOUR_MOIS.format(new Date(iso));
+}
+
+/** Jour du téléphone au format ISO (« 2026-12-14 »), pour les filtres par jour de l'API. */
+export function aujourdhuiIso(maintenant = new Date()): string {
+  const deux = (n: number) => String(n).padStart(2, "0");
+  return `${maintenant.getFullYear()}-${deux(maintenant.getMonth() + 1)}-${deux(maintenant.getDate())}`;
+}
+
 /** Note : « 8,50 ». */
 export function note(valeur: number): string {
   return valeur.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

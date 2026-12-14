@@ -31,6 +31,16 @@ export type DetailEntreeAudit = {
   historique: EntreeAudit[];
 };
 
+/** Filtre de GET /journal-audit (FiltreAudit de l'API) : jours du fuseau de l'école, bornes comprises. */
+export type FiltreJournal = {
+  /** Premier jour (« 2026-12-14 »). */
+  du?: string;
+  /** Dernier jour compris. */
+  au?: string;
+  /** Texte cherché dans l'objet et le motif. */
+  texte?: string;
+};
+
 /** GET /journal-audit : page de Spring Data (50 entrées). `number` commence à 0. */
 export type PageEntrees = {
   content: EntreeAudit[];

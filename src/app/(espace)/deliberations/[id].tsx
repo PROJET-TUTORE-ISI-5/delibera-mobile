@@ -48,7 +48,7 @@ export default function TableauDeBord() {
       entete={{
         titre: deliberation.data?.libelle ?? "Tableau de bord",
         sousTitre: deliberation.data
-          ? `${STATUTS_DELIBERATION[deliberation.data.statut]} · ${deliberation.data.effectif} étudiants`
+          ? `${STATUTS_DELIBERATION[deliberation.data.statut].libelle} · ${deliberation.data.effectif} étudiants`
           : undefined,
       }}
     >

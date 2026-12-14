@@ -61,6 +61,8 @@ const STYLES_TEXTE = {
   libelle: { classe: "font-inter-medium text-[14px] leading-[20px] tracking-[-0.14px]", couleur: "encre" },
   /** Text/small. */
   petit: { classe: "font-inter text-[12px] leading-[16px]", couleur: "tertiaire" },
+  /** Text/small en semi-gras (valeur « après » du journal). */
+  "petit-fort": { classe: "font-inter-semibold text-[12px] leading-[16px]", couleur: "primaire" },
   /** Text/caption : libellé d'onglet. */
   legende: { classe: "font-inter-medium text-[12px] leading-[16px] tracking-[-0.36px]", couleur: "secondaire" },
   /** Libellé de l'onglet actif. */

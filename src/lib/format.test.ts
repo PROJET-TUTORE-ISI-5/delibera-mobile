@@ -1,4 +1,4 @@
-import { aujourdhuiIso, credits, dateCourte, ecart, jourEtMois } from "./format";
+import { aujourdhuiIso, credits, dateCourte, ecart, heure, intituleJour, jourEtMois, jourHeure } from "./format";
 
 describe("formats de date de la maquette", () => {
   it("abrège le mois et écrit « 1er » pour le premier du mois", () => {
@@ -25,5 +25,21 @@ describe("écart et crédits", () => {
   it("accorde « crédit »", () => {
     expect(credits(1)).toBe("1 crédit");
     expect(credits(3)).toBe("3 crédits");
+  });
+});
+
+describe("heures et jours du journal", () => {
+  const maintenant = new Date(2026, 11, 10, 18, 0);
+
+  it("intitule aujourd'hui, hier, puis le jour de la semaine", () => {
+    expect(intituleJour(new Date(2026, 11, 10, 17, 0).toISOString(), maintenant)).toBe("Aujourd’hui · 10 décembre");
+    expect(intituleJour(new Date(2026, 11, 9, 9, 0).toISOString(), maintenant)).toBe("Hier · 9 décembre");
+    expect(intituleJour(new Date(2026, 11, 7, 9, 0).toISOString(), maintenant)).toBe("lundi 7 décembre");
+  });
+
+  it("donne l'heure seule, et le jour et l'heure", () => {
+    const instant = new Date(2026, 11, 10, 17, 0).toISOString();
+    expect(heure(instant)).toBe("17:00");
+    expect(jourHeure(instant)).toBe("10/12 17:00");
   });
 });

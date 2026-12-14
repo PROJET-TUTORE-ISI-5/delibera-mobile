@@ -49,8 +49,10 @@ assets/icones/      icônes SVG exportées de la maquette
 
 ## 5. Mode fictif
 
-- `EXPO_PUBLIC_MODE_FICTIF=true` : connexion et journal sans API, en développement seulement
-  (`__DEV__`), jamais dans un build de production.
+- `EXPO_PUBLIC_MODE_FICTIF=true` : connexion et journal sans API, en développement (`__DEV__`)
+  ou dans le build de démonstration (profil EAS `demo`, `EXPO_PUBLIC_PROFIL=demo`). Jamais dans un
+  build de production : le profil `production` ne l'active pas, quelle que soit la variable
+  (`modeFictifPermis`, `src/lib/config.ts`).
 - Le module M7 (délibération) n'existe pas encore dans l'API : `config.deliberationDisponible`
   reste à `false` et ses écrans lisent `fictif.ts`. Passer à `true` quand ses routes sont publiées.
 
@@ -82,4 +84,7 @@ assets/icones/      icônes SVG exportées de la maquette
 ## 8. Qualité
 
 Avant chaque commit : `pnpm verifier` (lint, typecheck, tests). La CI rejoue la même chose.
+Tests d'écran dans `src/test/ecrans/` (pas dans `src/app/`, où expo-router en ferait des routes) :
+session et routeur simulés, `rendre()` de `src/test/rendu.tsx`. Avec Testing Library 14,
+`render` et `fireEvent` sont asynchrones : `await`.
 Messages de commit en français, au format Conventional Commits.

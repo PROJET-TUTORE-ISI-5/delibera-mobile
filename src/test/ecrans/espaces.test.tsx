@@ -1,0 +1,84 @@
+import { fireEvent, screen } from "@testing-library/react-native";
+
+import Compte from "@/app/(espace)/compte";
+import Journal from "@/app/(espace)/journal";
+import { MOI_FICTIF, rendre } from "@/test/rendu";
+
+jest.mock("@/modules/securite/session", () => ({ useSession: jest.fn(), useMoi: jest.fn() }));
+jest.mock("expo-router", () => ({
+  router: { push: jest.fn(), back: jest.fn(), navigate: jest.fn() },
+  useLocalSearchParams: jest.fn(),
+}));
+jest.mock("@/modules/audit/api", () => ({ lireJournal: jest.fn() }));
+
+const session = jest.requireMock("@/modules/securite/session") as { useSession: jest.Mock; useMoi: jest.Mock };
+const audit = jest.requireMock("@/modules/audit/api") as { lireJournal: jest.Mock };
+
+const PAGE_VIDE = { content: [], totalElements: 0, totalPages: 0, number: 0, size: 50 };
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  session.useMoi.mockReturnValue(MOI_FICTIF);
+});
+
+describe("Compte", () => {
+  it("montre l'identité, les rôles et les jurys, et déconnecte", async () => {
+    const deconnecter = jest.fn().mockResolvedValue(undefined);
+    session.useSession.mockReturnValue({ appeler: jest.fn(), deconnecter });
+    await rendre(<Compte />);
+
+    expect(screen.getByText("Awa Ndongo")).toBeOnTheScreen();
+    expect(screen.getByText("Auditeur")).toBeOnTheScreen();
+    expect(screen.getByText("Actif")).toBeOnTheScreen();
+    expect(await screen.findByText("Président")).toBeOnTheScreen();
+    expect(screen.getByText("Membre")).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Se déconnecter" }));
+    expect(deconnecter).toHaveBeenCalled();
+  });
+});
+
+describe("Journal d'audit", () => {
+  it("envoie la catégorie choisie à l'API et annonce une liste vide", async () => {
+    session.useSession.mockReturnValue({ appeler: jest.fn() });
+    audit.lireJournal.mockResolvedValue(PAGE_VIDE);
+    await rendre(<Journal />);
+
+    expect(await screen.findByText("Aucune entrée")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Sécurité" }));
+    expect(await screen.findByText("Aucune entrée ne correspond à ce filtre.")).toBeOnTheScreen();
+    expect(audit.lireJournal).toHaveBeenLastCalledWith(expect.anything(), 0, { categorie: "SECURITE", texte: undefined });
+  });
+
+  it("regroupe les entrées sous l'intitulé de leur jour", async () => {
+    session.useSession.mockReturnValue({ appeler: jest.fn() });
+    const maintenant = new Date().toISOString();
+    audit.lireJournal.mockResolvedValue({
+      ...PAGE_VIDE,
+      totalElements: 1,
+      totalPages: 1,
+      content: [
+        {
+          id: 1,
+          dateAction: maintenant,
+          utilisateurId: null,
+          auteur: null,
+          adresseIp: null,
+          action: "CONNEXION_REFUSEE",
+          libelleAction: "Connexion refusée",
+          categorieAction: "SECURITE",
+          entite: null,
+          entiteId: null,
+          deliberationId: null,
+          resume: "Code de vérification invalide",
+          motif: null,
+        },
+      ],
+    });
+    await rendre(<Journal />);
+
+    expect(await screen.findByText(/^Aujourd’hui · /)).toBeOnTheScreen();
+    expect(screen.getByText("Compte inconnu")).toBeOnTheScreen();
+    expect(screen.getByText("Lecture seule · 1 entrée")).toBeOnTheScreen();
+  });
+});

@@ -1,4 +1,15 @@
-import { aujourdhuiIso, credits, dateCourte, ecart, heure, intituleJour, jourEtMois, jourHeure } from "./format";
+import {
+  aujourdhuiIso,
+  credits,
+  dateCourte,
+  dateNumerique,
+  ecart,
+  heure,
+  intituleJour,
+  jourEtMois,
+  jourHeure,
+  jourMois,
+} from "./format";
 
 describe("formats de date de la maquette", () => {
   it("abrège le mois et écrit « 1er » pour le premier du mois", () => {
@@ -8,6 +19,11 @@ describe("formats de date de la maquette", () => {
 
   it("donne le jour de la semaine et le mois en toutes lettres", () => {
     expect(jourEtMois("2026-12-12T12:00:00")).toBe("samedi 12 décembre");
+  });
+
+  it("écrit les dates numériques sans passer par un fuseau", () => {
+    expect(jourMois("2026-12-10T09:00:00")).toBe("10/12");
+    expect(dateNumerique("2026-12-15")).toBe("15/12/2026");
   });
 
   it("donne le jour local au format ISO", () => {

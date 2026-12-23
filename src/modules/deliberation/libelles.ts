@@ -22,7 +22,7 @@ export const STATUTS_DELIBERATION: Record<StatutDeliberation, { libelle: string;
   ROUVERTE: { libelle: "Rouverte", ton: "orange" },
 };
 
-/** Filtres de la liste des délibérations (puces de la maquette). [Proposition] paramètre `etat`. */
+/** Filtres de la liste des délibérations (puces de la maquette), appliqués aux statuts renvoyés. */
 export const FILTRES_DELIBERATIONS = [
   { valeur: "TOUTES", libelle: "Toutes", statuts: null },
   { valeur: "EN_COURS", libelle: "En cours", statuts: ["EN_SEANCE", "ROUVERTE"] },

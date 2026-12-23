@@ -8,7 +8,7 @@ import type { EtatChoisi } from "./types";
  * - SOUS_CONDITION exige au moins une UE ; les autres états n'en acceptent aucune.
  */
 
-export type SaisieDecision = { etat: EtatChoisi | null; motif: string; uesExigees: string[] };
+export type SaisieDecision = { etat: EtatChoisi | null; motif: string; uesExigees: readonly unknown[] };
 
 export type ErreursDecision = Partial<Record<"etat" | "motif" | "uesExigees", string>>;
 

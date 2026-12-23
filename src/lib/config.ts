@@ -24,11 +24,6 @@ export const config = {
    * production, quelle que soit la variable (AGENT.md, section 5).
    */
   modeFictif: modeFictifPermis(__DEV__, process.env.EXPO_PUBLIC_PROFIL, process.env.EXPO_PUBLIC_MODE_FICTIF),
-  /**
-   * Le module M7 (délibération et jury) n'existe pas encore dans l'API : ses écrans lisent toujours
-   * des données fictives. Passez à true quand ses routes seront dans le Swagger.
-   */
-  deliberationDisponible: false,
   /** Délai maximal d'un appel à l'API, en millisecondes. */
   delaiApi: 30_000,
 } as const;

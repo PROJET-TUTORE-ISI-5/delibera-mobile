@@ -1,174 +1,259 @@
 import { ErreurApi } from "@/lib/api/probleme";
 
-import { FILTRES_DELIBERATIONS } from "./libelles";
 import type {
-  DecisionSaisie,
-  Deliberation,
-  Dossier,
+  DeliberationVue,
+  DonneesDecision,
+  DonneesRelevement,
+  DossierVue,
   EtatDecision,
-  LigneSituation,
-  RechercheDeliberations,
-  RechercheSituations,
-  RelevementSaisi,
+  MembreJuryVue,
+  RegleFigee,
+  SituationVue,
+  UEVue,
 } from "./types";
 
 /**
- * Données fictives de M7, en attendant l'API (config.deliberationDisponible). Noms, matricules et
- * notes inventés (loi n° 2024/017). Les valeurs calculées (écarts, propositions, options de
- * relèvement) sont écrites en dur : le client ne calcule rien (BNF02). Les nombres de crédits
- * n'apparaissent qu'ici, dans des données fictives.
+ * Données fictives de M7 (mode fictif : développement ou build de démonstration), au format des
+ * réponses de l'API. Noms, matricules et notes inventés (loi n° 2024/017). Les valeurs calculées
+ * (propositions, options de relèvement, UE prioritaires) sont écrites en dur : le client ne
+ * calcule rien (BNF02).
  */
 
-const DELIBERATIONS: Deliberation[] = [
-  { id: 1, libelle: "Ing 1 · 2025-2026", niveau: "Ing 1", cycle: "Cycle ingénieur", annee: "2025-2026", statut: "EN_SEANCE", date: "2026-12-10", effectif: 12, seuil: 45, seuilLimite: 42, versionRegles: 3, qualiteJury: "PRESIDENT" },
-  { id: 2, libelle: "Ing 3 · 2025-2026", niveau: "Ing 3", cycle: "Cycle ingénieur", annee: "2025-2026", statut: "PRE_DELIBEREE", date: "2026-12-12", effectif: 6, seuil: 45, seuilLimite: 42, versionRegles: 3, qualiteJury: "MEMBRE" },
-  { id: 3, libelle: "Ing 2 · 2024-2025", niveau: "Ing 2", cycle: "Cycle ingénieur", annee: "2024-2025", statut: "CLOTUREE", date: "2025-07-04", effectif: 4, seuil: 45, seuilLimite: 42, versionRegles: 2, qualiteJury: null },
+/** Compte fictif de la session (securite/fictif.ts) : président du jury 1, membre du jury 2. */
+const MOI = 12;
+
+const REGLES: RegleFigee[] = [
+  {
+    id: 21,
+    code: "R-ING",
+    version: 3,
+    filiere: null,
+    specialite: null,
+    conditions: [{ variable: "CREDITS_ANNUELS", operateur: "SUP_EGAL", valeur: 45, seuilLimite: 42 }],
+  },
+];
+
+function jury(president: number, membre: number, designation: string): MembreJuryVue[] {
+  return [
+    { utilisateurId: president, nomComplet: president === MOI ? "Awa Ndongo" : "Boris Bella", qualite: "PRESIDENT", dateDesignation: designation, compteActif: true },
+    { utilisateurId: membre, nomComplet: membre === MOI ? "Awa Ndongo" : "Carine Chouapi", qualite: "MEMBRE", dateDesignation: designation, compteActif: true },
+  ];
+}
+
+const BASE = { anneeStatut: "OUVERTE", cycleId: 1, cycleLibelle: "Cycle ingénieur", parametres: { id: 5, version: 2 }, verrou: 1 } as const;
+
+const DELIBERATIONS: DeliberationVue[] = [
+  { ...BASE, id: 1, anneeId: 26, anneeCode: "2025-2026", niveauId: 1, niveauCode: "ING1", statut: "EN_SEANCE", regles: REGLES, jury: jury(MOI, 31, "2026-11-28"), datePreDeliberation: "2026-12-08T10:02:00", dateSeance: "2026-12-10T09:00:00", dateCloture: null, datePublication: null, delaiReclamationJours: 7, finDelaiReclamation: null },
+  { ...BASE, id: 2, anneeId: 26, anneeCode: "2025-2026", niveauId: 3, niveauCode: "ING3", statut: "PRE_DELIBEREE", regles: REGLES, jury: jury(32, MOI, "2026-12-15"), datePreDeliberation: "2026-12-08T11:20:00", dateSeance: null, dateCloture: null, datePublication: null, delaiReclamationJours: 7, finDelaiReclamation: null },
+  { ...BASE, anneeStatut: "CLOTUREE", id: 3, anneeId: 25, anneeCode: "2024-2025", niveauId: 2, niveauCode: "ING2", statut: "CLOTUREE", regles: REGLES, jury: jury(33, 31, "2026-11-20"), datePreDeliberation: "2026-12-12T10:00:00", dateSeance: "2026-12-15T09:00:00", dateCloture: "2026-12-18T13:30:00", datePublication: "2026-12-19T09:15:00", delaiReclamationJours: 7, finDelaiReclamation: "2026-12-26" },
+  { ...BASE, anneeStatut: "CLOTUREE", id: 4, anneeId: 25, anneeCode: "2024-2025", niveauId: 4, niveauCode: "ING4", statut: "CLOTUREE", regles: REGLES, jury: jury(33, 34, "2025-06-20"), datePreDeliberation: "2025-06-30T10:00:00", dateSeance: "2025-07-02T09:00:00", dateCloture: "2025-07-03T16:00:00", datePublication: "2025-07-04T09:00:00", delaiReclamationJours: 7, finDelaiReclamation: "2025-07-11" },
 ];
 
 const PRENOMS = ["Aline", "Boris", "Carine", "Daniel", "Estelle", "Franck", "Grâce", "Hervé", "Inès", "Joël", "Kevin", "Laure"];
 const NOMS = ["Abena", "Bella", "Chouapi", "Djomo", "Ekane", "Fotso", "Guiadem", "Hamadou", "Itoua", "Jiofack", "Kamga", "Lowe"];
 const FILIERES = ["Génie logiciel", "Réseaux", "Systèmes embarqués"];
 const PROPOSITIONS: EtatDecision[] = [
-  "ADMIS", "ADMIS", "A_DELIBERER", "ADMIS", "AJOURNE", "A_DELIBERER",
-  "ADMIS_APRES_RATTRAPAGE", "BLOQUE_POUR_DETTE", "ADMIS", "A_DELIBERER", "ADMIS", "AJOURNE",
+  "ADMIS", "ADMIS", "SOUS_CONDITION", "A_DELIBERER", "ADMIS", "AJOURNE",
+  "ADMIS", "BLOQUE_POUR_DETTE", "ADMIS", "A_DELIBERER", "ADMIS", "AJOURNE",
 ];
+const EFFECTIFS: Record<number, number> = { 1: 12, 2: 6, 3: 4, 4: 9 };
 
-function lignes(deliberation: Deliberation): LigneSituation[] {
-  return Array.from({ length: deliberation.effectif }, (_, i) => {
-    const proposition = PROPOSITIONS[i % PROPOSITIONS.length];
-    const creditsAnnuels = proposition === "A_DELIBERER" ? 42 + (i % 3) : proposition === "AJOURNE" ? 30 + i : 52 + (i % 8);
+function creditsDe(etat: EtatDecision, i: number): number {
+  if (etat === "A_DELIBERER") return 42 + (i % 2);
+  if (etat === "AJOURNE") return 33 + (i % 4);
+  if (etat === "SOUS_CONDITION") return 44;
+  return 47 + (i % 8);
+}
+
+function explication(etat: EtatDecision): string {
+  switch (etat) {
+    case "A_DELIBERER":
+      return "Passage dans la marge : entre le seuil limite et le seuil, le jury statue.";
+    case "AJOURNE":
+      return "Sous le seuil limite : l'étudiant reprend l'année.";
+    case "SOUS_CONDITION":
+      return "Passage sous condition de valider l'UE fondamentale ISI1100.";
+    case "BLOQUE_POUR_DETTE":
+      return "Dette d'une année antérieure non soldée.";
+    default:
+      return "Passage de droit : seuil de crédits atteint.";
+  }
+}
+
+function situations(d: DeliberationVue): SituationVue[] {
+  const niveau = Number(d.niveauCode.slice(-1));
+  return Array.from({ length: EFFECTIFS[d.id] ?? 0 }, (_, i) => {
+    const etat = PROPOSITIONS[i % PROPOSITIONS.length]!;
+    const creditsAnnuels = creditsDe(etat, i);
+    const decide = d.statut === "CLOTUREE" ? (etat === "A_DELIBERER" ? "ADMIS" : etat) : null;
     return {
-      situationId: deliberation.id * 100 + i + 1,
-      propositionId: deliberation.id * 1000 + i + 1,
-      matricule: `FX${deliberation.annee.slice(2, 4)}${String(deliberation.id * 100 + i + 1).padStart(4, "0")}`,
-      nom: NOMS[i % NOMS.length],
-      prenom: PRENOMS[i % PRENOMS.length],
-      filiere: FILIERES[i % FILIERES.length],
+      id: d.id * 100 + i + 1,
+      propositionId: d.id * 1000 + i + 1,
+      inscriptionAnnuelleId: d.id * 10_000 + i + 1,
+      matricule: `FX${d.anneeCode.slice(2, 4)}-${String(d.id * 100 + i + 1).padStart(4, "0")}`,
+      nom: NOMS[i % NOMS.length]!,
+      prenom: PRENOMS[i % PRENOMS.length]!,
+      filiere: FILIERES[i % FILIERES.length]!,
+      version: 1,
       creditsAnnuels,
-      creditsCumules: creditsAnnuels + 60 * (Number(deliberation.niveau.slice(-1)) - 1),
-      seuil: 45,
-      seuilLimite: 42,
-      ecart: creditsAnnuels - 45,
-      proposition,
-      decisionJury: deliberation.statut === "CLOTUREE" ? (proposition === "A_DELIBERER" ? "ADMIS" : proposition) : null,
+      creditsCumules: creditsAnnuels + 60 * (niveau - 1),
+      detteTotale: etat === "BLOQUE_POUR_DETTE" ? 4 : 0,
+      moyenne: Math.round((8 + creditsAnnuels / 7) * 100) / 100,
+      incomplete: d.id === 1 && i === 9,
+      etatPropose: etat,
+      explication: explication(etat),
+      regle: "R-ING",
+      regleVersion: 3,
+      etatDecide: decide,
+      etatRetenu: decide ?? etat,
+      verrou: 1,
     };
   });
 }
 
-const SITUATIONS = new Map<number, LigneSituation[]>(DELIBERATIONS.map((d) => [d.id, lignes(d)]));
-const VERROUS = new Map<number, number>();
-const MOTIFS = new Map<number, string>();
+const SITUATIONS = new Map<number, SituationVue[]>(DELIBERATIONS.map((d) => [d.id, situations(d)]));
+const DECISIONS = new Map<number, { motif: string; uesExigees: string[]; date: string }>();
 
 const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const copie = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
-function trouverLigne(situationId: number): { ligne: LigneSituation; deliberation: Deliberation } {
-  for (const deliberation of DELIBERATIONS) {
-    const ligne = SITUATIONS.get(deliberation.id)?.find((l) => l.situationId === situationId);
-    if (ligne) return { ligne, deliberation };
+function trouver(situationId: number): { s: SituationVue; d: DeliberationVue } {
+  for (const d of DELIBERATIONS) {
+    const s = SITUATIONS.get(d.id)?.find((x) => x.id === situationId);
+    if (s) return { s, d };
   }
-  throw new ErreurApi({ status: 404 });
+  throw new ErreurApi({ status: 404, code: "RESSOURCE_INTROUVABLE" });
 }
 
-export async function deliberationsFictives(
-  jurys: readonly { deliberationId: number }[],
-  voitTout: boolean,
-  recherche: RechercheDeliberations = {},
-): Promise<Deliberation[]> {
+export async function deliberationsFictives(): Promise<DeliberationVue[]> {
   await attendre(300);
-  const statuts = FILTRES_DELIBERATIONS.find((f) => f.valeur === (recherche.etat ?? "TOUTES"))?.statuts ?? null;
-  const texte = recherche.texte?.trim().toLowerCase() ?? "";
-  // Un membre de jury ne voit que les délibérations de ses jurys (filtrage par l'API).
-  return DELIBERATIONS.filter((d) => voitTout || jurys.some((j) => j.deliberationId === d.id))
-    .filter((d) => !statuts || (statuts as readonly string[]).includes(d.statut))
-    .filter((d) => !texte || `${d.libelle} ${d.niveau} ${d.cycle}`.toLowerCase().includes(texte));
+  // La liste de l'API ne contient pas les règles figées.
+  return DELIBERATIONS.map((d) => ({ ...copie(d), regles: [] }));
 }
 
-export async function deliberationFictive(id: number): Promise<Deliberation> {
+export async function deliberationFictive(id: number): Promise<DeliberationVue> {
   await attendre(150);
-  const deliberation = DELIBERATIONS.find((d) => d.id === id);
-  if (!deliberation) throw new ErreurApi({ status: 404 });
-  return deliberation;
+  const d = DELIBERATIONS.find((x) => x.id === id);
+  if (!d) throw new ErreurApi({ status: 404, code: "RESSOURCE_INTROUVABLE" });
+  return copie(d);
 }
 
-export async function situationsFictives(id: number, recherche: RechercheSituations = {}): Promise<LigneSituation[]> {
+export async function situationsFictives(id: number): Promise<SituationVue[]> {
   await attendre(300);
-  const texte = recherche.texte?.trim().toLowerCase() ?? "";
-  return (SITUATIONS.get(id) ?? []).filter(
-    (l) => !texte || `${l.matricule} ${l.prenom} ${l.nom}`.toLowerCase().includes(texte),
-  );
+  return copie(SITUATIONS.get(id) ?? []);
 }
 
-export async function dossierFictif(situationId: number): Promise<Dossier> {
+function ues(s: SituationVue): UEVue[] {
+  const enEchec = s.etatPropose !== "ADMIS";
+  const ec = (k: number, code: string, libelle: string, credits: number, note: number) => ({
+    resultatEcId: s.id * 10 + k,
+    code,
+    libelle,
+    credits,
+    noteEC: note,
+    noteRelevee: null,
+    noteRetenue: note,
+    valide: note >= 10,
+    eliminatoire: false,
+    incomplet: false,
+    creditsAcquis: note >= 10 ? credits : 0,
+  });
+  const fondamentale = [ec(1, "ISI1101", "Logique", 3, enEchec ? 8.5 : 12), ec(2, "ISI1107", "Bases de données", 2, enEchec ? 9.25 : 13.5)];
+  const maths = [ec(3, "ISI1201", "Analyse", 4, enEchec ? 7.75 : 11)];
+  const acquis = enEchec ? 0 : 9;
+  // Le reste de la maquette (60 crédits), regroupé : ses crédits acquis complètent les crédits annuels.
+  const autres = { maquetteUeId: 1900, code: "ISI1900", libelle: "Autres enseignements", credits: 51, moyenne: 12, complete: true, valide: true, creditsAcquis: Math.min(51, s.creditsAnnuels - acquis), ecs: [] };
+  return [
+    autres,
+    { maquetteUeId: 1100, code: "ISI1100", libelle: "Informatique fondamentale", credits: 5, moyenne: enEchec ? 8.8 : 12.6, complete: true, valide: !enEchec, creditsAcquis: enEchec ? 0 : 5, ecs: fondamentale },
+    { maquetteUeId: 1200, code: "ISI1200", libelle: "Mathématiques pour l’ingénieur", credits: 4, moyenne: enEchec ? 7.75 : 11, complete: true, valide: !enEchec, creditsAcquis: enEchec ? 0 : 4, ecs: maths },
+  ];
+}
+
+export async function dossierFictif(situationId: number): Promise<DossierVue> {
   await attendre(250);
-  const { ligne, deliberation } = trouverLigne(situationId);
-  const enEchec = ligne.creditsAnnuels < ligne.seuil;
-  return {
-    ...ligne,
-    deliberationId: deliberation.id,
-    deliberationCloturee: deliberation.statut === "CLOTUREE",
-    creditsMax: 60,
-    verrou: VERROUS.get(situationId) ?? 1,
-    version: VERROUS.get(situationId) ?? 1,
-    regleAppliquee:
-      ligne.proposition === "A_DELIBERER"
-        ? "R2 · Passage dans la marge : entre le seuil limite et le seuil, le jury statue."
-        : ligne.proposition === "BLOQUE_POUR_DETTE"
-          ? "R4 · Dette d'une année antérieure : le passage attend la validation de la dette."
-          : enEchec
-            ? "R3 · Sous le seuil limite : l'étudiant est ajourné."
-            : "R1 · Passage de droit : seuil de crédits atteint.",
-    conditionEnEchec: enEchec ? "UE fondamentale ISI1100 non validée" : null,
-    dettes: ligne.proposition === "BLOQUE_POUR_DETTE" ? 1 : 0,
-    ecNonValides: enEchec
-      ? [
-          { resultatEcId: situationId * 10 + 1, code: "ISI1101", libelle: "Logique", ue: "ISI1100", note: 8.5, credits: 3 },
-          { resultatEcId: situationId * 10 + 2, code: "ISI1107", libelle: "Bases de données", ue: "ISI1100", note: 9.25, credits: 2 },
-          { resultatEcId: situationId * 10 + 3, code: "ISI1201", libelle: "Analyse", ue: "ISI1200", note: 7.75, credits: 4 },
-        ]
-      : [],
-    optionsRelevement:
-      ligne.proposition === "A_DELIBERER"
+  const { s, d } = trouver(situationId);
+  const enEchec = s.etatPropose !== "ADMIS";
+  const decision = DECISIONS.get(s.id);
+  return copie({
+    deliberationId: d.id,
+    situation: s,
+    enVigueur: true,
+    dateCalcul: d.datePreDeliberation ?? "2026-12-08T10:02:00",
+    ues: ues(s),
+    dettes: s.detteTotale > 0 ? [{ ec: "ISI1003 Algèbre", credits: 4, niveauOrigine: "ING1", anneeOrigine: "2024-2025" }] : [],
+    options:
+      s.etatPropose === "A_DELIBERER"
         ? [
-            { resultatEcId: situationId * 10 + 2, codeEc: "ISI1107", ec: "ISI1107 Bases de données", noteActuelle: 9.25, noteCible: 10, pointsAjoutes: 0.75, creditsObtenus: 2 },
-            { resultatEcId: situationId * 10 + 1, codeEc: "ISI1101", ec: "ISI1101 Logique", noteActuelle: 8.5, noteCible: 10, pointsAjoutes: 1.5, creditsObtenus: 3 },
+            { resultatEcId: s.id * 10 + 2, ec: "ISI1107 Bases de données", noteActuelle: 9.25, noteCible: 10, pointsAjoutes: 0.75, creditsObtenus: 2, rang: 1 },
+            { resultatEcId: s.id * 10 + 1, ec: "ISI1101 Logique", noteActuelle: 8.5, noteCible: 10, pointsAjoutes: 1.5, creditsObtenus: 3, rang: 2 },
           ]
         : [],
-    uePrioritaires: enEchec ? [{ code: "ISI1100", libelle: "Informatique fondamentale" }] : [],
-    uesNonValidees: enEchec
-      ? [
-          { code: "ISI1100", libelle: "Informatique fondamentale", credits: 5 },
-          { code: "ISI1200", libelle: "Mathématiques pour l’ingénieur", credits: 4 },
-        ]
-      : [],
-    motifDecision: MOTIFS.get(situationId) ?? null,
-  };
+    uesPrioritaires: enEchec ? [{ maquetteUeId: 1100, ue: "ISI1100 Informatique fondamentale", creditsApportes: 5, ecart: 2, rang: 1 }] : [],
+    decision: s.etatDecide
+      ? { id: s.id, etat: s.etatDecide, motif: decision?.motif ?? "Conforme aux règles de passage.", auteur: "Awa Ndongo", dateDecision: decision?.date ?? "2026-12-10T17:00:00", uesExigees: decision?.uesExigees ?? [] }
+      : null,
+    versions: [{ situationId: s.id, numero: s.version, enVigueur: true, dateCalcul: d.datePreDeliberation ?? "2026-12-08T10:02:00", etatPropose: s.etatPropose, creditsAnnuels: s.creditsAnnuels }],
+  });
 }
 
-function verifierModifiable(situationId: number, verrou: number) {
-  const { deliberation } = trouverLigne(situationId);
-  if (deliberation.statut === "CLOTUREE") {
-    throw new ErreurApi({ status: 422, code: "DELIBERATION_NON_MODIFIABLE", detail: "Cette délibération est clôturée." });
+function verifierModifiable(s: SituationVue, d: DeliberationVue, verrou: number) {
+  if (d.statut !== "EN_SEANCE" && d.statut !== "ROUVERTE") {
+    throw new ErreurApi({ status: 422, code: "DELIBERATION_NON_MODIFIABLE", detail: "La séance n'est pas ouverte." });
   }
-  if ((VERROUS.get(situationId) ?? 1) !== verrou) {
-    throw new ErreurApi({ status: 409, code: "MODIFICATION_CONCURRENTE" });
-  }
+  if (s.verrou !== verrou) throw new ErreurApi({ status: 409, code: "MODIFICATION_CONCURRENTE" });
 }
 
-export async function deciderFictif(situationId: number, saisie: DecisionSaisie): Promise<void> {
-  await attendre(400);
-  verifierModifiable(situationId, saisie.verrou);
-  if (!saisie.motif.trim()) {
+function exigerMotif(motif: string) {
+  if (!motif.trim()) {
     throw new ErreurApi({ status: 422, code: "MOTIF_OBLIGATOIRE", violations: [{ champ: "motif", message: "Le motif est obligatoire." }] });
   }
-  const { ligne } = trouverLigne(situationId);
-  ligne.decisionJury = saisie.etat;
-  MOTIFS.set(situationId, saisie.motif.trim());
-  VERROUS.set(situationId, saisie.verrou + 1);
 }
 
-export async function releverFictif(situationId: number, saisie: RelevementSaisi): Promise<void> {
+export async function statuerFictif(propositionId: number, donnees: DonneesDecision): Promise<DossierVue> {
   await attendre(400);
-  verifierModifiable(situationId, saisie.verrou);
+  const d = DELIBERATIONS.find((x) => SITUATIONS.get(x.id)?.some((s) => s.propositionId === propositionId));
+  const s = d ? SITUATIONS.get(d.id)?.find((x) => x.propositionId === propositionId) : undefined;
+  if (!s || !d) throw new ErreurApi({ status: 404, code: "RESSOURCE_INTROUVABLE" });
+  verifierModifiable(s, d, donnees.verrou);
+  exigerMotif(donnees.motif);
+  s.etatDecide = donnees.etat;
+  s.etatRetenu = donnees.etat;
+  s.verrou += 1;
+  const codes = ues(s).filter((u) => donnees.maquetteUeIds.includes(u.maquetteUeId)).map((u) => u.code);
+  DECISIONS.set(s.id, { motif: donnees.motif.trim(), uesExigees: codes, date: new Date().toISOString() });
+  return dossierFictif(s.id);
+}
+
+export async function confirmerEnLotFictif(deliberationId: number, propositionIds: number[], motif: string): Promise<number> {
+  await attendre(400);
+  exigerMotif(motif);
+  const d = DELIBERATIONS.find((x) => x.id === deliberationId);
+  if (!d) throw new ErreurApi({ status: 404, code: "RESSOURCE_INTROUVABLE" });
+  let nombre = 0;
+  for (const s of SITUATIONS.get(d.id) ?? []) {
+    // Les dossiers à délibérer, ou déjà décidés, se tranchent un par un (maquette).
+    if (!propositionIds.includes(s.propositionId) || s.etatDecide || s.etatPropose === "A_DELIBERER") continue;
+    verifierModifiable(s, d, s.verrou);
+    s.etatDecide = s.etatPropose;
+    s.etatRetenu = s.etatPropose;
+    s.verrou += 1;
+    DECISIONS.set(s.id, { motif: motif.trim(), uesExigees: [], date: new Date().toISOString() });
+    nombre += 1;
+  }
+  return nombre;
+}
+
+export async function releverFictif(resultatEcId: number, donnees: DonneesRelevement): Promise<DossierVue> {
+  await attendre(400);
+  const { s, d } = trouver(Math.floor(resultatEcId / 10));
+  verifierModifiable(s, d, donnees.verrou);
+  exigerMotif(donnees.motif);
+  if (!(donnees.nouvelleNote <= 20)) {
+    throw new ErreurApi({ status: 422, code: "RELEVEMENT_INVALIDE", detail: "La note relevée doit être au plus 20." });
+  }
   // Le recalcul (nouvelle version de la situation) est fait par l'API ; ici, seule la version change.
-  VERROUS.set(situationId, saisie.verrou + 1);
+  s.version += 1;
+  s.verrou += 1;
+  return dossierFictif(s.id);
 }

@@ -1,9 +1,9 @@
 import type { QualiteJury } from "@/lib/permissions";
 
 /**
- * M6/M7 – Délibération et jury. [Proposition] : M7 n'existe pas encore dans l'API. Ces types
- * suivent le SPEC.md « deliberation » de delibera-frontoffice (sections 3 et 4) ; ils seront
- * remplacés par le contrat du Swagger dès que les routes existeront.
+ * M7 – Délibération et jury : contrat des routes de delibera-core-api (DeliberationVue,
+ * SituationVue, DossierVue…), le même que celui de delibera-frontoffice
+ * (src/modules/deliberation/types.ts). Seuls les champs utiles à l'application sont typés.
  */
 
 /** Les six états de décision, et seulement six. */
@@ -15,102 +15,181 @@ export type EtatDecision =
   | "AJOURNE"
   | "BLOQUE_POUR_DETTE";
 
-/** États qu'un jury peut choisir dans un dossier (SPEC deliberation §3.3). */
+/** États qu'un jury peut choisir dans un dossier. */
 export type EtatChoisi = "ADMIS" | "AJOURNE" | "SOUS_CONDITION";
 
 export type StatutDeliberation = "EN_PREPARATION" | "PRE_DELIBEREE" | "EN_SEANCE" | "CLOTUREE" | "ROUVERTE";
 
-/** Critères de GET /deliberations ([Proposition] : paramètres `etat` et `texte`). */
-export type RechercheDeliberations = {
-  etat?: "TOUTES" | "EN_COURS" | "A_VENIR" | "CLOTUREES";
-  /** Niveau, année… */
-  texte?: string;
+export type StatutAnnee = "EN_PREPARATION" | "OUVERTE" | "CLOTUREE" | "ARCHIVEE";
+
+export type MembreJuryVue = {
+  utilisateurId: number;
+  nomComplet: string | null;
+  qualite: QualiteJury;
+  dateDesignation: string;
+  compteActif: boolean;
 };
 
-/** Une ligne de GET /deliberations. */
-export type Deliberation = {
-  id: number;
-  /** « Ing 1 · 2025-2026 ». */
-  libelle: string;
-  niveau: string;
-  cycle: string;
-  annee: string;
-  statut: StatutDeliberation;
-  date: string;
-  effectif: number;
-  /** [Proposition] Seuils de la règle de passage, figés avec la délibération (bandeau). */
-  seuil: number;
+/** Condition d'une règle figée ; seule celle des crédits annuels sert ici (seuils). */
+export type ConditionVue = {
+  variable: string;
+  operateur: string;
+  valeur: number;
   seuilLimite: number | null;
-  /** [Proposition] Version des règles appliquées. */
-  versionRegles: number;
-  /** Qualité de l'utilisateur dans le jury, s'il y siège. */
-  qualiteJury: QualiteJury | null;
 };
 
-/** Une ligne de GET /deliberations/{id}/situations (tableau de bord). */
-export type LigneSituation = {
-  situationId: number;
+export type RegleFigee = {
+  id: number;
+  code: string;
+  version: number;
+  filiere: string | null;
+  specialite: string | null;
+  conditions?: ConditionVue[];
+};
+
+/** GET /deliberations (liste) et GET /deliberations/{id} (détail : règles et réouverture). */
+export type DeliberationVue = {
+  id: number;
+  anneeId: number;
+  anneeCode: string;
+  anneeStatut: StatutAnnee;
+  niveauId: number;
+  niveauCode: string;
+  cycleId: number;
+  cycleLibelle: string;
+  statut: StatutDeliberation;
+  parametres: { id: number; version: number } | null;
+  /** Vide dans la liste et avant le premier lancement. */
+  regles: RegleFigee[];
+  /** Le président d'abord, puis les membres. */
+  jury: MembreJuryVue[];
+  datePreDeliberation: string | null;
+  dateSeance: string | null;
+  dateCloture: string | null;
+  datePublication: string | null;
+  delaiReclamationJours?: number | null;
+  finDelaiReclamation?: string | null;
+  verrou: number;
+};
+
+/** Une ligne de GET /deliberations/{id}/situations. */
+export type SituationVue = {
+  id: number;
   propositionId: number;
+  inscriptionAnnuelleId: number;
   matricule: string;
   nom: string;
   prenom: string;
-  filiere: string;
+  filiere: string | null;
+  version: number;
   creditsAnnuels: number;
   creditsCumules: number;
-  seuil: number;
-  seuilLimite: number | null;
-  ecart: number;
-  proposition: EtatDecision;
-  decisionJury: EtatDecision | null;
+  detteTotale: number;
+  moyenne: number | null;
+  /** Des notes manquent. */
+  incomplete: boolean;
+  etatPropose: EtatDecision;
+  /** Pourquoi cette proposition (règle, condition en échec), rédigé par l'API. */
+  explication: string | null;
+  /** Code de la règle appliquée. */
+  regle: string;
+  regleVersion: number;
+  /** Décision du jury sur cette version ; nulle s'il n'a pas statué. */
+  etatDecide: EtatDecision | null;
+  /** La décision du jury, sinon la proposition (décision 0019 de l'API). */
+  etatRetenu: EtatDecision;
+  verrou: number;
 };
 
-export type EcNonValide = { resultatEcId: number; code: string; libelle: string; ue: string; note: number; credits: number };
-
-/** Option de relèvement calculée par l'API (algorithme A6). */
-export type OptionRelevement = {
+export type ECVue = {
   resultatEcId: number;
-  /** [Proposition] Code de l'EC (« ISI1107 »), pour le libellé court de la maquette. */
-  codeEc: string;
+  code: string;
+  libelle: string;
+  credits: number;
+  noteEC: number | null;
+  noteRelevee: number | null;
+  noteRetenue: number | null;
+  valide: boolean;
+  eliminatoire: boolean;
+  incomplet: boolean;
+  creditsAcquis: number;
+};
+
+export type UEVue = {
+  maquetteUeId: number;
+  code: string;
+  libelle: string;
+  credits: number;
+  moyenne: number | null;
+  complete: boolean;
+  valide: boolean;
+  creditsAcquis: number;
+  ecs: ECVue[];
+};
+
+export type DetteVue = { ec: string; credits: number; niveauOrigine: string; anneeOrigine: string };
+
+/** Option de relèvement calculée par l'API (A6), classée. */
+export type OptionVue = {
+  resultatEcId: number;
   ec: string;
   noteActuelle: number;
   noteCible: number;
   pointsAjoutes: number;
   creditsObtenus: number;
+  rang: number;
 };
 
-/** UE ; `credits` [Proposition] pour la description des UE exigées. */
-export type Ue = { code: string; libelle: string; credits?: number };
+/** UE prioritaire pour le rattrapage (A7), classée. */
+export type UEPrioritaireVue = {
+  maquetteUeId: number;
+  ue: string;
+  creditsApportes: number;
+  ecart: number;
+  rang: number;
+};
 
-/** Critère de GET /deliberations/{id}/situations ([Proposition] : paramètre `texte`). */
-export type RechercheSituations = { texte?: string };
+export type DecisionVue = {
+  id: number;
+  etat: EtatDecision;
+  motif: string;
+  auteur: string | null;
+  dateDecision: string;
+  uesExigees: string[];
+};
 
-/** GET /situations/{id}. */
-export type Dossier = LigneSituation & {
+export type VersionVue = {
+  situationId: number;
+  numero: number;
+  enVigueur: boolean;
+  dateCalcul: string;
+  etatPropose: EtatDecision;
+  creditsAnnuels: number;
+};
+
+/** GET /situations/{id} : une version de la situation d'un étudiant. */
+export type DossierVue = {
   deliberationId: number;
-  deliberationCloturee: boolean;
-  /** [Proposition] Crédits de l'année (fin de la jauge de la maquette). */
-  creditsMax: number;
-  /** Version de la situation, renvoyée avec chaque modification (409 si elle a changé). */
-  verrou: number;
-  version: number;
-  regleAppliquee: string;
-  conditionEnEchec: string | null;
-  dettes: number;
-  ecNonValides: EcNonValide[];
-  optionsRelevement: OptionRelevement[];
-  /** UE prioritaires pour le rattrapage (algorithme A7). */
-  uePrioritaires: Ue[];
-  uesNonValidees: Ue[];
-  motifDecision: string | null;
+  situation: SituationVue;
+  enVigueur: boolean;
+  dateCalcul: string;
+  ues: UEVue[];
+  dettes: DetteVue[];
+  options: OptionVue[];
+  uesPrioritaires: UEPrioritaireVue[];
+  decision: DecisionVue | null;
+  versions: VersionVue[];
 };
 
 /** POST /propositions/{id}/decision. */
-export type DecisionSaisie = {
+export type DonneesDecision = {
   etat: EtatChoisi;
   motif: string;
-  uesExigees: string[];
+  /** UE exigées (maquettes), pour SOUS_CONDITION seulement. */
+  maquetteUeIds: number[];
+  /** Verrou de la situation (409 MODIFICATION_CONCURRENTE s'il a changé). */
   verrou: number;
 };
 
 /** POST /resultats-ec/{id}/relevement. */
-export type RelevementSaisi = { resultatEcId: number; motif: string; verrou: number };
+export type DonneesRelevement = { nouvelleNote: number; motif: string; verrou: number };

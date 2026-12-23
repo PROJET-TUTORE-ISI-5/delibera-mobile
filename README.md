@@ -21,7 +21,7 @@ Avec `EXPO_PUBLIC_MODE_FICTIF=true` (développement, ou APK de démonstration) :
 - adresse `jury@…`, `gestion@…` ou `audit@…` pour un profil, toute autre adresse pour les trois ;
 - mot de passe quelconque, code de l'application d'authentification : `123456`.
 
-Les écrans de délibération (M7) utilisent toujours des données fictives tant que l'API ne les sert pas.
+Les délibérations, dossiers et décisions sont alors fictifs aussi (`src/modules/deliberation/fictif.ts`).
 
 ## APK de démonstration (Android)
 

@@ -55,7 +55,7 @@ export type Moi = {
   administrateurPlateforme: boolean;
   roles: Affectation[];
   permissions: string[];
-  /** Toujours vide tant que M7 n'existe pas. */
+  /** Jurys où l'utilisateur est désigné, clôturés compris. */
   jurys: DesignationJury[];
   motDePasseModifieLe: string | null;
   doubleAuthentification: { exigee: boolean; enregistreeLe: string | null };

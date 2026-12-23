@@ -1,12 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 
 import { Alerte, Bouton, Carte, Ecran, Pastille, Typo, type Ton } from "@/composants/ui";
 import { aujourdhuiIso, dateCourte } from "@/lib/format";
-import { espacesVisibles } from "@/lib/permissions";
-import { lireDeliberations } from "@/modules/deliberation/api";
 import { QUALITES_JURY, STATUTS_DELIBERATION } from "@/modules/deliberation/libelles";
+import type { StatutDeliberation } from "@/modules/deliberation/types";
 import { useMoi, useSession } from "@/modules/securite/session";
 
 /** Ligne d'une carte de la maquette : trait au-dessus, libellé, détail et pastille à droite. */
@@ -40,19 +38,17 @@ function Avatar({ prenom, nom }: { prenom: string; nom: string }) {
   );
 }
 
+/** Statut connu de la délibération d'un jury (GET /moi), sinon `undefined`. */
+function statutDe(statut: string | undefined): string | undefined {
+  return statut && statut in STATUTS_DELIBERATION ? STATUTS_DELIBERATION[statut as StatutDeliberation].libelle : undefined;
+}
+
 /** Mon compte (maquette « Mon compte ») : identité, rôles, jurys, déconnexion. */
 export default function Compte() {
   const moi = useMoi();
-  const { appeler, deconnecter } = useSession();
+  const { deconnecter } = useSession();
   const [envoi, setEnvoi] = useState(false);
   const jour = aujourdhuiIso();
-
-  // Libellé et statut de chaque délibération où l'utilisateur siège.
-  const deliberations = useQuery({
-    queryKey: ["deliberations", "TOUTES", ""],
-    queryFn: () => lireDeliberations(appeler, moi),
-    enabled: moi.jurys.length > 0 && espacesVisibles(moi).deliberations,
-  });
 
   return (
     <Ecran bordsHaut>
@@ -81,19 +77,21 @@ export default function Compte() {
             />
           );
         })}
+        <Typo style="petit">
+          Membre et président du jury ne sont pas des rôles : ils viennent de la composition de chaque jury.
+        </Typo>
       </Carte>
 
       {moi.jurys.length > 0 ? (
         <Carte className="gap-1">
-          <Typo style="intertitre">Jurys</Typo>
+          <Typo style="intertitre">Mes jurys</Typo>
           {moi.jurys.map((j) => {
-            const d = deliberations.data?.find((x) => x.id === j.deliberationId);
             const qualite = QUALITES_JURY[j.qualite];
             return (
               <LigneCarte
                 key={j.deliberationId}
-                libelle={d?.libelle ?? `Délibération n° ${j.deliberationId}`}
-                detail={d ? STATUTS_DELIBERATION[d.statut].libelle : "—"}
+                libelle={j.niveau && j.annee ? `${j.niveau} · ${j.annee}` : `Délibération n° ${j.deliberationId}`}
+                detail={statutDe(j.statut) ?? "—"}
                 pastille={<Pastille libelle={qualite.libelle} ton={qualite.ton} />}
               />
             );

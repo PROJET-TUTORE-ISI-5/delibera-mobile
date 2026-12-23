@@ -30,6 +30,18 @@ export function dateCourte(iso: string): string {
   return `${jour === 1 ? "1er" : jour} ${MOIS_COURT.format(date)}`;
 }
 
+/** Date (ISO, « 2026-12-10 » ou « 2026-12-10T09:00:00 ») -> « 10/12 », sans passer par un fuseau. */
+export function jourMois(iso: string): string {
+  const [, m, j] = iso.slice(0, 10).split("-");
+  return `${j}/${m}`;
+}
+
+/** Date (ISO) -> « 15/12/2026 », sans passer par un fuseau. */
+export function dateNumerique(iso: string): string {
+  const [a, m, j] = iso.slice(0, 10).split("-");
+  return `${j}/${m}/${a}`;
+}
+
 /** Date (ISO) -> « samedi 12 décembre ». */
 export function jourEtMois(iso: string): string {
   return JOUR_MOIS.format(new Date(iso));

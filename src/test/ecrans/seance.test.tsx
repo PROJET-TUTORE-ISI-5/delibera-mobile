@@ -10,15 +10,17 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: jest.fn(),
 }));
 
+// Mode fictif : les écrans lisent les données fictives de M7 (modules/deliberation/fictif.ts).
+jest.mock("@/lib/config", () => ({ config: { modeFictif: true, apiUrl: "http://localhost:8080", delaiApi: 30_000 } }));
+
 const session = jest.requireMock("@/modules/securite/session") as { useSession: jest.Mock; useMoi: jest.Mock };
 const routeur = jest.requireMock("expo-router") as {
   router: { push: jest.Mock; back: jest.Mock };
   useLocalSearchParams: jest.Mock;
 };
 
-// Délibération 1 (en séance, présidée par l'utilisateur) : le dossier 103 est « à délibérer »
-// dans les données fictives de M7 (config.deliberationDisponible est faux).
-const DOSSIER_A_DELIBERER = "103";
+// Délibération 1 (en séance, présidée par l'utilisateur) : le dossier 104 est « à délibérer ».
+const DOSSIER_A_DELIBERER = "104";
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -33,8 +35,8 @@ describe("Dossier étudiant", () => {
 
     expect(await screen.findByText("Proposition de la plateforme")).toBeOnTheScreen();
     expect(screen.getByText("À délibérer")).toBeOnTheScreen();
-    expect(screen.getByRole("progressbar", { name: /44 crédits sur 60/ })).toBeOnTheScreen();
-    expect(screen.getByText("Condition en échec : UE fondamentale ISI1100 non validée.")).toBeOnTheScreen();
+    expect(await screen.findByRole("progressbar", { name: /43 crédits sur 60 ; seuil 45, seuil limite 42/ })).toBeOnTheScreen();
+    expect(screen.getByText(/^Passage dans la marge/)).toBeOnTheScreen();
     expect(screen.getByRole("radio", { name: /ISI1107 : 9,25 → 10,00/ })).toBeOnTheScreen();
   });
 

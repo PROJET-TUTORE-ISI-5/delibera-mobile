@@ -1,6 +1,6 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ScrollView } from "react-native";
 
 import { LigneDeliberation } from "@/composants/lignes";
@@ -8,7 +8,6 @@ import {
   Chargement,
   Ecran,
   EtatVide,
-  Information,
   MessageErreur,
   Pastille,
   Puce,
@@ -17,92 +16,113 @@ import {
   Typo,
 } from "@/composants/ui";
 import { messageErreur } from "@/lib/api/probleme";
-import { config } from "@/lib/config";
-import { dateCourte } from "@/lib/format";
-import { lireDeliberations } from "@/modules/deliberation/api";
+import { filtrerDeliberations, lireDeliberations, lireSituations } from "@/modules/deliberation/api";
 import { FILTRES_DELIBERATIONS, STATUTS_DELIBERATION, type FiltreDeliberations } from "@/modules/deliberation/libelles";
+import { etapeDatee, qualiteDans, texteQualite } from "@/modules/deliberation/reperes";
+import type { DeliberationVue } from "@/modules/deliberation/types";
 import { useMoi, useSession } from "@/modules/securite/session";
 
-/** Délai avant d'envoyer la recherche saisie, pour ne pas appeler l'API à chaque lettre. */
-const DELAI_RECHERCHE = 300;
+/**
+ * Ligne d'une délibération : cycle, étape datée et effectif. L'effectif n'est pas dans la liste
+ * de l'API : il vient des dossiers de la délibération (une requête par ligne, mise en cache et
+ * partagée avec le tableau de bord ; écart noté dans docs/perimetre.md).
+ */
+function Ligne({ deliberation }: { deliberation: DeliberationVue }) {
+  const { appeler } = useSession();
+  const moi = useMoi();
+  const statut = STATUTS_DELIBERATION[deliberation.statut];
+  const avecDossiers = deliberation.statut !== "EN_PREPARATION";
+  const situations = useQuery({
+    queryKey: ["deliberation", deliberation.id, "situations"],
+    queryFn: () => lireSituations(appeler, deliberation.id),
+    enabled: avecDossiers,
+    staleTime: 60_000,
+  });
+  const n = situations.data?.length;
+  // Maquette : le cycle, puis l'étape ; une délibération clôturée commence par sa publication.
+  const cloturee = deliberation.statut === "CLOTUREE";
+  const etape = etapeDatee(deliberation);
+  const meta = [
+    cloturee ? undefined : deliberation.cycleLibelle,
+    cloturee ? etape.charAt(0).toUpperCase() + etape.slice(1) : etape,
+    n !== undefined ? `${n} étudiant${n > 1 ? "s" : ""}` : undefined,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <LigneDeliberation
+      // L'année est l'intitulé du groupe : la ligne ne porte que le niveau.
+      titre={deliberation.niveauCode}
+      statut={<Pastille libelle={statut.libelle} ton={statut.ton} />}
+      meta={meta}
+      role={texteQualite(qualiteDans(moi, deliberation.id))}
+      onPress={() => router.push(`/deliberations/${deliberation.id}`)}
+    />
+  );
+}
+
+/** Regroupe par année, dans l'ordre renvoyé par l'API (la plus récente d'abord). */
+function parAnnee(liste: readonly DeliberationVue[]): [string, DeliberationVue[]][] {
+  const groupes = new Map<string, DeliberationVue[]>();
+  for (const d of liste) groupes.set(d.anneeCode, [...(groupes.get(d.anneeCode) ?? []), d]);
+  return [...groupes.entries()];
+}
 
 /**
- * CU04 – Délibérations (maquette « Délibérations ») : recherche et filtres envoyés à l'API ; un
- * membre de jury ne voit que les délibérations de ses jurys (filtrage par l'API).
+ * CU04 – Délibérations (maquette « Délibérations ») : recherche et puces, regroupement par année.
+ * L'API ne renvoie que les délibérations du périmètre et des jurys de l'utilisateur.
  */
 export default function ListeDeliberations() {
   const { appeler } = useSession();
   const moi = useMoi();
   const [filtre, setFiltre] = useState<FiltreDeliberations>("TOUTES");
-  const [saisie, setSaisie] = useState("");
   const [texte, setTexte] = useState("");
 
-  useEffect(() => {
-    const minuterie = setTimeout(() => setTexte(saisie.trim()), DELAI_RECHERCHE);
-    return () => clearTimeout(minuterie);
-  }, [saisie]);
-
-  const requete = useQuery({
-    queryKey: ["deliberations", filtre, texte],
-    queryFn: () => lireDeliberations(appeler, moi, { etat: filtre, texte }),
-    placeholderData: keepPreviousData,
-  });
-  const nombre = requete.data?.length ?? 0;
+  const requete = useQuery({ queryKey: ["deliberations"], queryFn: () => lireDeliberations(appeler) });
+  const liste = requete.data ? filtrerDeliberations(requete.data, filtre, texte) : undefined;
+  const nombre = liste?.length ?? 0;
   // Sans permission de consultation, l'utilisateur ne voit que ses jurys : on le lui dit.
   const seulementSesJurys = !moi.permissions.includes("DOSSIER_CONSULTER");
 
   return (
     <Ecran bordsHaut>
       <Titre>Délibérations</Titre>
-      <Recherche indication="Niveau, année…" value={saisie} onChangeText={setSaisie} />
+      <Recherche indication="Niveau, année…" value={texte} onChangeText={setTexte} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
         {FILTRES_DELIBERATIONS.map((f) => (
           <Puce key={f.valeur} libelle={f.libelle} selectionnee={filtre === f.valeur} onPress={() => setFiltre(f.valeur)} />
         ))}
       </ScrollView>
 
-      {requete.data ? (
+      {liste ? (
         <Typo style="petit" accessibilityLiveRegion="polite">
           {nombre} délibération{nombre > 1 ? "s" : ""}
           {seulementSesJurys ? " · vous ne voyez que celles de vos jurys" : ""}
         </Typo>
       ) : null}
 
-      {!config.deliberationDisponible ? (
-        <Information>Données fictives : le module de délibération (M7) n’est pas encore dans l’API.</Information>
-      ) : null}
       {requete.isPending ? <Chargement /> : null}
       {requete.isError ? <MessageErreur message={messageErreur(requete.error)} reessayer={() => requete.refetch()} /> : null}
-      {requete.data?.length === 0 ? (
+      {liste?.length === 0 ? (
         <EtatVide
           titre="Aucune délibération"
           description={
-            filtre === "TOUTES" && !texte
+            filtre === "TOUTES" && !texte.trim()
               ? "Vous verrez ici les délibérations de votre périmètre et celles des jurys où vous êtes désigné."
               : "Aucune délibération ne correspond à ce filtre."
           }
         />
       ) : null}
 
-      {requete.data?.map((d) => {
-        const statut = STATUTS_DELIBERATION[d.statut];
-        return (
-          <LigneDeliberation
-            key={d.id}
-            titre={d.libelle}
-            statut={<Pastille libelle={statut.libelle} ton={statut.ton} />}
-            meta={`${d.cycle} · ${dateCourte(d.date)} · ${d.effectif} étudiant${d.effectif > 1 ? "s" : ""}`}
-            role={
-              d.qualiteJury === "PRESIDENT"
-                ? "Vous présidez le jury"
-                : d.qualiteJury === "MEMBRE"
-                  ? "Vous êtes membre du jury"
-                  : undefined
-            }
-            onPress={() => router.push(`/deliberations/${d.id}`)}
-          />
-        );
-      })}
+      {liste
+        ? parAnnee(liste).map(([annee, groupe]) => [
+            <Typo key={`annee-${annee}`} style="section" accessibilityRole="header">
+              {annee}
+            </Typo>,
+            ...groupe.map((d) => <Ligne key={d.id} deliberation={d} />),
+          ])
+        : null}
     </Ecran>
   );
 }

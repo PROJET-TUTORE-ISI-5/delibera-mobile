@@ -47,8 +47,8 @@ export const MOI_FICTIF: Moi = {
   ],
   permissions: ["DOSSIER_CONSULTER", "AUDIT_CONSULTER"],
   jurys: [
-    { deliberationId: 1, qualite: "PRESIDENT" },
-    { deliberationId: 2, qualite: "MEMBRE" },
+    { deliberationId: 1, qualite: "PRESIDENT", annee: "2025-2026", niveau: "ING1", statut: "EN_SEANCE" },
+    { deliberationId: 2, qualite: "MEMBRE", annee: "2025-2026", niveau: "ING3", statut: "PRE_DELIBEREE" },
   ],
   motDePasseModifieLe: null,
   doubleAuthentification: { exigee: true, enregistreeLe: null },

@@ -60,7 +60,8 @@ sont pas des rôles : ils viennent de la composition de chaque jury (`jurys` de 
   (`src/modules/deliberation/api.ts`). Données fictives en mode fictif seulement.
 - **Décision 0035** (filtre du journal par catégorie) : paramètre `categorie` de
   `GET /journal-audit`, utilisé par les puces Toutes / Délibération / Notes / Sécurité.
-- **Décision 0008** (authentification mobile) : acceptée, à implémenter dans delibera-core-api.
+- **Décision 0008** (authentification mobile) : implémentée dans delibera-core-api (routes
+  `/api/v1/auth/mobile/*`, 09/12/2026) et utilisée par l'application (`src/modules/securite`).
 - **Notifications push** (Expo Push Service) : décision à rédiger côté API (jetons d'appareil,
   événements notifiés).
 - Identifiant d'application `com.delibera.mobile` : provisoire, à confirmer avant publication.

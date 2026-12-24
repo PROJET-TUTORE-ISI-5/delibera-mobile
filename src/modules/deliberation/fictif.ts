@@ -50,7 +50,8 @@ const DELIBERATIONS: DeliberationVue[] = [
   { ...BASE, id: 1, anneeId: 26, anneeCode: "2025-2026", niveauId: 1, niveauCode: "ING1", statut: "EN_SEANCE", regles: REGLES, jury: jury(MOI, 31, "2026-11-28"), datePreDeliberation: "2026-12-08T10:02:00", dateSeance: "2026-12-10T09:00:00", dateCloture: null, datePublication: null, delaiReclamationJours: 7, finDelaiReclamation: null },
   { ...BASE, id: 2, anneeId: 26, anneeCode: "2025-2026", niveauId: 3, niveauCode: "ING3", statut: "PRE_DELIBEREE", regles: REGLES, jury: [...jury(32, MOI, "2026-12-15"), { utilisateurId: 35, nomComplet: "Ernest Onana", qualite: "MEMBRE", dateDesignation: "2026-12-15", compteActif: false }], datePreDeliberation: "2026-12-08T11:20:00", dateSeance: null, dateCloture: null, datePublication: null, delaiReclamationJours: 7, finDelaiReclamation: null },
   { ...BASE, anneeStatut: "CLOTUREE", id: 3, anneeId: 25, anneeCode: "2024-2025", niveauId: 2, niveauCode: "ING2", statut: "CLOTUREE", regles: REGLES, jury: jury(MOI, 31, "2026-11-20"), datePreDeliberation: "2026-12-12T10:00:00", dateSeance: "2026-12-15T09:00:00", dateCloture: "2026-12-18T13:30:00", datePublication: "2026-12-19T09:15:00", delaiReclamationJours: 7, finDelaiReclamation: "2026-12-26" },
-  { ...BASE, anneeStatut: "CLOTUREE", id: 4, anneeId: 25, anneeCode: "2024-2025", niveauId: 4, niveauCode: "ING4", statut: "CLOTUREE", regles: REGLES, jury: jury(33, 34, "2025-06-20"), datePreDeliberation: "2025-06-30T10:00:00", dateSeance: "2025-07-02T09:00:00", dateCloture: "2025-07-03T16:00:00", datePublication: "2025-07-04T09:00:00", delaiReclamationJours: 7, finDelaiReclamation: "2025-07-11" },
+  // Clôturée, PV signé, pas encore publiée (publication par le gestionnaire).
+  { ...BASE, anneeStatut: "CLOTUREE", id: 4, anneeId: 25, anneeCode: "2024-2025", niveauId: 4, niveauCode: "ING4", statut: "CLOTUREE", regles: REGLES, jury: jury(33, 34, "2026-12-01"), datePreDeliberation: "2026-12-15T10:00:00", dateSeance: "2026-12-19T09:00:00", dateCloture: "2026-12-22T16:00:00", datePublication: null, delaiReclamationJours: 7, finDelaiReclamation: null },
 ];
 
 const PRENOMS = ["Aline", "Boris", "Carine", "Daniel", "Estelle", "Franck", "Grâce", "Hervé", "Inès", "Joël", "Kevin", "Laure"];
@@ -302,7 +303,8 @@ export async function releverFictif(resultatEcId: number, donnees: DonneesReleve
 // Président du jury : synthèse et clôture, réclamations et réouverture.
 // ---------------------------------------------------------------------------------------------
 
-function deliberationDe(id: number): DeliberationVue {
+/** Délibération fictive modifiable (lecture et transitions de fictif-pilotage.ts). */
+export function deliberationDe(id: number): DeliberationVue {
   const d = DELIBERATIONS.find((x) => x.id === id);
   if (!d) throw new ErreurApi({ status: 404, code: "RESSOURCE_INTROUVABLE" });
   return d;
@@ -374,6 +376,16 @@ const RECLAMATIONS: ReclamationVue[] = [
     motifDemande: null, dateDemande: null, demandeePar: null, motifReouverture: null, dateReouverture: null, autoriseePar: null, verrou: 2,
   },
 ];
+
+/** Ajoute une réclamation enregistrée (fictif-pilotage.ts). */
+export function ajouterReclamation(r: ReclamationVue): void {
+  RECLAMATIONS.unshift(r);
+}
+
+/** Nombre de réclamations fictives (numérotation). */
+export function nombreReclamations(): number {
+  return RECLAMATIONS.length;
+}
 
 export async function reclamationsFictives(id: number): Promise<ReclamationVue[]> {
   await attendre(250);

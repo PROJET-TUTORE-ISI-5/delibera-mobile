@@ -34,6 +34,12 @@ Président et membre du jury ne sont pas des rôles : ils viennent de la composi
 
 ## Écarts à la maquette
 
+- **Code reçu par e-mail** (décision 0038 de l'API) : un compte sans application
+  d'authentification reçoit un code à 6 chiffres par e-mail. L'écran « Code de vérification »
+  l'accueille : il rappelle l'adresse et propose « Renvoyer le code » après 45 s. La maquette
+  n'a que le code de l'application. L'activation d'une application se fait dans « Mon compte »
+  du site web, pas dans l'application.
+
 - **Mot de passe oublié** (maquette « 1 bis ») : le lien de l'e-mail reste un lien web
   (`/app/reinitialisation?jeton=…`). Sur un téléphone, cette page propose « Ouvrir dans
   l'application » (`delibera://reinitialisation?jeton=…`) et garde le formulaire web en secours

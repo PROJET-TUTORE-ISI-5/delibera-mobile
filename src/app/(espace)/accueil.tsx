@@ -16,6 +16,7 @@ import {
   type Tache,
 } from "@/ecrans/accueil/administration";
 import { ActiviteDuJour } from "@/ecrans/accueil/audit";
+import { ConsolePlateforme } from "@/ecrans/plateforme/console";
 import { bilanImport } from "@/ecrans/imports/carte-import";
 import { cheminReclamation } from "@/ecrans/seance/reclamations";
 import {
@@ -419,6 +420,17 @@ export default function Accueil() {
     !espaces.comptes &&
     !espaces.deliberations &&
     !espaces.imports;
+
+  // Administrateur de la plateforme : pas d'école, la console tient lieu d'accueil.
+  if (moi.administrateurPlateforme && espaces.ecoles)
+    return (
+      <Ecran bordsHaut>
+        <Typo style="titre-ecran" accessibilityRole="header">
+          Console de la plateforme
+        </Typo>
+        <ConsolePlateforme />
+      </Ecran>
+    );
 
   return (
     <Ecran bordsHaut>

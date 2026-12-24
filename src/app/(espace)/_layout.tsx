@@ -10,6 +10,7 @@ const TITRES: Partial<Record<NomOnglet, string>> = {
   imports: "Imports",
   comptes: "Comptes",
   jurys: "Jurys",
+  ecoles: "Écoles",
   journal: "Journal",
 };
 
@@ -31,7 +32,14 @@ export default function EspaceLayout() {
       screenOptions={{ headerShown: false }}
       tabBar={(props) => <BarreOnglets {...props} />}
     >
-      <Tabs.Screen name="accueil" options={{ title: "Accueil" }} />
+      <Tabs.Screen
+        name="accueil"
+        options={{
+          title: etat.moi.administrateurPlateforme
+            ? "Tableau de bord"
+            : "Accueil",
+        }}
+      />
       {(Object.keys(TITRES) as NomOnglet[]).map((nom) => (
         <Tabs.Screen
           key={nom}

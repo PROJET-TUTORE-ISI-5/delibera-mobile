@@ -96,6 +96,15 @@ Président et membre du jury ne sont pas des rôles : ils viennent de la composi
   l'adresse de l'écran (liens de l'accueil, retour arrière). L'export XLSX passe par le menu de
   partage du téléphone (« Enregistrer dans Fichiers ») : exception à « rien n'est gardé sur
   l'appareil », comme les PDF, le fichier n'étant écrit que dans le cache.
+- **Console de la plateforme** : pas d'onglet « Journal » (le journal d'audit est propre à chaque
+  école ; l'administrateur de la plateforme n'en lit aucun) ; l'onglet Accueil s'appelle « Tableau
+  de bord » avec l'icône de l'accueil. Les nombres de comptes et de délibérations en cours sont
+  la somme des écoles de `GET /plateforme/utilisation`.
+- **Écoles** : la liste montre le sigle, pas le logo de chaque école ; recherche et vues filtrées
+  sur l'appareil (`GET /ecoles` n'a pas de filtre). « Modifier l'école » ouvre une feuille (nom,
+  fuseau horaire, double authentification), absente de la maquette. Le nom de l'administrateur
+  s'intitule « Nom de l'administrateur » pour le distinguer du nom de l'école. Le motif de
+  suspension est exigé par l'écran (facultatif pour l'API).
 - **Journal du compte** : la fiche ouvre le journal filtré sur les actions de ce compte
   (`utilisateurId`), avec une puce pour retirer le filtre.
 - **Journal** : entrées groupées par semaine (lundi au dimanche, fuseau du téléphone ; l'API

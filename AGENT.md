@@ -44,10 +44,11 @@ src/ecrans/         parties d'écran partagées ou trop longues pour la route (s
                     la séance ; jury/ : composition d'un jury ; pilotage/ : cycle de vie ;
                     accueil/ : blocs de l'administrateur d'école et de l'auditeur ;
                     journal/ : feuilles Filtres et Export du journal ;
+                    plateforme/ : console et tuile au sigle (administrateur de la plateforme) ;
                     imports/ : carte d'un import)
 src/lib/            client API, session, permissions, formats, configuration, fichiers (PDF)
 src/modules/<m>/    types.ts, api.ts, fictif.ts, libelles.ts (securite, audit, deliberation,
-                    documents, ecole, importation, comptes)
+                    documents, ecole, importation, comptes, plateforme)
 src/theme/          couleurs générées (ne pas modifier à la main)
 scripts/            generer-theme.mjs, generer-icones.mjs
 assets/icones/      icônes SVG exportées de la maquette

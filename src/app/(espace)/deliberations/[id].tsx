@@ -20,6 +20,8 @@ import {
   ZoneTexte,
   type Ton,
 } from "@/composants/ui";
+import { CompositionJury } from "@/ecrans/jury/composition";
+import { OngletCycleDeVie } from "@/ecrans/pilotage/cycle-de-vie";
 import { OngletProcesVerbaux } from "@/ecrans/seance/proces-verbaux";
 import { OngletReclamations } from "@/ecrans/seance/reclamations";
 import { OngletStatistiques } from "@/ecrans/seance/statistiques";
@@ -78,14 +80,24 @@ function alerte(s: SituationVue): string | undefined {
 const confirmable = (s: SituationVue) => estNonStatue(s) && !estCasCritique(s);
 
 export type Onglet =
-  "suivi" | "synthese" | "proces-verbaux" | "statistiques" | "reclamations";
+  | "cycle"
+  | "suivi"
+  | "synthese"
+  | "proces-verbaux"
+  | "statistiques"
+  | "reclamations"
+  | "jury";
 
 /**
- * Onglets de la séance (maquettes « Président du jury »), selon le statut et les droits :
+ * Onglets de la délibération, selon le statut et les droits :
+ * - Cycle de vie : gestionnaire académique (PREDELIB_LANCER, RATTRAPAGE_SAISIR, PV_GENERER ou
+ *   RECLAMATION_TRAITER par un rôle), en premier ;
+ * - Suivi : toujours (dossiers et compteurs) ;
  * - Synthèse : séance ouverte, DELIB_VALIDER (président) ;
  * - Procès-verbaux : président du jury (PV_GENERER), en séance ou après ;
  * - Statistiques : STATS_CONSULTER, ou présidence du jury ;
- * - Réclamations : après la clôture, RECLAMATION_TRAITER ou REOUVERTURE_AUTORISER.
+ * - Réclamations : après la clôture, RECLAMATION_TRAITER ou REOUVERTURE_AUTORISER ;
+ * - Jury : toujours, en lecture (composition renvoyée avec la délibération).
  */
 export function onglets(
   d: DeliberationVue,
@@ -93,9 +105,9 @@ export function onglets(
 ): { valeur: Onglet; libelle: string }[] {
   const ouverte = d.statut === "EN_SEANCE" || d.statut === "ROUVERTE";
   const president = qualiteDans(h, d.id) === "PRESIDENT";
-  const liste: { valeur: Onglet; libelle: string }[] = [
-    { valeur: "suivi", libelle: "Suivi" },
-  ];
+  const liste: { valeur: Onglet; libelle: string }[] = [];
+  if (gestion(h)) liste.push({ valeur: "cycle", libelle: "Cycle de vie" });
+  liste.push({ valeur: "suivi", libelle: "Suivi" });
   if (ouverte && peutSurDeliberation(h, "DELIB_VALIDER", d.id))
     liste.push({ valeur: "synthese", libelle: "Synthèse" });
   if (
@@ -115,7 +127,23 @@ export function onglets(
   }
   if (president || aUneDesPermissions(h, ["STATS_CONSULTER"]))
     liste.push({ valeur: "statistiques", libelle: "Statistiques" });
+  liste.push({ valeur: "jury", libelle: "Jury" });
   return liste;
+}
+
+/** Droits du gestionnaire académique sur le cycle de vie, accordés par un rôle. */
+function gestion(h: Habilitations): boolean {
+  return aUneDesPermissions(h, [
+    "PREDELIB_LANCER",
+    "RATTRAPAGE_SAISIR",
+    "PV_GENERER",
+    "RECLAMATION_TRAITER",
+  ]);
+}
+
+/** Onglet ouvert sans demande : le cycle de vie pour le gestionnaire hors jury, sinon le suivi. */
+export function ongletParDefaut(d: DeliberationVue, h: Habilitations): Onglet {
+  return gestion(h) && qualiteDans(h, d.id) === null ? "cycle" : "suivi";
 }
 
 /**
@@ -152,7 +180,8 @@ export default function TableauDeBord() {
   const d = deliberation.data;
   const ongletsVisibles = d ? onglets(d, moi) : [];
   const onglet: Onglet =
-    ongletsVisibles.find((o) => o.valeur === ongletDemande)?.valeur ?? "suivi";
+    ongletsVisibles.find((o) => o.valeur === ongletDemande)?.valeur ??
+    (d ? ongletParDefaut(d, moi) : "suivi");
   const toutes = useMemo(() => situations.data ?? [], [situations.data]);
   const ouverte = d
     ? d.statut === "EN_SEANCE" || d.statut === "ROUVERTE"
@@ -288,6 +317,13 @@ export default function TableauDeBord() {
       {d && onglet === "statistiques" ? (
         <OngletStatistiques deliberation={d} />
       ) : null}
+      {d && onglet === "cycle" ? (
+        <OngletCycleDeVie
+          deliberation={d}
+          voirJury={() => router.setParams({ onglet: "jury" })}
+        />
+      ) : null}
+      {d && onglet === "jury" ? <CompositionJury jury={d.jury} /> : null}
       {onglet === "suivi" ? suivi() : null}
     </Ecran>
   );

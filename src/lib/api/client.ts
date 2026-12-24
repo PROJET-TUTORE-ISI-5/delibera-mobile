@@ -1,6 +1,11 @@
 import { config } from "@/lib/config";
 
-import { apiInjoignable, CODES_CLIENT, ErreurApi, type ProblemDetail } from "./probleme";
+import {
+  apiInjoignable,
+  CODES_CLIENT,
+  ErreurApi,
+  type ProblemDetail,
+} from "./probleme";
 
 export type Methode = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -11,16 +16,21 @@ export type OptionsAppel = {
   /** Jeton d'accès (Authorization: Bearer). */
   jeton?: string;
   signal?: AbortSignal;
-  /** « binaire » : fichier (PDF) renvoyé en ArrayBuffer au lieu de JSON. */
+  /** « binaire » : fichier (PDF, XLSX, logo) renvoyé en ArrayBuffer au lieu de JSON. */
   reponse?: "json" | "binaire";
 };
 
 /** Adresse complète d'une route de l'API : `chemin` commence après /api/v1. */
-export function urlApi(chemin: string, parametres?: OptionsAppel["parametres"]): string {
+export function urlApi(
+  chemin: string,
+  parametres?: OptionsAppel["parametres"],
+): string {
   const url = `${config.apiUrl}/api/v1${chemin.startsWith("/") ? chemin : `/${chemin}`}`;
   const requete = Object.entries(parametres ?? {})
     .filter(([, v]) => v !== undefined && v !== null && v !== "")
-    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+    .map(
+      ([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`,
+    )
     .join("&");
   return requete ? `${url}?${requete}` : url;
 }
@@ -38,8 +48,18 @@ async function lireProbleme(reponse: Response): Promise<ProblemDetail> {
  * Appel brut à l'API, sans gestion de session. Lève ErreurApi pour toute réponse en erreur ou si
  * le serveur ne répond pas. Une réponse 204 donne `undefined`.
  */
-export async function appelerApi<T>(chemin: string, options: OptionsAppel = {}): Promise<T> {
-  const { methode = "GET", corps, parametres, jeton, signal, reponse: format = "json" } = options;
+export async function appelerApi<T>(
+  chemin: string,
+  options: OptionsAppel = {},
+): Promise<T> {
+  const {
+    methode = "GET",
+    corps,
+    parametres,
+    jeton,
+    signal,
+    reponse: format = "json",
+  } = options;
   const delai = new AbortController();
   const minuterie = setTimeout(() => delai.abort(), config.delaiApi);
   signal?.addEventListener("abort", () => delai.abort());
@@ -49,11 +69,20 @@ export async function appelerApi<T>(chemin: string, options: OptionsAppel = {}):
     reponse = await fetch(urlApi(chemin, parametres), {
       method: methode,
       headers: {
-        Accept: format === "binaire" ? "application/pdf, application/json" : "application/json",
-        ...(corps !== undefined ? { "Content-Type": "application/json" } : {}),
+        // Binaire : PDF, XLSX ou logo (PNG, SVG) ; une erreur reste au format problem+json.
+        Accept: format === "binaire" ? "*/*" : "application/json",
+        // FormData (logo) : fetch pose lui-même le type multipart et sa frontière.
+        ...(corps !== undefined && !(corps instanceof FormData)
+          ? { "Content-Type": "application/json" }
+          : {}),
         ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}),
       },
-      body: corps !== undefined ? JSON.stringify(corps) : undefined,
+      body:
+        corps === undefined
+          ? undefined
+          : corps instanceof FormData
+            ? corps
+            : JSON.stringify(corps),
       signal: delai.signal,
     });
   } catch {
@@ -68,11 +97,17 @@ export async function appelerApi<T>(chemin: string, options: OptionsAppel = {}):
   try {
     return (await reponse.json()) as T;
   } catch {
-    throw new ErreurApi({ status: reponse.status, code: CODES_CLIENT.REPONSE_INVALIDE });
+    throw new ErreurApi({
+      status: reponse.status,
+      code: CODES_CLIENT.REPONSE_INVALIDE,
+    });
   }
 }
 
-export type AppelAuthentifie = <T>(chemin: string, options?: Omit<OptionsAppel, "jeton">) => Promise<T>;
+export type AppelAuthentifie = <T>(
+  chemin: string,
+  options?: Omit<OptionsAppel, "jeton">,
+) => Promise<T>;
 
 /**
  * Appels authentifiés : ajoute le jeton d'accès ; sur un 401, renouvelle la session une fois puis
@@ -84,7 +119,10 @@ export function creerAppelAuthentifie(dependances: {
   renouveler: () => Promise<string>;
   surSessionPerdue: (erreur: ErreurApi) => void;
 }): AppelAuthentifie {
-  return async function appeler<T>(chemin: string, options: Omit<OptionsAppel, "jeton"> = {}) {
+  return async function appeler<T>(
+    chemin: string,
+    options: Omit<OptionsAppel, "jeton"> = {},
+  ) {
     const jeton = dependances.lireJeton();
     try {
       if (!jeton) throw new ErreurApi({ status: 401 });

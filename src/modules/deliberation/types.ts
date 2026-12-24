@@ -18,9 +18,11 @@ export type EtatDecision =
 /** États qu'un jury peut choisir dans un dossier. */
 export type EtatChoisi = "ADMIS" | "AJOURNE" | "SOUS_CONDITION";
 
-export type StatutDeliberation = "EN_PREPARATION" | "PRE_DELIBEREE" | "EN_SEANCE" | "CLOTUREE" | "ROUVERTE";
+export type StatutDeliberation =
+  "EN_PREPARATION" | "PRE_DELIBEREE" | "EN_SEANCE" | "CLOTUREE" | "ROUVERTE";
 
-export type StatutAnnee = "EN_PREPARATION" | "OUVERTE" | "CLOTUREE" | "ARCHIVEE";
+export type StatutAnnee =
+  "EN_PREPARATION" | "OUVERTE" | "CLOTUREE" | "ARCHIVEE";
 
 export type MembreJuryVue = {
   utilisateurId: number;
@@ -127,7 +129,12 @@ export type UEVue = {
   ecs: ECVue[];
 };
 
-export type DetteVue = { ec: string; credits: number; niveauOrigine: string; anneeOrigine: string };
+export type DetteVue = {
+  ec: string;
+  credits: number;
+  niveauOrigine: string;
+  anneeOrigine: string;
+};
 
 /** Option de relèvement calculée par l'API (A6), classée. */
 export type OptionVue = {
@@ -203,7 +210,11 @@ export type DonneesDecision = {
 };
 
 /** POST /resultats-ec/{id}/relevement. */
-export type DonneesRelevement = { nouvelleNote: number; motif: string; verrou: number };
+export type DonneesRelevement = {
+  nouvelleNote: number;
+  motif: string;
+  verrou: number;
+};
 
 /** Étudiant signalé par la synthèse (dossier en attente, inscrit sans situation). */
 export type EtudiantSignaleSynthese = {
@@ -232,9 +243,14 @@ export type SyntheseDeliberation = {
 };
 
 /** POST /deliberations/{id}/validation : clôture. */
-export type RapportCloture = { deliberationId: number; dateCloture: string; synthese: SyntheseDeliberation };
+export type RapportCloture = {
+  deliberationId: number;
+  dateCloture: string;
+  synthese: SyntheseDeliberation;
+};
 
-export type StatutReclamation = "RECUE" | "EN_INSTRUCTION" | "ACCEPTEE" | "REJETEE" | "HORS_DELAI";
+export type StatutReclamation =
+  "RECUE" | "EN_INSTRUCTION" | "ACCEPTEE" | "REJETEE" | "HORS_DELAI";
 
 /** GET /deliberations/{id}/reclamations : réclamation, demande de réouverture et autorisation. */
 export type ReclamationVue = {
@@ -262,4 +278,88 @@ export type ReclamationVue = {
   dateReouverture: string | null;
   autoriseePar: string | null;
   verrou: number;
+};
+
+// ---------------------------------------------------------------------------------------------
+// Gestionnaire académique : pré-délibération, rattrapage, réclamation (même contrat que
+// delibera-frontoffice).
+// ---------------------------------------------------------------------------------------------
+
+/** Réponse de POST /deliberations/{id}/pre-deliberation (champs utiles à l'application). */
+export type RapportPreDeliberation = {
+  situations: number;
+  incompletes: number;
+  /** Étudiants qu'aucune règle figée ne couvre : bloqués, sans situation. */
+  sansRegle: unknown[];
+  /** Paramètres et règles figés par ce lancement (le premier). */
+  figee: boolean;
+};
+
+/** Statut d'une note (M5). */
+export type StatutNote =
+  "PRESENT" | "ABSENT" | "ABSENT_JUSTIFIE" | "FRAUDE" | "DISPENSE";
+
+/** État d'une ligne de « Résultats de rattrapage » (décision 0032 de l'API). */
+export type EtatLigneRattrapage =
+  "A_SAISIR" | "SAISIE" | "ABSENTE" | "SIGNALEE" | "CONFIRMEE";
+
+/** Note de rattrapage attendue ou saisie d'un étudiant pour un EC. */
+export type LigneRattrapage = {
+  inscriptionPedagogiqueId: number;
+  inscriptionAnnuelleId: number;
+  matricule: string;
+  nom: string;
+  prenom: string;
+  codeUE: string;
+  codeEC: string;
+  libelleEC: string;
+  /** Nulle si la note de session normale est incomplète. */
+  noteSessionNormale: number | null;
+  /** EC validé ou compensé en session normale. */
+  acquisSessionNormale: boolean;
+  noteId: number | null;
+  noteRattrapage: number | null;
+  statut: StatutNote | null;
+  dateSaisie: string | null;
+  etat: EtatLigneRattrapage;
+};
+
+/** GET /deliberations/{id}/rattrapage. */
+export type RattrapageVue = {
+  deliberationId: number;
+  statut: StatutDeliberation;
+  /** RATTRAPAGE_SAISIR et séance pas encore ouverte. */
+  modifiable: boolean;
+  /** Pré-délibération lancée : les notes attendues sont connues. */
+  calculDisponible: boolean;
+  datePreDeliberation: string | null;
+  /** Notes saisies après la dernière pré-délibération : relancer avant la séance. */
+  notesApresCalcul: number;
+  lignes: LigneRattrapage[];
+};
+
+/** Une note de POST /deliberations/{id}/rattrapage/notes (500 au plus par envoi). */
+export type SaisieRattrapage = {
+  inscriptionPedagogiqueId: number;
+  valeur: number | null;
+  statut: StatutNote;
+};
+
+/** Élément de GET /deliberations/{id}/comptes-designables : comptes actifs, même sans rôle. */
+export type CompteDesignable = {
+  id: number;
+  nomComplet: string;
+  email: string;
+};
+
+/** Corps de PUT /deliberations/{id}/jury : un président, au moins un membre. */
+export type DonneesJury = { presidentId: number; membreIds: number[] };
+
+/** Corps de POST /deliberations/{id}/reclamations. */
+export type DonneesReclamation = {
+  inscriptionAnnuelleId: number;
+  /** Absent si la réclamation porte sur la décision du jury. */
+  resultatEcId?: number;
+  objet: string;
+  motif: string;
 };

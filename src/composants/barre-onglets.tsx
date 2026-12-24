@@ -8,6 +8,10 @@ import { classes, Typo } from "./ui";
 const ICONES: Record<string, NomIcone> = {
   accueil: "home",
   deliberations: "gavel",
+  imports: "upload",
+  comptes: "users",
+  jurys: "gavel",
+  ecoles: "building",
   journal: "history",
   compte: "user",
 };

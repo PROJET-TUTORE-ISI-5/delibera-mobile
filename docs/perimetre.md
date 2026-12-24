@@ -1,26 +1,35 @@
-# Périmètre de l'application mobile [Proposition]
+# Périmètre de l'application mobile
 
-Ce document attend la validation de l'équipe.
+Élargissement à tous les rôles retenu par l'équipe le 24/12/2026.
 
 ## Profils
 
-| Profil | Espace | Écrans |
-|---|---|---|
-| Membre de jury | Délibérations | Liste des jurys, tableau de bord, décision en lot, dossier étudiant, décision, relèvement de note |
-| Président du jury | Délibérations | En plus : synthèse et clôture, signature du PV, autorisation de réouverture, statistiques |
-| Gestionnaire académique | Délibérations | Suivi des délibérations (lecture) ; import et paramètres sur le site web |
-| Auditeur | Journal | Journal d'audit, détail d'une entrée |
+Principe (maquette mobile v2, complétée le 24/12/2026, retenu par l'équipe le 24/12/2026) : sur
+mobile, la consultation et les actions rapides de chaque rôle ; les saisies lourdes restent sur le
+site web.
 
-Quatre onglets, comme la maquette « Délibéra Mobile – Maquettes » (page « Écrans », refaite le
-17/12/2026) : Accueil, Délibérations, Journal, Compte. Délibérations et Journal dépendent des
-permissions renvoyées par `GET /moi` (`src/lib/permissions.ts`). Président et membre du jury ne
-sont pas des rôles : ils viennent de la composition de chaque jury (`jurys` de `GET /moi`).
+| Profil | Onglets | Écrans | Lot |
+|---|---|---|---|
+| Membre de jury | Délibérations | Liste des jurys, tableau de bord, décision en lot, dossier étudiant, décision, relèvement de note, jury (lecture) | 1, 2, 5 |
+| Président du jury | Délibérations | En plus : synthèse et clôture, signature du PV, autorisation de réouverture, statistiques | 3 |
+| Gestionnaire académique | Délibérations, Imports | Relance de la pré-délibération, ouverture de la séance, saisie du rattrapage, notes signalées, publication, nouvelle réclamation, historique des imports | 6 |
+| Administrateur d'école | Comptes, Jurys, Journal | Comptes et leurs actions (déverrouiller, réinitialiser la double authentification, désactiver), composition des jurys, paramètres de l'école | 7 |
+| Auditeur | Journal | Journal (recherche, filtres), détail d'une entrée, export XLSX | 4, 8 |
+| Administrateur de la plateforme | Écoles, Journal | Tableau de bord, écoles clientes, suspension, nouvelle école et premier administrateur | 9 |
+
+**Onglets** (`ongletsDeLaBarre`, `src/lib/permissions.ts`) : Accueil en premier, Compte en dernier ;
+entre les deux, les trois premiers espaces ouverts par les permissions de `GET /moi`, dans l'ordre
+Délibérations, Imports, Comptes, Jurys, Écoles, Journal. Un compte qui cumule des rôles a l'union
+de leurs espaces ; ceux qui ne tiennent pas dans la barre restent joignables depuis l'accueil.
+Président et membre du jury ne sont pas des rôles : ils viennent de la composition de chaque jury
+(`jurys` de `GET /moi`). Chaque onglet apparaît avec le lot qui livre ses écrans.
 
 ## Hors périmètre
 
 - Mode hors ligne : l'application fonctionne en ligne seulement.
 - Première connexion, changement de mot de passe, enrôlement TOTP : sur le site web.
-- Saisie et import de notes : sur le site web.
+- Restent sur le site web : téléversement des imports et saisie des notes, éditeur de règles,
+  matrice des rôles, création d'un compte avec ses rôles et périmètres.
 
 ## Écarts à la maquette
 
@@ -50,6 +59,54 @@ sont pas des rôles : ils viennent de la composition de chaque jury (`jurys` de 
   l'application), et enregistrables sur l'appareil dans le dossier que l'utilisateur choisit
   (`src/lib/fichiers.ts`). C'est la seule exception à la règle « rien n'est gardé
   sur l'appareil hormis le jeton de renouvellement » ; décision de l'équipe du 23/12/2026.
+- **Jury (onglet de la délibération)** : en lecture pour tous ; « Désignation le 15/12 » au lieu
+  de « désigné(e) le », car le genre n'est pas connu. L'adresse e-mail des membres n'est pas dans
+  la délibération (`MembreJuryVue`) : elle n'est pas affichée.
+- **Logo de l'école** (accueil) : lu par `GET /ecoles/courante/logo`, PNG ou SVG reconnu à son
+  contenu ; le sigle tant qu'il n'y a pas de logo ou si la lecture échoue.
+- **Cycle de vie (gestionnaire)** : onglet de la délibération, ouvert d'office pour un
+  gestionnaire hors jury. L'étape « En préparation » n'a pas de date de création (absente de
+  `DeliberationVue`). L'ouverture de la séance demande une confirmation (feuille du bas), le
+  rattrapage ne se saisissant plus ensuite. Sur l'accueil, « Relancer » et « Publier » ouvrent cet
+  onglet au lieu d'agir directement.
+- **Publication** : la feuille donne le délai de réclamation en jours ; la date de fin est fixée
+  par l'API à la publication, puis affichée.
+- **Rattrapage** : saisie des notes seulement (statut « présent ») ; absences et autres statuts
+  se saisissent sur le site web. L'exclusion d'une note signalée demande une confirmation.
+- **Nouvelle réclamation** : pas de champ « Date de dépôt », l'API date le dépôt (`ReclamationRequete`
+  n'a pas de date). L'objet envoyé reprend le choix : « Décision du jury » ou l'EC et sa note.
+- **Imports** : cartes sans chevron, il n'y a pas d'écran de détail (les compteurs de
+  `GET /imports` sont déjà sur la carte).
+- **Comptes** : la ligne d'un compte ne dit pas « membre de N jurys » (absent de
+  `GET /utilisateurs`) ; la fiche liste les jurys. « Renvoyer le lien d'activation » apparaît pour
+  un compte en attente. Pas de désactivation de son propre compte depuis la fiche.
+- **Accueil de l'administrateur** : la tâche « Compte verrouillé » n'indique pas l'heure de fin ni
+  le nombre d'échecs (absents de la liste) ; la fiche les donne.
+- **Jury d'une délibération** : l'adresse e-mail ne s'affiche que pour une personne ajoutée et pas
+  encore enregistrée (`MembreJuryVue` n'a pas d'e-mail). Ajouter un président fait de l'ancien un
+  membre. Une délibération clôturée a un jury figé, en lecture.
+- **Paramètres de l'école** : « Retirer le logo » en plus de la maquette (`DELETE
+  /ecoles/courante/logo`) ; le fuseau horaire reste sur le site web.
+- **Accueil de l'auditeur** : « À surveiller » liste les refus d'accès (`REFUS_ACCES`) et les
+  échecs de connexion (`CONNEXION_ECHOUEE`) du jour, avec le résumé de la dernière entrée (pas
+  « verrouillé à … », qui demanderait de croiser deux actions). Bloc masqué sans alerte.
+- **Journal** : les entrées restent groupées par semaine (la maquette groupe par jour). Les dates
+  du filtre se saisissent au clavier (jj/mm/aaaa) ; le filtre « Délibération » n'apparaît que pour
+  un compte qui lit des délibérations (un auditeur seul n'en lit aucune). Les filtres vivent dans
+  l'adresse de l'écran (liens de l'accueil, retour arrière). L'export XLSX passe par le menu de
+  partage du téléphone (« Enregistrer dans Fichiers ») : exception à « rien n'est gardé sur
+  l'appareil », comme les PDF, le fichier n'étant écrit que dans le cache.
+- **Console de la plateforme** : pas d'onglet « Journal » (le journal d'audit est propre à chaque
+  école ; l'administrateur de la plateforme n'en lit aucun) ; l'onglet Accueil s'appelle « Tableau
+  de bord » avec l'icône de l'accueil. Les nombres de comptes et de délibérations en cours sont
+  la somme des écoles de `GET /plateforme/utilisation`.
+- **Écoles** : la liste montre le sigle, pas le logo de chaque école ; recherche et vues filtrées
+  sur l'appareil (`GET /ecoles` n'a pas de filtre). « Modifier l'école » ouvre une feuille (nom,
+  fuseau horaire, double authentification), absente de la maquette. Le nom de l'administrateur
+  s'intitule « Nom de l'administrateur » pour le distinguer du nom de l'école. Le motif de
+  suspension est exigé par l'écran (facultatif pour l'API).
+- **Journal du compte** : la fiche ouvre le journal filtré sur les actions de ce compte
+  (`utilisateurId`), avec une puce pour retirer le filtre.
 - **Journal** : entrées groupées par semaine (lundi au dimanche, fuseau du téléphone ; l'API
   filtre les jours dans le fuseau de l'école). Le détail garde la ligne « Résumé », absente de la
   maquette.
@@ -60,7 +117,8 @@ sont pas des rôles : ils viennent de la composition de chaque jury (`jurys` de 
   (`src/modules/deliberation/api.ts`). Données fictives en mode fictif seulement.
 - **Décision 0035** (filtre du journal par catégorie) : paramètre `categorie` de
   `GET /journal-audit`, utilisé par les puces Toutes / Délibération / Notes / Sécurité.
-- **Décision 0008** (authentification mobile) : acceptée, à implémenter dans delibera-core-api.
+- **Décision 0008** (authentification mobile) : implémentée dans delibera-core-api (routes
+  `/api/v1/auth/mobile/*`, 09/12/2026) et utilisée par l'application (`src/modules/securite`).
 - **Notifications push** (Expo Push Service) : décision à rédiger côté API (jetons d'appareil,
   événements notifiés).
 - Identifiant d'application `com.delibera.mobile` : provisoire, à confirmer avant publication.

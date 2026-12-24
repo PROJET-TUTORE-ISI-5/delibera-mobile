@@ -16,7 +16,10 @@ export function nomFichier(nom: string): string {
 }
 
 /** Écrit le PDF dans le cache, l'ouvre dans la visionneuse du téléphone (ou le menu de partage). */
-export async function ouvrirPdf(nom: string, octets: ArrayBuffer): Promise<void> {
+export async function ouvrirPdf(
+  nom: string,
+  octets: ArrayBuffer,
+): Promise<void> {
   const fichier = new File(Paths.cache, nomFichier(nom));
   if (fichier.exists) fichier.delete();
   fichier.create();
@@ -25,13 +28,20 @@ export async function ouvrirPdf(nom: string, octets: ArrayBuffer): Promise<void>
     await File.preview(fichier, { mimeType: PDF });
     return;
   }
-  await Sharing.shareAsync(fichier.uri, { mimeType: PDF, UTI: "com.adobe.pdf", dialogTitle: nom });
+  await Sharing.shareAsync(fichier.uri, {
+    mimeType: PDF,
+    UTI: "com.adobe.pdf",
+    dialogTitle: nom,
+  });
 }
 
 /**
  * Enregistre le PDF dans un dossier choisi par l'utilisateur. Renvoie faux s'il annule.
  */
-export async function enregistrerPdf(nom: string, octets: ArrayBuffer): Promise<boolean> {
+export async function enregistrerPdf(
+  nom: string,
+  octets: ArrayBuffer,
+): Promise<boolean> {
   let dossier: Directory;
   try {
     dossier = await Directory.pickDirectoryAsync();
@@ -41,4 +51,30 @@ export async function enregistrerPdf(nom: string, octets: ArrayBuffer): Promise<
   const fichier = dossier.createFile(nomFichier(nom), PDF);
   await fichier.write(new Uint8Array(octets));
   return true;
+}
+
+/** Types de fichier partagés hors PDF. */
+const TYPES = {
+  xlsx: {
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    UTI: "org.openxmlformats.spreadsheetml.sheet",
+  },
+} as const;
+
+/**
+ * Écrit un fichier reçu de l'API (export XLSX du journal) dans le cache de l'application, puis
+ * ouvre le menu de partage : « Enregistrer dans Fichiers », envoi, ouverture dans un tableur.
+ * `nom` porte déjà son extension.
+ */
+export async function partagerFichier(
+  nom: string,
+  octets: ArrayBuffer,
+  type: keyof typeof TYPES,
+): Promise<void> {
+  const fichier = new File(Paths.cache, nom.replace(/[^\w.-]+/g, "-"));
+  if (fichier.exists) fichier.delete();
+  fichier.create();
+  await fichier.write(new Uint8Array(octets));
+  await Sharing.shareAsync(fichier.uri, { ...TYPES[type], dialogTitle: nom });
 }

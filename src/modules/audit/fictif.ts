@@ -3,6 +3,7 @@ import { ErreurApi } from "@/lib/api/probleme";
 import { aujourdhuiIso } from "@/lib/format";
 
 import type {
+  ActionVue,
   CategorieAction,
   DetailEntreeAudit,
   EntreeAudit,
@@ -44,18 +45,25 @@ const MODELES: {
     resume: "Génie logiciel : 42 notes importées",
   },
   {
-    action: "CONNEXION_REFUSEE",
-    libelle: "Connexion refusée",
+    action: "CONNEXION_ECHOUEE",
+    libelle: "Connexion échouée",
     categorie: "SECURITE",
     entite: null,
     resume: "Code de vérification invalide (3 essais)",
   },
   {
     action: "CONNEXION_REUSSIE",
-    libelle: "Connexion réussie",
-    categorie: "SECURITE",
+    libelle: "Connexion",
+    categorie: "AUTRE",
     entite: null,
     resume: "Canal : MOBILE",
+  },
+  {
+    action: "REFUS_ACCES",
+    libelle: "Refus d'accès",
+    categorie: "SECURITE",
+    entite: "SituationAcademique",
+    resume: "Lecture d'un dossier sans droit",
   },
   {
     action: "PARAMETRE_MODIFIE",
@@ -74,7 +82,7 @@ const DEPART = Date.now() - 60_000;
 const ENTREES: EntreeAudit[] = Array.from({ length: 120 }, (_, i) => {
   const m = MODELES[i % MODELES.length];
   // Une connexion refusée n'a pas d'auteur identifié (compte inconnu).
-  const auteur = m.action === "CONNEXION_REFUSEE" ? null : AUTEURS[i % 3];
+  const auteur = m.action === "CONNEXION_ECHOUEE" ? null : AUTEURS[i % 3];
   return {
     id: 1000 - i,
     // Relatives au lancement de l'application : le journal fictif a toujours des entrées du jour.
@@ -113,6 +121,11 @@ export async function pageFictive(
     if (filtre.du && jour < filtre.du) return false;
     if (filtre.au && jour > filtre.au) return false;
     if (filtre.categorie && e.categorieAction !== filtre.categorie)
+      return false;
+    if (filtre.utilisateurId && e.utilisateurId !== filtre.utilisateurId)
+      return false;
+    if (filtre.action && e.action !== filtre.action) return false;
+    if (filtre.deliberationId && e.deliberationId !== filtre.deliberationId)
       return false;
     return (
       !texte ||
@@ -178,4 +191,24 @@ export async function detailFictif(id: number): Promise<DetailEntreeAudit> {
         ? [entree]
         : [];
   return { entree, ancienneValeur, nouvelleValeur, historique };
+}
+
+/** Catalogue fictif : les actions des entrées fictives, triées par libellé. */
+export async function actionsFictives(): Promise<ActionVue[]> {
+  await attendre(150);
+  return MODELES.map((m) => ({
+    code: m.action,
+    libelle: m.libelle,
+    categorie: m.categorie,
+  })).sort((a, b) => a.libelle.localeCompare(b.libelle, "fr"));
+}
+
+/** Classeur fictif : quelques octets (le mode fictif n'écrit pas de vrai XLSX). */
+export async function exportFictif(
+  filtre: FiltreJournal,
+): Promise<ArrayBuffer> {
+  const page = await pageFictive(0, filtre);
+  return new TextEncoder().encode(
+    `journal fictif : ${page.totalElements} entrées`,
+  ).buffer as ArrayBuffer;
 }

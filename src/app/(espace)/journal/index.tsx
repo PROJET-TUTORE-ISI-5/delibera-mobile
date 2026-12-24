@@ -1,9 +1,15 @@
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
-import { router } from "expo-router";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+} from "@tanstack/react-query";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { FlatList, Platform, View } from "react-native";
+import { FlatList, Platform, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Icone } from "@/composants/icone";
 import { EntreeJournal } from "@/composants/lignes";
 import {
   Bouton,
@@ -12,21 +18,42 @@ import {
   IntituleSection,
   MessageErreur,
   Pastille,
-  Puce,
   Recherche,
   Texte,
   Titre,
+  Typo,
 } from "@/composants/ui";
+import {
+  FeuilleExport,
+  FeuilleFiltres,
+  type CriteresJournal,
+} from "@/ecrans/journal/feuilles";
 import { messageErreur } from "@/lib/api/probleme";
-import { debutSemaine, intituleSemaine, jourPointHeure } from "@/lib/format";
-import { lireJournal } from "@/modules/audit/api";
+import { partagerFichier } from "@/lib/fichiers";
+import {
+  aujourdhuiIso,
+  debutSemaine,
+  intituleSemaine,
+  jourPointHeure,
+} from "@/lib/format";
+import { espacesVisibles } from "@/lib/permissions";
+import { exporterJournal, lireActions, lireJournal } from "@/modules/audit/api";
 import {
   auteur,
-  FILTRES_CATEGORIE,
+  descriptionFiltre,
+  libellePeriode,
+  LIBELLES_CATEGORIE,
+  nomExport,
   TONS_CATEGORIE,
 } from "@/modules/audit/libelles";
-import type { CategorieAction, EntreeAudit } from "@/modules/audit/types";
-import { useSession } from "@/modules/securite/session";
+import type {
+  CategorieAction,
+  EntreeAudit,
+  FiltreJournal,
+} from "@/modules/audit/types";
+import { lireDeliberations } from "@/modules/deliberation/api";
+import { libelleDeliberation } from "@/modules/deliberation/reperes";
+import { useMoi, useSession } from "@/modules/securite/session";
 
 /** Délai avant d'envoyer la recherche saisie. */
 const DELAI_RECHERCHE = 300;
@@ -55,15 +82,99 @@ function parSemaine(entrees: EntreeAudit[]): Element[] {
   return elements;
 }
 
+/** Paramètres d'adresse du journal : les filtres y vivent (retour arrière, liens de l'accueil). */
+type Parametres = {
+  du?: string;
+  au?: string;
+  categorie?: string;
+  action?: string;
+  deliberation?: string;
+  utilisateur?: string;
+  nom?: string;
+};
+
+const CATEGORIES: CategorieAction[] = [
+  "SECURITE",
+  "NOTE",
+  "DELIBERATION",
+  "AUTRE",
+];
+
+/** Puce d'un filtre actif ; la croix le retire. */
+function FiltreActif({
+  libelle,
+  retirer,
+}: {
+  libelle: string;
+  retirer: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Retirer le filtre ${libelle}`}
+      onPress={retirer}
+      hitSlop={{ top: 6, bottom: 6 }}
+      className="h-8 flex-row items-center gap-1.5 rounded-round border border-brand-blue bg-brand-blue-soft pl-3 pr-2.5"
+    >
+      <Typo style="libelle" couleur="bleu">
+        {libelle}
+      </Typo>
+      <Icone nom="x" taille={14} couleur="badge-blue" />
+    </Pressable>
+  );
+}
+
+/** Bouton de la barre (Filtres, Exporter). */
+function BoutonBarre({
+  libelle,
+  icone,
+  onPress,
+}: {
+  libelle: string;
+  icone: "filter" | "download";
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={libelle}
+      onPress={onPress}
+      className="h-10 flex-row items-center gap-1.5 rounded-control border border-border bg-bg-surface px-3 active:bg-bg-inset"
+    >
+      <Icone nom={icone} taille={16} couleur="fg-secondary" />
+      <Typo style="libelle" couleur="primaire">
+        {libelle}
+      </Typo>
+    </Pressable>
+  );
+}
+
 /**
- * CU11 – Journal d'audit (maquette « Journal d'audit ») : lecture seule, recherche et catégories
- * envoyées à l'API (catégorie : décision 0035 de l'API), entrées groupées par semaine, pages de 50 de la plus récente à la plus ancienne.
+ * CU11 – Journal d'audit (maquettes « Journal d'audit », « Journal · recherche et filtres »,
+ * « Journal · filtres », « Journal · export ») : lecture seule. Recherche, période, catégorie,
+ * action, délibération et auteur envoyés à l'API ; les filtres vivent dans l'adresse. Entrées
+ * groupées par semaine, pages de 50 ; export XLSX du résultat filtré.
  */
 export default function Journal() {
   const { appeler } = useSession();
-  const [categorie, setCategorie] = useState<CategorieAction | null>(null);
+  const moi = useMoi();
+  const p = useLocalSearchParams<Parametres>();
   const [saisie, setSaisie] = useState("");
   const [texte, setTexte] = useState("");
+  const [feuille, setFeuille] = useState<"filtres" | "export" | null>(null);
+
+  const categorie = CATEGORIES.includes(p.categorie as CategorieAction)
+    ? (p.categorie as CategorieAction)
+    : undefined;
+  const filtre: FiltreJournal = {
+    du: p.du || undefined,
+    au: p.au || undefined,
+    categorie,
+    action: p.action || undefined,
+    deliberationId: p.deliberation ? Number(p.deliberation) : undefined,
+    utilisateurId: p.utilisateur ? Number(p.utilisateur) : undefined,
+    texte: texte || undefined,
+  };
 
   useEffect(() => {
     const minuterie = setTimeout(
@@ -74,24 +185,88 @@ export default function Journal() {
   }, [saisie]);
 
   const journal = useInfiniteQuery({
-    queryKey: ["journal", categorie, texte],
-    queryFn: ({ pageParam }) =>
-      lireJournal(appeler, pageParam, {
-        texte: texte || undefined,
-        categorie: categorie ?? undefined,
-      }),
+    queryKey: ["journal", filtre],
+    queryFn: ({ pageParam }) => lireJournal(appeler, pageParam, filtre),
     initialPageParam: 0,
     getNextPageParam: (page) =>
       page.number + 1 < page.totalPages ? page.number + 1 : undefined,
     placeholderData: keepPreviousData,
   });
+  const actions = useQuery({
+    queryKey: ["journal", "actions"],
+    queryFn: () => lireActions(appeler),
+    enabled: Boolean(filtre.action),
+  });
+  // Filtre par délibération : seulement si l'utilisateur en lit (un auditeur seul n'en lit aucune).
+  const avecDeliberations =
+    espacesVisibles(moi).deliberations || espacesVisibles(moi).jurys;
+  const deliberations = useQuery({
+    queryKey: ["deliberations"],
+    queryFn: () => lireDeliberations(appeler),
+    enabled: avecDeliberations,
+  });
 
   const entrees = useMemo(
-    () => journal.data?.pages.flatMap((p) => p.content) ?? [],
+    () => journal.data?.pages.flatMap((pg) => pg.content) ?? [],
     [journal.data],
   );
   const elements = useMemo(() => parSemaine(entrees), [entrees]);
   const total = journal.data?.pages[0].totalElements;
+
+  const libelleAction =
+    actions.data?.find((a) => a.code === filtre.action)?.libelle ??
+    filtre.action;
+  const deliberation = deliberations.data?.find(
+    (d) => d.id === filtre.deliberationId,
+  );
+  const libelleDelib = deliberation
+    ? libelleDeliberation(deliberation)
+    : filtre.deliberationId
+      ? `Délibération n° ${filtre.deliberationId}`
+      : undefined;
+  const libelleAuteur = filtre.utilisateurId
+    ? (p.nom ?? `compte n° ${filtre.utilisateurId}`)
+    : undefined;
+  const periode = libellePeriode(filtre.du, filtre.au);
+  const avecPuces = Boolean(
+    periode ||
+    categorie ||
+    filtre.action ||
+    filtre.deliberationId ||
+    filtre.utilisateurId,
+  );
+  const filtrage = avecPuces || Boolean(texte);
+
+  const retirer = (...cles: (keyof Parametres)[]) =>
+    router.setParams(
+      Object.fromEntries(cles.map((c) => [c, undefined])) as Parametres,
+    );
+  function appliquer(c: CriteresJournal) {
+    router.setParams({
+      du: c.du,
+      au: c.au,
+      categorie: c.categorie,
+      action: c.action,
+      deliberation: c.deliberationId ? String(c.deliberationId) : undefined,
+    });
+    setFeuille(null);
+  }
+
+  const nomFichier = nomExport(
+    moi.ecole?.sigle ?? "ecole",
+    filtre.du,
+    filtre.au,
+    aujourdhuiIso(),
+  );
+  const exportation = useMutation({
+    mutationFn: async () =>
+      partagerFichier(
+        nomFichier,
+        await exporterJournal(appeler, filtre),
+        "xlsx",
+      ),
+    onSuccess: () => setFeuille(null),
+  });
 
   return (
     <SafeAreaView
@@ -115,10 +290,7 @@ export default function Journal() {
             <View className="gap-0.5">
               <Titre>Journal d’audit</Titre>
               <Texte secondaire>
-                Lecture seule
-                {total !== undefined
-                  ? ` · ${total} entrée${total > 1 ? "s" : ""}`
-                  : ""}
+                Lecture seule · rien ne peut être modifié ni supprimé
               </Texte>
             </View>
             <Recherche
@@ -126,15 +298,61 @@ export default function Journal() {
               value={saisie}
               onChangeText={setSaisie}
             />
-            <View className="flex-row flex-wrap gap-2">
-              {FILTRES_CATEGORIE.map((f) => (
-                <Puce
-                  key={f.libelle}
-                  libelle={f.libelle}
-                  selectionnee={categorie === f.categorie}
-                  onPress={() => setCategorie(f.categorie)}
-                />
-              ))}
+            {avecPuces ? (
+              <View className="flex-row flex-wrap gap-2">
+                {categorie ? (
+                  <FiltreActif
+                    libelle={LIBELLES_CATEGORIE[categorie]}
+                    retirer={() => retirer("categorie")}
+                  />
+                ) : null}
+                {periode ? (
+                  <FiltreActif
+                    libelle={periode}
+                    retirer={() => retirer("du", "au")}
+                  />
+                ) : null}
+                {libelleAction ? (
+                  <FiltreActif
+                    libelle={libelleAction}
+                    retirer={() => retirer("action")}
+                  />
+                ) : null}
+                {libelleDelib ? (
+                  <FiltreActif
+                    libelle={libelleDelib}
+                    retirer={() => retirer("deliberation")}
+                  />
+                ) : null}
+                {libelleAuteur ? (
+                  <FiltreActif
+                    libelle={libelleAuteur}
+                    retirer={() => retirer("utilisateur", "nom")}
+                  />
+                ) : null}
+              </View>
+            ) : null}
+            <View className="flex-row items-center gap-2">
+              <View className="flex-1">
+                <Typo style="libelle">
+                  {total !== undefined
+                    ? `${total} entrée${total > 1 ? "s" : ""}`
+                    : ""}
+                </Typo>
+              </View>
+              <BoutonBarre
+                libelle="Filtres"
+                icone="filter"
+                onPress={() => setFeuille("filtres")}
+              />
+              <BoutonBarre
+                libelle="Exporter"
+                icone="download"
+                onPress={() => {
+                  exportation.reset();
+                  setFeuille("export");
+                }}
+              />
             </View>
           </View>
         }
@@ -150,7 +368,7 @@ export default function Journal() {
             <EtatVide
               titre="Aucune entrée"
               description={
-                texte || categorie
+                filtrage
                   ? "Aucune entrée ne correspond à ce filtre."
                   : undefined
               }
@@ -185,9 +403,49 @@ export default function Journal() {
               resume={item.entree.resume ?? item.entree.libelleAction}
               auteur={auteur(item.entree)}
               onPress={() => router.push(`/journal/${item.entree.id}`)}
+              surAuteur={
+                item.entree.utilisateurId !== null && item.entree.auteur
+                  ? () =>
+                      router.setParams({
+                        utilisateur: String(item.entree.utilisateurId),
+                        nom: item.entree.auteur ?? undefined,
+                      })
+                  : undefined
+              }
             />
           )
         }
+      />
+      {feuille === "filtres" ? (
+        <FeuilleFiltres
+          visible
+          criteres={{
+            du: filtre.du,
+            au: filtre.au,
+            categorie,
+            action: filtre.action,
+            deliberationId: filtre.deliberationId,
+          }}
+          deliberations={deliberations.data ?? []}
+          onFermer={() => setFeuille(null)}
+          onAppliquer={appliquer}
+        />
+      ) : null}
+      <FeuilleExport
+        visible={feuille === "export"}
+        nombre={total ?? 0}
+        description={descriptionFiltre(filtre, {
+          action: libelleAction,
+          deliberation: libelleDelib,
+          auteur: libelleAuteur,
+        })}
+        nomFichier={nomFichier}
+        enCours={exportation.isPending}
+        erreur={
+          exportation.isError ? messageErreur(exportation.error) : undefined
+        }
+        onFermer={() => setFeuille(null)}
+        onExporter={() => exportation.mutate()}
       />
     </SafeAreaView>
   );

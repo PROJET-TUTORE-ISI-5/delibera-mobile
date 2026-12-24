@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
-import { LigneListe, Typo } from "./ui";
+import { Icone } from "./icone";
+import { classes, LigneListe, Typo } from "./ui";
 
 /**
  * Lignes de liste de la maquette mobile (composants « Ligne délibération », « Ligne dossier »,
@@ -42,14 +43,17 @@ export function LigneDeliberation({
 }
 
 /**
- * Dossier étudiant du tableau de bord : pastille = décision du jury, sinon proposition de la
- * plateforme ; crédits et écart calculés par l'API.
+ * Dossier étudiant du tableau de bord : pastille = état retenu (décision du jury, sinon
+ * proposition) ; crédits fournis par l'API. En mode sélection (décision en lot), une case à cocher
+ * précède le nom ; une ligne non sélectionnable est grisée.
  */
 export function LigneDossier({
   nom,
   etat,
   identite,
   credits,
+  alerte,
+  selection,
   onPress,
 }: {
   nom: string;
@@ -57,12 +61,15 @@ export function LigneDossier({
   etat: ReactNode;
   /** « ISI24-0104 · Génie logiciel ». */
   identite: string;
-  /** « 43 crédits · écart −2 ». */
+  /** « 43 crédits ». */
   credits: string;
+  /** « Cas critique · non statué », « Notes manquantes ». */
+  alerte?: string;
+  selection?: { choisie: boolean; possible: boolean };
   onPress: () => void;
 }) {
-  return (
-    <LigneListe libelle={nom} onPress={onPress} serree>
+  const contenu = (
+    <>
       <View className="flex-row items-center justify-between gap-2">
         <Typo style="nom-ligne" className="flex-1" numberOfLines={1}>
           {nom}
@@ -71,7 +78,46 @@ export function LigneDossier({
       </View>
       <Typo style="petit">{identite}</Typo>
       <Typo style="corps">{credits}</Typo>
-    </LigneListe>
+      {alerte ? (
+        <View className="flex-row items-center gap-1">
+          <Icone nom="info" taille={12} couleur="badge-red" />
+          <Typo style="petit" couleur="rouge">
+            {alerte}
+          </Typo>
+        </View>
+      ) : null}
+    </>
+  );
+
+  if (!selection) {
+    return (
+      <LigneListe libelle={alerte ? `${nom}, ${alerte}` : nom} onPress={onPress} serree>
+        {contenu}
+      </LigneListe>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={nom}
+      accessibilityState={{ checked: selection.choisie, disabled: !selection.possible }}
+      disabled={!selection.possible}
+      onPress={onPress}
+      className={classes(
+        "flex-row items-center gap-3 rounded-row border bg-bg-surface px-4 py-3.5",
+        selection.choisie ? "border-brand-blue" : "border-border",
+        !selection.possible && "opacity-50",
+      )}
+    >
+      {selection.choisie ? (
+        <View className="h-5 w-5 items-center justify-center rounded-control bg-brand-blue">
+          <Icone nom="check" taille={14} couleur="fg-inverse" />
+        </View>
+      ) : (
+        <View className="h-5 w-5 rounded-control border-2 border-ring" />
+      )}
+      <View className="flex-1 gap-1">{contenu}</View>
+    </Pressable>
   );
 }
 

@@ -30,6 +30,17 @@ sont pas des rôles : ils viennent de la composition de chaque jury (`jurys` de 
   mise en cache et partagée avec le tableau de bord.
 - **Recherche et puces** de la liste des délibérations : appliquées aux délibérations renvoyées,
   l'API ne filtrant que par un statut à la fois.
+- **Écart au seuil** (« écart −2 », tableau de bord et dossier) : non affiché, l'API ne le
+  fournit pas et le client ne calcule rien (BNF02). Les crédits annuels et cumulés le remplacent
+  (choix de l'équipe du 24/12/2026).
+- **Connexion perdue** (décision du jury) : la décision gardée repart seule après 10 s, ou tout de
+  suite avec « Réessayer maintenant ». Le retour du réseau n'est pas détecté (pas de bibliothèque
+  d'état réseau) : la mention « ou dès le retour du réseau » de la maquette est retirée.
+- **Filière** (tableau de bord) : le bouton ouvre une rangée de puces avec les filières présentes
+  dans les dossiers.
+- **Onglets de la séance** (Suivi, Synthèse, Procès-verbaux, Statistiques, Réclamations) et
+  **relevé de situation (PDF)** : avec les écrans du président (lot 3), qui partagent le
+  téléchargement des PDF.
 - **PDF** (aperçu du PV, relevé de situation) : téléchargés et ouverts, et enregistrables sur
   l'appareil à la demande de l'utilisateur. C'est la seule exception à la règle « rien n'est gardé
   sur l'appareil hormis le jeton de renouvellement » ; décision de l'équipe du 23/12/2026.

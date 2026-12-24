@@ -158,6 +158,16 @@ export type DecisionVue = {
   uesExigees: string[];
 };
 
+/** Relèvement de note qui a produit cette version. */
+export type RelevementVue = {
+  ec: string;
+  ancienneValeur: number;
+  nouvelleValeur: number;
+  motif: string;
+  auteur: string | null;
+  dateRelevement: string;
+};
+
 export type VersionVue = {
   situationId: number;
   numero: number;
@@ -178,6 +188,7 @@ export type DossierVue = {
   options: OptionVue[];
   uesPrioritaires: UEPrioritaireVue[];
   decision: DecisionVue | null;
+  relevements: RelevementVue[];
   versions: VersionVue[];
 };
 

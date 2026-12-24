@@ -1,4 +1,4 @@
-import { controlerDecision, controlerRelevement } from "./decision";
+import { controlerDecision, controlerRelevement, lireNoteRelevee } from "./decision";
 
 describe("controlerDecision", () => {
   it("exige un choix : aucune décision n'est présélectionnée", () => {
@@ -27,5 +27,16 @@ describe("controlerRelevement", () => {
   it("exige un motif", () => {
     expect(controlerRelevement("")).not.toBeNull();
     expect(controlerRelevement("Erreur de saisie")).toBeNull();
+  });
+});
+
+describe("lireNoteRelevee", () => {
+  it("accepte la virgule et refuse une note absente, au-delà de 20 ou pas plus haute", () => {
+    expect(lireNoteRelevee("10,5", 9.25)).toEqual({ note: 10.5 });
+    expect(lireNoteRelevee("", 9.25)).toEqual({ erreur: "Saisissez la nouvelle note." });
+    expect(lireNoteRelevee("abc", 9.25)).toEqual({ erreur: "Saisissez la nouvelle note." });
+    expect(lireNoteRelevee("20,5", 9.25)).toEqual({ erreur: "La note relevée ne peut pas dépasser 20." });
+    expect(lireNoteRelevee("9", 9.25)).toEqual({ erreur: "La note relevée doit dépasser la note actuelle." });
+    expect(lireNoteRelevee("12", null)).toEqual({ note: 12 });
   });
 });

@@ -201,9 +201,12 @@ export function Ecran({
   defilement = true,
   bordsHaut = false,
   entete,
+  pied,
 }: {
   children: ReactNode;
   defilement?: boolean;
+  /** Panneau fixé en bas, hors défilement (décision en lot). */
+  pied?: ReactNode;
   /** Vrai sur un écran sans en-tête (onglet, connexion) : laisse la place de la barre d'état. */
   bordsHaut?: boolean;
   entete?: { titre: string; sousTitre?: string };
@@ -225,6 +228,9 @@ export function Ecran({
     >
       {entete ? <EnTete titre={entete.titre} sousTitre={entete.sousTitre} /> : null}
       {contenu}
+      {pied ? (
+        <View className="gap-2.5 rounded-t-card border-t border-border bg-bg-surface px-4 pb-4 pt-4">{pied}</View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -451,6 +457,50 @@ export function Puce({
         {libelle}
       </Typo>
     </Pressable>
+  );
+}
+
+/**
+ * Contrôle segmenté (maquette « Tableau de bord » : Tous · Cas critiques · Non statués), avec le
+ * nombre de chaque segment. Le segment actif est blanc sur fond creusé.
+ */
+export function Segmente<T extends string>({
+  segments,
+  valeur,
+  onChange,
+}: {
+  segments: readonly { valeur: T; libelle: string; nombre?: number }[];
+  valeur: T;
+  onChange: (valeur: T) => void;
+}) {
+  return (
+    <View accessibilityRole="tablist" className="flex-row gap-1 rounded-row bg-bg-inset p-1">
+      {segments.map((s) => {
+        const actif = s.valeur === valeur;
+        return (
+          <Pressable
+            key={s.valeur}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: actif }}
+            accessibilityLabel={s.nombre === undefined ? s.libelle : `${s.libelle} : ${s.nombre}`}
+            onPress={() => onChange(s.valeur)}
+            className={classes(
+              "min-h-9 flex-1 flex-row items-center justify-center gap-1.5 rounded-control px-2",
+              actif && "bg-bg-surface",
+            )}
+          >
+            <Typo style="libelle" couleur={actif ? "primaire" : "secondaire"} numberOfLines={1}>
+              {s.libelle}
+            </Typo>
+            {s.nombre !== undefined ? (
+              <Typo style="petit" couleur={actif ? "bleu" : "tertiaire"}>
+                {s.nombre}
+              </Typo>
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 

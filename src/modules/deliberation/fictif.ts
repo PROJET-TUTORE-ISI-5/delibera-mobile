@@ -8,6 +8,7 @@ import type {
   EtatDecision,
   MembreJuryVue,
   RegleFigee,
+  RelevementVue,
   SituationVue,
   UEVue,
 } from "./types";
@@ -113,11 +114,18 @@ function situations(d: DeliberationVue): SituationVue[] {
 
 const SITUATIONS = new Map<number, SituationVue[]>(DELIBERATIONS.map((d) => [d.id, situations(d)]));
 const DECISIONS = new Map<number, { motif: string; uesExigees: string[]; date: string }>();
+/** Versions antérieures, gardées en lecture seule après un relèvement (clé : id de version). */
+const ANCIENNES = new Map<number, { s: SituationVue; d: DeliberationVue }>();
+const RELEVEMENTS = new Map<number, RelevementVue[]>();
+/** Versions de chaque dossier (clé : inscription), de la plus ancienne à la plus récente. */
+const VERSIONS = new Map<number, { situationId: number; numero: number; dateCalcul: string }[]>();
 
 const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const copie = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 function trouver(situationId: number): { s: SituationVue; d: DeliberationVue } {
+  const ancienne = ANCIENNES.get(situationId);
+  if (ancienne) return ancienne;
   for (const d of DELIBERATIONS) {
     const s = SITUATIONS.get(d.id)?.find((x) => x.id === situationId);
     if (s) return { s, d };
@@ -175,15 +183,19 @@ export async function dossierFictif(situationId: number): Promise<DossierVue> {
   const { s, d } = trouver(situationId);
   const enEchec = s.etatPropose !== "ADMIS";
   const decision = DECISIONS.get(s.id);
+  const enVigueur = !ANCIENNES.has(s.id);
+  const calcul = d.datePreDeliberation ?? "2026-12-08T10:02:00";
+  const versions = VERSIONS.get(s.inscriptionAnnuelleId) ?? [{ situationId: s.id, numero: 1, dateCalcul: calcul }];
+  const derniere = versions[versions.length - 1]!.situationId;
   return copie({
     deliberationId: d.id,
     situation: s,
-    enVigueur: true,
-    dateCalcul: d.datePreDeliberation ?? "2026-12-08T10:02:00",
+    enVigueur,
+    dateCalcul: versions.find((v) => v.situationId === s.id)?.dateCalcul ?? calcul,
     ues: ues(s),
     dettes: s.detteTotale > 0 ? [{ ec: "ISI1003 Algèbre", credits: 4, niveauOrigine: "ING1", anneeOrigine: "2024-2025" }] : [],
     options:
-      s.etatPropose === "A_DELIBERER"
+      enVigueur && s.etatPropose === "A_DELIBERER" && s.version === 1
         ? [
             { resultatEcId: s.id * 10 + 2, ec: "ISI1107 Bases de données", noteActuelle: 9.25, noteCible: 10, pointsAjoutes: 0.75, creditsObtenus: 2, rang: 1 },
             { resultatEcId: s.id * 10 + 1, ec: "ISI1101 Logique", noteActuelle: 8.5, noteCible: 10, pointsAjoutes: 1.5, creditsObtenus: 3, rang: 2 },
@@ -193,7 +205,11 @@ export async function dossierFictif(situationId: number): Promise<DossierVue> {
     decision: s.etatDecide
       ? { id: s.id, etat: s.etatDecide, motif: decision?.motif ?? "Conforme aux règles de passage.", auteur: "Awa Ndongo", dateDecision: decision?.date ?? "2026-12-10T17:00:00", uesExigees: decision?.uesExigees ?? [] }
       : null,
-    versions: [{ situationId: s.id, numero: s.version, enVigueur: true, dateCalcul: d.datePreDeliberation ?? "2026-12-08T10:02:00", etatPropose: s.etatPropose, creditsAnnuels: s.creditsAnnuels }],
+    relevements: RELEVEMENTS.get(s.id) ?? [],
+    versions: versions.map((v) => {
+      const x = v.situationId === s.id ? s : trouver(v.situationId).s;
+      return { ...v, enVigueur: v.situationId === derniere, etatPropose: x.etatPropose, creditsAnnuels: x.creditsAnnuels };
+    }),
   });
 }
 
@@ -201,7 +217,7 @@ function verifierModifiable(s: SituationVue, d: DeliberationVue, verrou: number)
   if (d.statut !== "EN_SEANCE" && d.statut !== "ROUVERTE") {
     throw new ErreurApi({ status: 422, code: "DELIBERATION_NON_MODIFIABLE", detail: "La séance n'est pas ouverte." });
   }
-  if (s.verrou !== verrou) throw new ErreurApi({ status: 409, code: "MODIFICATION_CONCURRENTE" });
+  if (ANCIENNES.has(s.id) || s.verrou !== verrou) throw new ErreurApi({ status: 409, code: "MODIFICATION_CONCURRENTE" });
 }
 
 function exigerMotif(motif: string) {
@@ -252,8 +268,29 @@ export async function releverFictif(resultatEcId: number, donnees: DonneesReleve
   if (!(donnees.nouvelleNote <= 20)) {
     throw new ErreurApi({ status: 422, code: "RELEVEMENT_INVALIDE", detail: "La note relevée doit être au plus 20." });
   }
-  // Le recalcul (nouvelle version de la situation) est fait par l'API ; ici, seule la version change.
-  s.version += 1;
-  s.verrou += 1;
-  return dossierFictif(s.id);
+  // Le recalcul est fait par l'API : ici, la nouvelle version reprend la proposition « Admis »
+  // (le relèvement fictif comble l'écart). L'ancienne version reste consultable.
+  const liste = SITUATIONS.get(d.id)!;
+  const ec = ues(s).flatMap((u) => u.ecs).find((e) => e.resultatEcId === resultatEcId);
+  const ancienne = copie(s);
+  ANCIENNES.set(ancienne.id, { s: ancienne, d });
+  const nouvelle: SituationVue = {
+    ...s,
+    id: s.id + 50,
+    version: s.version + 1,
+    creditsAnnuels: s.creditsAnnuels + (ec?.credits ?? 0),
+    etatPropose: "ADMIS",
+    explication: explication("ADMIS"),
+    etatDecide: null,
+    etatRetenu: "ADMIS",
+    verrou: 1,
+  };
+  liste.splice(liste.indexOf(s), 1, nouvelle);
+  const maintenant = new Date().toISOString();
+  const versions = VERSIONS.get(s.inscriptionAnnuelleId) ?? [{ situationId: s.id, numero: s.version, dateCalcul: d.datePreDeliberation ?? maintenant }];
+  VERSIONS.set(s.inscriptionAnnuelleId, [...versions, { situationId: nouvelle.id, numero: nouvelle.version, dateCalcul: maintenant }]);
+  RELEVEMENTS.set(nouvelle.id, [
+    { ec: ec ? `${ec.code} ${ec.libelle}` : "EC", ancienneValeur: ec?.noteRetenue ?? 0, nouvelleValeur: donnees.nouvelleNote, motif: donnees.motif.trim(), auteur: "Awa Ndongo", dateRelevement: maintenant },
+  ]);
+  return dossierFictif(nouvelle.id);
 }

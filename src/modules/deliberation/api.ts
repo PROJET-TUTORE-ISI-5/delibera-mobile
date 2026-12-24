@@ -2,7 +2,9 @@ import type { AppelAuthentifie } from "@/lib/api/client";
 import { config } from "@/lib/config";
 
 import {
+  comptesDesignablesFictifs,
   confirmerNoteFictive,
+  modifierJuryFictif,
   enregistrerReclamationFictive,
   exclureNoteFictive,
   lancerPreDeliberationFictive,
@@ -27,8 +29,10 @@ import {
 import { FILTRES_DELIBERATIONS, type FiltreDeliberations } from "./libelles";
 import { libelleDeliberation } from "./reperes";
 import type {
+  CompteDesignable,
   DeliberationVue,
   DonneesDecision,
+  DonneesJury,
   DonneesReclamation,
   DonneesRelevement,
   DossierVue,
@@ -262,6 +266,30 @@ export function enregistrerReclamation(
   if (config.modeFictif) return enregistrerReclamationFictive(id, donnees);
   return appeler<ReclamationVue>(`/deliberations/${id}/reclamations`, {
     methode: "POST",
+    corps: donnees,
+  });
+}
+
+/** GET /deliberations/{id}/comptes-designables (JURY_CONSTITUER). */
+export function lireComptesDesignables(
+  appeler: AppelAuthentifie,
+  id: number,
+): Promise<CompteDesignable[]> {
+  if (config.modeFictif) return comptesDesignablesFictifs();
+  return appeler<CompteDesignable[]>(
+    `/deliberations/${id}/comptes-designables`,
+  );
+}
+
+/** PUT /deliberations/{id}/jury : remplace la composition ; renvoie la délibération. */
+export function modifierJury(
+  appeler: AppelAuthentifie,
+  id: number,
+  donnees: DonneesJury,
+): Promise<DeliberationVue> {
+  if (config.modeFictif) return modifierJuryFictif(id, donnees);
+  return appeler<DeliberationVue>(`/deliberations/${id}/jury`, {
+    methode: "PUT",
     corps: donnees,
   });
 }

@@ -1,5 +1,10 @@
 import { ErreurApi } from "@/lib/api/probleme";
 import { aujourdhuiIso } from "@/lib/format";
+import {
+  comptesDesignablesFictifs as designables,
+  compteActifFictif,
+  nomCompteFictif,
+} from "@/modules/comptes/fictif";
 
 import {
   ajouterReclamation,
@@ -8,7 +13,9 @@ import {
   situationsDe,
 } from "./fictif";
 import type {
+  CompteDesignable,
   DeliberationVue,
+  DonneesJury,
   DonneesReclamation,
   LigneRattrapage,
   RapportPreDeliberation,
@@ -315,4 +322,55 @@ export async function enregistrerReclamationFictive(
   };
   ajouterReclamation(r);
   return copie(r);
+}
+
+export async function comptesDesignablesFictifs(): Promise<CompteDesignable[]> {
+  await attendre(200);
+  return designables();
+}
+
+export async function modifierJuryFictif(
+  id: number,
+  donnees: DonneesJury,
+): Promise<DeliberationVue> {
+  await attendre(400);
+  const d = deliberationDe(id);
+  if (d.statut === "CLOTUREE") {
+    throw new ErreurApi({
+      status: 422,
+      code: "DELIBERATION_NON_MODIFIABLE",
+      detail: "La délibération est clôturée : son jury est figé.",
+    });
+  }
+  const ids = [donnees.presidentId, ...donnees.membreIds];
+  if (donnees.membreIds.length === 0 || new Set(ids).size !== ids.length) {
+    throw new ErreurApi({
+      status: 422,
+      code: "JURY_INVALIDE",
+      detail: "Un président et au moins un membre, chacun une seule fois.",
+    });
+  }
+  if (!ids.every(compteActifFictif)) {
+    throw new ErreurApi({
+      status: 422,
+      code: "JURY_INVALIDE",
+      detail: "Seuls des comptes actifs de l’école peuvent être désignés.",
+    });
+  }
+  const jour = maintenant().slice(0, 10);
+  d.jury = ids.map((utilisateurId, i) => {
+    const qualite = i === 0 ? ("PRESIDENT" as const) : ("MEMBRE" as const);
+    const avant = d.jury.find(
+      (m) => m.utilisateurId === utilisateurId && m.qualite === qualite,
+    );
+    return {
+      utilisateurId,
+      nomComplet: nomCompteFictif(utilisateurId),
+      qualite,
+      dateDesignation: avant?.dateDesignation ?? jour,
+      compteActif: true,
+    };
+  });
+  d.verrou += 1;
+  return copie(d);
 }

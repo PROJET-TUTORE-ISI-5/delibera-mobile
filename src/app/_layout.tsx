@@ -60,6 +60,7 @@ function Navigation() {
       <Stack.Protected guard={etat.statut === "connecte"}>
         <Stack.Screen name="(espace)" />
         <Stack.Screen name="index" />
+        <Stack.Screen name="parametres-ecole" />
       </Stack.Protected>
       <Stack.Protected guard={etat.statut === "etape"}>
         <Stack.Screen name="code" />
@@ -75,7 +76,10 @@ export default function RacineLayout() {
   const schema = useColorScheme();
   // En ligne seulement : aucun cache persistant ; données vivantes en séance, d'où un staleTime court.
   const [client] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, retry: 1 } } }),
+    () =>
+      new QueryClient({
+        defaultOptions: { queries: { staleTime: 15_000, retry: 1 } },
+      }),
   );
 
   return (

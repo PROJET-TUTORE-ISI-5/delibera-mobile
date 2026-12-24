@@ -77,6 +77,18 @@ Président et membre du jury ne sont pas des rôles : ils viennent de la composi
   n'a pas de date). L'objet envoyé reprend le choix : « Décision du jury » ou l'EC et sa note.
 - **Imports** : cartes sans chevron, il n'y a pas d'écran de détail (les compteurs de
   `GET /imports` sont déjà sur la carte).
+- **Comptes** : la ligne d'un compte ne dit pas « membre de N jurys » (absent de
+  `GET /utilisateurs`) ; la fiche liste les jurys. « Renvoyer le lien d'activation » apparaît pour
+  un compte en attente. Pas de désactivation de son propre compte depuis la fiche.
+- **Accueil de l'administrateur** : la tâche « Compte verrouillé » n'indique pas l'heure de fin ni
+  le nombre d'échecs (absents de la liste) ; la fiche les donne.
+- **Jury d'une délibération** : l'adresse e-mail ne s'affiche que pour une personne ajoutée et pas
+  encore enregistrée (`MembreJuryVue` n'a pas d'e-mail). Ajouter un président fait de l'ancien un
+  membre. Une délibération clôturée a un jury figé, en lecture.
+- **Paramètres de l'école** : « Retirer le logo » en plus de la maquette (`DELETE
+  /ecoles/courante/logo`) ; le fuseau horaire reste sur le site web.
+- **Journal du compte** : la fiche ouvre le journal filtré sur les actions de ce compte
+  (`utilisateurId`), avec une puce pour retirer le filtre.
 - **Journal** : entrées groupées par semaine (lundi au dimanche, fuseau du téléphone ; l'API
   filtre les jours dans le fuseau de l'école). Le détail garde la ligne « Résumé », absente de la
   maquette.

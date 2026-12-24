@@ -26,9 +26,12 @@ export function initiales(nom: string): string {
 export function LignePersonne({
   membre,
   action,
+  detail,
 }: {
   membre: MembreJuryVue;
   action?: ReactNode;
+  /** Remplace « Désignation le … » (personne ajoutée, pas encore enregistrée). */
+  detail?: string;
 }) {
   const nom = nomMembre(membre);
   return (
@@ -48,7 +51,7 @@ export function LignePersonne({
         </Typo>
         {/* « désigné(e) » : le genre n'est pas connu ; tournure neutre. */}
         <Typo style="petit">
-          Désignation le {jourMois(membre.dateDesignation)}
+          {detail ?? `Désignation le ${jourMois(membre.dateDesignation)}`}
         </Typo>
       </View>
       {!membre.compteActif ? (

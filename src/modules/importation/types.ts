@@ -31,12 +31,8 @@ export type ImportVue = {
   nbAnomalies: number;
 };
 
+/** Page de Spring Data, sérialisée à plat par l'API (comme GET /journal-audit). */
 export type PageImports = {
   content: ImportVue[];
-  page: {
-    size: number;
-    number: number;
-    totalElements: number;
-    totalPages: number;
-  };
+  totalElements: number;
 };

@@ -21,7 +21,13 @@ export type EntreeAudit = {
   motif: string | null;
 };
 
-export type ValeurJson = string | number | boolean | null | ValeurJson[] | { [champ: string]: ValeurJson };
+export type ValeurJson =
+  | string
+  | number
+  | boolean
+  | null
+  | ValeurJson[]
+  | { [champ: string]: ValeurJson };
 
 /** GET /journal-audit/{id}. */
 export type DetailEntreeAudit = {
@@ -41,6 +47,8 @@ export type FiltreJournal = {
   texte?: string;
   /** Catégorie d'action (puces de la maquette ; FiltreAudit, décision 0035 de l'API). */
   categorie?: CategorieAction;
+  /** Auteur des actions (fiche d'un compte : « Voir le journal du compte »). */
+  utilisateurId?: number;
 };
 
 /** GET /journal-audit : page de Spring Data (50 entrées). `number` commence à 0. */

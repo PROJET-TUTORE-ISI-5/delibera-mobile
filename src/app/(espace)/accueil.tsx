@@ -2,13 +2,19 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 
-import { Icone, type NomIcone } from "@/composants/icone";
+import { Icone } from "@/composants/icone";
 import { LogoEcole } from "@/composants/logo-ecole";
 
 import { Alerte, Bouton, Carte, Ecran, Pastille, Typo } from "@/composants/ui";
 import { config } from "@/lib/config";
 import { dateNumerique, jourMois } from "@/lib/format";
 import { aUneDesPermissions, espacesVisibles } from "@/lib/permissions";
+import {
+  CarteParametres,
+  CompteursComptes,
+  useTachesAdmin,
+  type Tache,
+} from "@/ecrans/accueil/administration";
 import { bilanImport } from "@/ecrans/imports/carte-import";
 import { cheminReclamation } from "@/ecrans/seance/reclamations";
 import {
@@ -138,16 +144,6 @@ function AutreDeliberation({
     </Pressable>
   );
 }
-
-type Tache = {
-  cle: string;
-  titre: string;
-  detail: string;
-  action: string;
-  alerte: boolean;
-  icone: NomIcone;
-  ouvrir: () => void;
-};
 
 /**
  * Tâches du président (maquette « Accueil ») : réouverture demandée par le gestionnaire (après
@@ -395,14 +391,16 @@ export default function Accueil() {
   const deliberations = useQuery({
     queryKey: ["deliberations"],
     queryFn: () => lireDeliberations(appeler),
-    enabled: espaces.deliberations,
+    enabled: espaces.deliberations || espaces.jurys,
   });
   const liste = deliberations.data ?? [];
-  const enCours = liste.find(
+  // Séance et délibérations à venir : seulement avec l'espace Délibérations (dossiers lisibles).
+  const suivies = espaces.deliberations ? liste : [];
+  const enCours = suivies.find(
     (d) => d.statut === "EN_SEANCE" || d.statut === "ROUVERTE",
   );
   // À venir : celles où l'utilisateur siège d'abord, sinon celles de son périmètre.
-  const aVenir = liste.filter(
+  const aVenir = suivies.filter(
     (d) => d.statut === "EN_PREPARATION" || d.statut === "PRE_DELIBEREE",
   );
   const siennes = aVenir.filter((d) => qualiteDans(moi, d.id));
@@ -412,6 +410,8 @@ export default function Accueil() {
     liste.filter((d) => qualiteDans(moi, d.id) === "PRESIDENT"),
   );
   const tachesGestion = useTachesGestion(liste);
+  const tachesAdmin = useTachesAdmin(liste);
+  const administration = espaces.comptes && !espaces.deliberations;
 
   return (
     <Ecran bordsHaut>
@@ -421,14 +421,20 @@ export default function Accueil() {
           <Typo style="libelle" couleur="primaire">
             {moi.ecole?.nom ?? "Plateforme Délibéra"}
           </Typo>
-          {annee ? <Typo style="petit">Année {annee}</Typo> : null}
+          {administration ? (
+            <Typo style="petit">Administration de l’école</Typo>
+          ) : annee ? (
+            <Typo style="petit">Année {annee}</Typo>
+          ) : null}
         </View>
       </View>
       <Typo style="titre-ecran" accessibilityRole="header">
         Bonjour {moi.prenom}
       </Typo>
 
-      <AFaire taches={[...tachesGestion, ...tachesPresident]} />
+      {espaces.comptes ? <CompteursComptes /> : null}
+      <AFaire taches={[...tachesAdmin, ...tachesGestion, ...tachesPresident]} />
+      {aUneDesPermissions(moi, ["PARAM_GERER"]) ? <CarteParametres /> : null}
       {espaces.imports ? <DerniersImports /> : null}
       {enCours ? <SeanceEnCours deliberation={enCours} /> : null}
       {autres.map((d) => (

@@ -14,3 +14,18 @@ export type EcoleCourante = {
 /** Logo prêt à afficher : PNG en adresse data, ou SVG (nettoyé par l'API, décision 0034). */
 export type LogoEcole =
   { type: "png"; uri: string } | { type: "svg"; xml: string };
+
+/** Corps de PATCH /ecoles/courante (PARAM_GERER) : un champ absent ne change pas. */
+export type ParametresEcole = {
+  nom?: string;
+  sigle?: string;
+  doubleAuthentification?: boolean;
+};
+
+/** Fichier choisi sur l'appareil (expo-document-picker). */
+export type FichierLogo = {
+  uri: string;
+  name: string;
+  type: string;
+  size?: number;
+};

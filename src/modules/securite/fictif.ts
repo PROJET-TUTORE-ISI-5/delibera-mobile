@@ -107,9 +107,13 @@ export async function connexionFictive(
     });
   }
   profilCourant = profilDe(email);
+  // Une adresse qui contient « email » simule un compte sans application (code par e-mail).
+  etapeFictive = email.toLowerCase().includes("email")
+    ? "CODE_EMAIL"
+    : "CODE_TOTP";
   return {
     statut: "ETAPE_REQUISE",
-    etape: "CODE_TOTP",
+    etape: etapeFictive,
     jetonEtape: "fictif-etape",
     jetonEtapeExpireDans: 300,
     identite:
@@ -122,6 +126,19 @@ export async function connexionFictive(
             nomEcole: "École d'exemple",
             sigleEcole: "EDE",
           },
+    tentativesRestantes: 5,
+  };
+}
+
+let etapeFictive: "CODE_TOTP" | "CODE_EMAIL" = "CODE_TOTP";
+
+export async function renvoiFictif(): Promise<ConnexionReponse> {
+  await attendre(300);
+  return {
+    statut: "ETAPE_REQUISE",
+    etape: "CODE_EMAIL",
+    jetonEtape: "fictif-etape-renvoi",
+    jetonEtapeExpireDans: 300,
     tentativesRestantes: 5,
   };
 }

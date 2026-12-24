@@ -1,5 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { creerAppelAuthentifie, type AppelAuthentifie } from "@/lib/api/client";
 import { ErreurApi } from "@/lib/api/probleme";
@@ -12,7 +20,12 @@ import {
 import { unSeulAppel } from "@/lib/session/un-seul-appel";
 
 import * as auth from "./api";
-import type { ConnexionReponse, IdentiteConnexion, JetonsMobile, Moi } from "./types";
+import type {
+  ConnexionReponse,
+  IdentiteConnexion,
+  JetonsMobile,
+  Moi,
+} from "./types";
 
 /**
  * Session du client mobile (décision 0008 de delibera-core-api) :
@@ -23,6 +36,8 @@ import type { ConnexionReponse, IdentiteConnexion, JetonsMobile, Moi } from "./t
  */
 
 export type EtapeEnCours = {
+  /** Code de l'application (CODE_TOTP) ou code reçu par e-mail (CODE_EMAIL, décision 0038). */
+  type: "CODE_TOTP" | "CODE_EMAIL";
   jetonEtape: string;
   identite?: IdentiteConnexion;
   tentativesRestantes?: number;
@@ -44,13 +59,18 @@ type ContexteSession = {
   appeler: AppelAuthentifie;
   connecter: (email: string, motDePasse: string) => Promise<ResultatEtape>;
   validerCode: (code: string) => Promise<ResultatEtape>;
+  /** Étape CODE_EMAIL : nouveau code par e-mail ; message à afficher en cas de refus. */
+  renvoyerCode: () => Promise<{ ok: true } | { ok: false; message: string }>;
   deconnecter: () => Promise<void>;
 };
 
 const Contexte = createContext<ContexteSession | null>(null);
 
 /** Jeton d'accès, en mémoire seulement : jamais stocké, jamais rendu à l'écran. */
-type CoffreJeton = { lire: () => string | null; ecrire: (jeton: string | null) => void };
+type CoffreJeton = {
+  lire: () => string | null;
+  ecrire: (jeton: string | null) => void;
+};
 
 function creerCoffreJeton(): CoffreJeton {
   let jeton: string | null = null;
@@ -80,18 +100,22 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
     [client, jetonAcces],
   );
 
-  const ouvrir = useCallback(async (jetons: JetonsMobile) => {
-    jetonAcces.ecrire(jetons.jetonAcces);
-    await enregistrerJetonRenouvellement(jetons.jetonRenouvellement);
-    const moi = await auth.lireMoi(jetons.jetonAcces);
-    setEtat({ statut: "connecte", moi });
-  }, [jetonAcces]);
+  const ouvrir = useCallback(
+    async (jetons: JetonsMobile) => {
+      jetonAcces.ecrire(jetons.jetonAcces);
+      await enregistrerJetonRenouvellement(jetons.jetonRenouvellement);
+      const moi = await auth.lireMoi(jetons.jetonAcces);
+      setEtat({ statut: "connecte", moi });
+    },
+    [jetonAcces],
+  );
 
   const renouveler = useMemo(
     () =>
       unSeulAppel(async () => {
         const jeton = await lireJetonRenouvellement();
-        if (!jeton) throw new ErreurApi({ status: 401, code: "SESSION_EXPIREE" });
+        if (!jeton)
+          throw new ErreurApi({ status: 401, code: "SESSION_EXPIREE" });
         try {
           const jetons = await auth.renouveler(jeton);
           jetonAcces.ecrire(jetons.jetonAcces);
@@ -99,7 +123,10 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
           return jetons;
         } catch (erreur) {
           // Concurrent : un autre renouvellement vient d'aboutir, le jeton stocké est déjà le bon.
-          if (!(erreur instanceof ErreurApi && erreur.code === "RENOUVELLEMENT_CONCURRENT")) {
+          if (!(
+            erreur instanceof ErreurApi &&
+            erreur.code === "RENOUVELLEMENT_CONCURRENT"
+          )) {
             await effacerJetonRenouvellement();
           }
           throw erreur;
@@ -146,15 +173,20 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
         await ouvrir(reponse.session);
         return { ok: true, suite: "espace" };
       }
-      if (reponse.etape === "CODE_TOTP" && reponse.jetonEtape) {
-        setEtat({
+      const { etape: type, jetonEtape } = reponse;
+      if ((type === "CODE_TOTP" || type === "CODE_EMAIL") && jetonEtape) {
+        setEtat((avant) => ({
           statut: "etape",
           etape: {
-            jetonEtape: reponse.jetonEtape,
-            identite: reponse.identite,
+            type,
+            jetonEtape,
+            // Le renvoi du code ne redonne pas toujours l'identité : on garde celle de la connexion.
+            identite:
+              reponse.identite ??
+              (avant.statut === "etape" ? avant.etape.identite : undefined),
             tentativesRestantes: reponse.tentativesRestantes,
           },
-        });
+        }));
         return { ok: true, suite: "code" };
       }
       // Changement de mot de passe imposé ou enrôlement TOTP : sur le site web (docs/perimetre.md).
@@ -169,7 +201,13 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
       try {
         return await traiter(await auth.connecter(email.trim(), motDePasse));
       } catch (erreur) {
-        return { ok: false, message: erreur instanceof ErreurApi ? erreur.messageUtilisateur : "Connexion impossible." };
+        return {
+          ok: false,
+          message:
+            erreur instanceof ErreurApi
+              ? erreur.messageUtilisateur
+              : "Connexion impossible.",
+        };
       }
     },
     [traiter],
@@ -177,16 +215,20 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
 
   const validerCode = useCallback(
     async (code: string): Promise<ResultatEtape> => {
-      if (etat.statut !== "etape") return { ok: false, message: "Reprenez la connexion depuis le début." };
+      if (etat.statut !== "etape")
+        return { ok: false, message: "Reprenez la connexion depuis le début." };
       try {
-        return await traiter(await auth.verifierCode(etat.etape.jetonEtape, code));
+        return await traiter(
+          await auth.verifierCode(etat.etape.jetonEtape, code),
+        );
       } catch (erreur) {
         if (erreur instanceof ErreurApi) {
           const restantes = erreur.probleme.tentativesRestantes;
           return {
             ok: false,
             message: erreur.messageUtilisateur,
-            tentativesRestantes: typeof restantes === "number" ? restantes : undefined,
+            tentativesRestantes:
+              typeof restantes === "number" ? restantes : undefined,
           };
         }
         return { ok: false, message: "Vérification impossible." };
@@ -194,6 +236,29 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
     },
     [etat, traiter],
   );
+
+  const renvoyerCode = useCallback(async (): Promise<
+    { ok: true } | { ok: false; message: string }
+  > => {
+    if (etat.statut !== "etape")
+      return { ok: false, message: "Reprenez la connexion depuis le début." };
+    try {
+      const resultat = await traiter(
+        await auth.renvoyerCode(etat.etape.jetonEtape),
+      );
+      return resultat.ok
+        ? { ok: true }
+        : { ok: false, message: resultat.message };
+    } catch (erreur) {
+      return {
+        ok: false,
+        message:
+          erreur instanceof ErreurApi
+            ? erreur.messageUtilisateur
+            : "Le code n'a pas pu être renvoyé.",
+      };
+    }
+  }, [etat, traiter]);
 
   const deconnecter = useCallback(async () => {
     const jeton = await lireJetonRenouvellement();
@@ -208,8 +273,15 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
   }, [perdreSession]);
 
   const valeur = useMemo(
-    () => ({ etat, appeler, connecter, validerCode, deconnecter }),
-    [etat, appeler, connecter, validerCode, deconnecter],
+    () => ({
+      etat,
+      appeler,
+      connecter,
+      validerCode,
+      renvoyerCode,
+      deconnecter,
+    }),
+    [etat, appeler, connecter, validerCode, renvoyerCode, deconnecter],
   );
 
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
@@ -217,14 +289,16 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
 
 export function useSession(): ContexteSession {
   const contexte = useContext(Contexte);
-  if (!contexte) throw new Error("useSession doit être utilisé dans <FournisseurSession>.");
+  if (!contexte)
+    throw new Error("useSession doit être utilisé dans <FournisseurSession>.");
   return contexte;
 }
 
 /** Compte connecté ; à utiliser seulement dans l'espace connecté. */
 export function useMoi(): Moi {
   const { etat } = useSession();
-  if (etat.statut !== "connecte") throw new Error("useMoi hors de l'espace connecté.");
+  if (etat.statut !== "connecte")
+    throw new Error("useMoi hors de l'espace connecté.");
   return etat.moi;
 }
 

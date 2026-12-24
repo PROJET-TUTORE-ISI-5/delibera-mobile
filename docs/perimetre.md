@@ -27,11 +27,28 @@ Président et membre du jury ne sont pas des rôles : ils viennent de la composi
 ## Hors périmètre
 
 - Mode hors ligne : l'application fonctionne en ligne seulement.
-- Première connexion, changement de mot de passe, enrôlement TOTP : sur le site web.
+- Première connexion, changement de mot de passe imposé, enrôlement TOTP : sur le site web. Le mot
+  de passe oublié se traite dans l'application (maquette « 1 bis », voir ci-dessous).
 - Restent sur le site web : téléversement des imports et saisie des notes, éditeur de règles,
   matrice des rôles, création d'un compte avec ses rôles et périmètres.
 
 ## Écarts à la maquette
+
+- **Code reçu par e-mail** (décision 0038 de l'API) : un compte sans application
+  d'authentification reçoit un code à 6 chiffres par e-mail. L'écran « Code de vérification »
+  l'accueille : il rappelle l'adresse et propose « Renvoyer le code » après 45 s. La maquette
+  n'a que le code de l'application. L'activation d'une application se fait dans « Mon compte »
+  du site web, pas dans l'application.
+
+- **Mot de passe oublié** (maquette « 1 bis ») : le lien de l'e-mail reste un lien web
+  (`/app/reinitialisation?jeton=…`). Sur un téléphone, cette page propose « Ouvrir dans
+  l'application » (`delibera://reinitialisation?jeton=…`) et garde le formulaire web en secours
+  (choix de l'équipe du 24/12/2026). L'adresse « Pour … » et l'écran « Ce lien a expiré » avant
+  toute saisie viennent de `POST /auth/reinitialisation/contexte` (décision 0037 de l'API). Le
+  schéma `delibera://` ne s'ouvre pas dans Expo Go : il faut une version installée de
+  l'application (build de développement ou de production). La robustesse (faible, moyenne, bonne,
+  très bonne) compte les critères remplis ; l'API reste seule juge (règles en plus : ni nom ni
+  adresse dans le mot de passe).
 
 - **Cloche de notifications** (accueil) : masquée, l'API n'a pas de notifications. Le bloc
   « À faire » de l'accueil (réouverture demandée, PV prêt à signer) couvre le besoin.

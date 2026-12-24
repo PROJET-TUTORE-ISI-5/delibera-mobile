@@ -1,7 +1,13 @@
 import { appelerApi } from "@/lib/api/client";
 import { config } from "@/lib/config";
 
-import { codeFictif, connexionFictive, moiFictif, renouvellementFictif } from "./fictif";
+import {
+  codeFictif,
+  connexionFictive,
+  moiFictif,
+  renouvellementFictif,
+  renvoiFictif,
+} from "./fictif";
 import type { ConnexionReponse, JetonsMobile, Moi } from "./types";
 
 /**
@@ -10,24 +16,51 @@ import type { ConnexionReponse, JetonsMobile, Moi } from "./types";
  */
 const AUTH = "/auth/mobile";
 
-export function connecter(email: string, motDePasse: string): Promise<ConnexionReponse> {
+export function connecter(
+  email: string,
+  motDePasse: string,
+): Promise<ConnexionReponse> {
   if (config.modeFictif) return connexionFictive(email, motDePasse);
-  return appelerApi(`${AUTH}/connexion`, { methode: "POST", corps: { email, motDePasse } });
+  return appelerApi(`${AUTH}/connexion`, {
+    methode: "POST",
+    corps: { email, motDePasse },
+  });
 }
 
-export function verifierCode(jetonEtape: string, code: string): Promise<ConnexionReponse> {
+export function verifierCode(
+  jetonEtape: string,
+  code: string,
+): Promise<ConnexionReponse> {
   if (config.modeFictif) return codeFictif(code);
-  return appelerApi(`${AUTH}/code`, { methode: "POST", corps: { jetonEtape, code } });
+  return appelerApi(`${AUTH}/code`, {
+    methode: "POST",
+    corps: { jetonEtape, code },
+  });
 }
 
 export function renouveler(jetonRenouvellement: string): Promise<JetonsMobile> {
   if (config.modeFictif) return renouvellementFictif(jetonRenouvellement);
-  return appelerApi(`${AUTH}/renouvellement`, { methode: "POST", corps: { jetonRenouvellement } });
+  return appelerApi(`${AUTH}/renouvellement`, {
+    methode: "POST",
+    corps: { jetonRenouvellement },
+  });
+}
+
+/** Étape CODE_EMAIL : nouveau code et nouveau jeton d'étape, 45 s après le précédent (décision 0038). */
+export function renvoyerCode(jetonEtape: string): Promise<ConnexionReponse> {
+  if (config.modeFictif) return renvoiFictif();
+  return appelerApi(`${AUTH}/code/renvoi`, {
+    methode: "POST",
+    corps: { jetonEtape },
+  });
 }
 
 export async function deconnecter(jetonRenouvellement: string): Promise<void> {
   if (config.modeFictif) return;
-  await appelerApi(`${AUTH}/deconnexion`, { methode: "POST", corps: { jetonRenouvellement } });
+  await appelerApi(`${AUTH}/deconnexion`, {
+    methode: "POST",
+    corps: { jetonRenouvellement },
+  });
 }
 
 export function lireMoi(jetonAcces: string): Promise<Moi> {

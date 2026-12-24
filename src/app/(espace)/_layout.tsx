@@ -7,6 +7,7 @@ import { useSession } from "@/modules/securite/session";
 /** Onglets centraux dont la route existe, avec leur titre (maquette mobile v2). */
 const TITRES: Partial<Record<NomOnglet, string>> = {
   deliberations: "Délibérations",
+  imports: "Imports",
   journal: "Journal",
 };
 

@@ -15,6 +15,7 @@ const copie = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const PVS: ProcesVerbalVue[] = [
   { id: 42, deliberationId: 1, numero: "EDE-PV-2026-0004", version: 2, projet: false, dateGeneration: "2026-12-10T16:05:00", generePar: "Awa Ndongo", taille: 48_213, empreinteSha256: "9b1d4e0c55aa", empreinteContenu: "3f9a1c07e2b84d6f90a1c21e", dateSignature: null, signePar: null },
   { id: 41, deliberationId: 1, numero: "EDE-PV-2026-0004", version: 1, projet: true, dateGeneration: "2026-12-09T11:20:00", generePar: "Awa Ndongo", taille: 47_900, empreinteSha256: "77c0aa1290fe", empreinteContenu: "a81b02c4d5e6f708192a3b4c", dateSignature: null, signePar: null },
+  { id: 51, deliberationId: 4, numero: "EDE-PV-2026-0005", version: 1, projet: false, dateGeneration: "2026-12-22T15:40:00", generePar: "Boris Bella", taille: 49_120, empreinteSha256: "e2a4c6f80b17", empreinteContenu: "0a1b2c3d4e5f60718293a4b5", dateSignature: "2026-12-22T15:55:00", signePar: "Boris Bella" },
   { id: 31, deliberationId: 3, numero: "EDE-PV-2026-0002", version: 1, projet: false, dateGeneration: "2026-12-18T13:00:00", generePar: "Awa Ndongo", taille: 51_004, empreinteSha256: "c4e1f20a9b33", empreinteContenu: "5d6e7f8091a2b3c4d5e6f701", dateSignature: "2026-12-18T13:25:00", signePar: "Awa Ndongo" },
 ];
 

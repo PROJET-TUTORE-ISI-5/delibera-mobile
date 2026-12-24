@@ -41,10 +41,11 @@ src/app/            routes (expo-router) ; (espace)/ = onglets après connexion
 src/composants/     composants de la maquette : ui.tsx (base), lignes.tsx, icone.tsx, logo.tsx,
                     barre-onglets.tsx, pdf.tsx ; icones-svg.ts est généré
 src/ecrans/         parties d'écran partagées ou trop longues pour la route (seance/ : onglets de
-                    la séance ; jury/ : composition d'un jury)
+                    la séance ; jury/ : composition d'un jury ; pilotage/ : cycle de vie ;
+                    imports/ : carte d'un import)
 src/lib/            client API, session, permissions, formats, configuration, fichiers (PDF)
 src/modules/<m>/    types.ts, api.ts, fictif.ts, libelles.ts (securite, audit, deliberation,
-                    documents, ecole)
+                    documents, ecole, importation)
 src/theme/          couleurs générées (ne pas modifier à la main)
 scripts/            generer-theme.mjs, generer-icones.mjs
 assets/icones/      icônes SVG exportées de la maquette

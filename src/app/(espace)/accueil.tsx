@@ -2,20 +2,23 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 
-import { Icone } from "@/composants/icone";
+import { Icone, type NomIcone } from "@/composants/icone";
 import { LogoEcole } from "@/composants/logo-ecole";
 
 import { Alerte, Bouton, Carte, Ecran, Pastille, Typo } from "@/composants/ui";
 import { config } from "@/lib/config";
-import { dateNumerique } from "@/lib/format";
-import { espacesVisibles } from "@/lib/permissions";
+import { dateNumerique, jourMois } from "@/lib/format";
+import { aUneDesPermissions, espacesVisibles } from "@/lib/permissions";
+import { bilanImport } from "@/ecrans/imports/carte-import";
 import { cheminReclamation } from "@/ecrans/seance/reclamations";
 import {
   demandeEnAttente,
   lireDeliberations,
+  lireRattrapage,
   lireReclamations,
   lireSituations,
 } from "@/modules/deliberation/api";
+import { compteursRattrapage } from "@/modules/deliberation/rattrapage";
 import { estCasCritique, estNonStatue } from "@/modules/deliberation/dossiers";
 import { STATUTS_DELIBERATION } from "@/modules/deliberation/libelles";
 import {
@@ -25,6 +28,8 @@ import {
 } from "@/modules/deliberation/reperes";
 import type { DeliberationVue } from "@/modules/deliberation/types";
 import { lireProcesVerbaux } from "@/modules/documents/api";
+import { lireImports } from "@/modules/importation/api";
+import { STATUTS_IMPORT, TYPES_DONNEES } from "@/modules/importation/libelles";
 import { useMoi, useSession } from "@/modules/securite/session";
 
 function etudiants(n: number): string {
@@ -140,14 +145,15 @@ type Tache = {
   detail: string;
   action: string;
   alerte: boolean;
+  icone: NomIcone;
   ouvrir: () => void;
 };
 
 /**
- * Bloc « À faire » (maquette « Accueil ») : pour les jurys que l'utilisateur préside, réouverture
- * demandée par le gestionnaire (après la clôture) et PV prêt à signer.
+ * Tâches du président (maquette « Accueil ») : réouverture demandée par le gestionnaire (après
+ * la clôture) et PV prêt à signer, pour les jurys qu'il préside.
  */
-function AFaire({ presidees }: { presidees: DeliberationVue[] }) {
+function useTachesPresident(presidees: DeliberationVue[]): Tache[] {
   const { appeler } = useSession();
   const apresCloture = presidees.filter((d) => d.statut === "CLOTUREE");
   const avecPv = presidees.filter(
@@ -166,7 +172,7 @@ function AFaire({ presidees }: { presidees: DeliberationVue[] }) {
     })),
   });
 
-  const taches: Tache[] = [
+  return [
     ...apresCloture.flatMap((d, i) =>
       (reclamations[i]?.data ?? []).filter(demandeEnAttente).map((r) => ({
         cle: `rec-${r.id}`,
@@ -174,6 +180,7 @@ function AFaire({ presidees }: { presidees: DeliberationVue[] }) {
         detail: `${libelleDeliberation(d)} · réclamation ${r.numero}`,
         action: "Examiner",
         alerte: true,
+        icone: "info" as const,
         ouvrir: () => router.push(cheminReclamation(r)),
       })),
     ),
@@ -187,14 +194,104 @@ function AFaire({ presidees }: { presidees: DeliberationVue[] }) {
           detail: `${libelleDeliberation(d)} · version ${dernier.version}, générée en séance`,
           action: "Signer",
           alerte: false,
+          icone: "shield" as const,
           ouvrir: () =>
             router.push(`/deliberations/${d.id}?onglet=proces-verbaux`),
         },
       ];
     }),
   ];
-  if (taches.length === 0) return null;
+}
 
+/**
+ * Tâches du gestionnaire académique (maquette « Accueil · gestionnaire ») : relancer la
+ * pré-délibération, saisir le rattrapage, examiner les notes signalées, publier les résultats.
+ * Les nombres sont ceux des lignes renvoyées par l'API.
+ */
+function useTachesGestion(liste: DeliberationVue[]): Tache[] {
+  const { appeler } = useSession();
+  const moi = useMoi();
+  const avantSeance = liste.filter(
+    (d) =>
+      (d.statut === "EN_PREPARATION" || d.statut === "PRE_DELIBEREE") &&
+      d.datePreDeliberation !== null &&
+      aUneDesPermissions(moi, ["RATTRAPAGE_SAISIR"]),
+  );
+  const rattrapages = useQueries({
+    queries: avantSeance.map((d) => ({
+      queryKey: ["deliberation", d.id, "rattrapage"],
+      queryFn: () => lireRattrapage(appeler, d.id),
+      retry: false,
+    })),
+  });
+  const niveau = (d: DeliberationVue) => libelleDeliberation(d).split(" · ")[0];
+
+  return [
+    ...avantSeance.flatMap((d, i) => {
+      const r = rattrapages[i]?.data;
+      if (!r) return [];
+      const c = compteursRattrapage(r);
+      const signalees = r.lignes.filter((l) => l.etat === "SIGNALEE").length;
+      const taches: Tache[] = [];
+      if (
+        r.notesApresCalcul > 0 &&
+        aUneDesPermissions(moi, ["PREDELIB_LANCER"])
+      ) {
+        taches.push({
+          cle: `calcul-${d.id}`,
+          titre: "Relancer la pré-délibération",
+          detail: `${niveau(d)} · ${r.notesApresCalcul} note${r.notesApresCalcul > 1 ? "s" : ""} de rattrapage saisie${r.notesApresCalcul > 1 ? "s" : ""} après le calcul`,
+          action: "Relancer",
+          alerte: true,
+          icone: "alert",
+          ouvrir: () => router.push(`/deliberations/${d.id}?onglet=cycle`),
+        });
+      }
+      if (c.aSaisir > 0 && r.modifiable) {
+        taches.push({
+          cle: `saisie-${d.id}`,
+          titre: "Saisir le rattrapage",
+          detail: `${niveau(d)} · ${c.aSaisir} note${c.aSaisir > 1 ? "s" : ""} à saisir sur ${c.attendues} attendue${c.attendues > 1 ? "s" : ""}`,
+          action: "Saisir",
+          alerte: false,
+          icone: "pencil",
+          ouvrir: () => router.push(`/deliberations/rattrapage/${d.id}`),
+        });
+      }
+      if (signalees > 0 && r.modifiable) {
+        taches.push({
+          cle: `signalees-${d.id}`,
+          titre:
+            signalees > 1 ? `${signalees} notes signalées` : "1 note signalée",
+          detail: `${niveau(d)} · rattrapage sur des EC déjà validés`,
+          action: "Examiner",
+          alerte: false,
+          icone: "info",
+          ouvrir: () =>
+            router.push(`/deliberations/rattrapage/${d.id}?vue=signalees`),
+        });
+      }
+      return taches;
+    }),
+    ...(aUneDesPermissions(moi, ["PV_GENERER"])
+      ? liste
+          .filter((d) => d.statut === "CLOTUREE" && !d.datePublication)
+          .map((d) => ({
+            cle: `publication-${d.id}`,
+            titre: "Publier les résultats",
+            detail: `${niveau(d)} · clôturée${d.dateCloture ? ` le ${dateNumerique(d.dateCloture).slice(0, 5)}` : ""}`,
+            action: "Publier",
+            alerte: false,
+            icone: "shield" as const,
+            ouvrir: () => router.push(`/deliberations/${d.id}?onglet=cycle`),
+          }))
+      : []),
+  ];
+}
+
+/** Bloc « À faire » (maquettes « Accueil » et « Accueil · gestionnaire »). */
+function AFaire({ taches }: { taches: Tache[] }) {
+  if (taches.length === 0) return null;
   return (
     <View className="gap-2">
       <Typo style="section" accessibilityRole="header">
@@ -210,8 +307,8 @@ function AFaire({ presidees }: { presidees: DeliberationVue[] }) {
           }
         >
           <Icone
-            nom={t.alerte ? "info" : "shield"}
-            taille={18}
+            nom={t.icone}
+            taille={20}
             couleur={t.alerte ? "badge-orange" : "badge-blue"}
           />
           <View className="flex-1 gap-0.5">
@@ -233,6 +330,56 @@ function AFaire({ presidees }: { presidees: DeliberationVue[] }) {
         </View>
       ))}
     </View>
+  );
+}
+
+/** Carte « Derniers imports » (maquette « Accueil · gestionnaire ») : les deux plus récents. */
+function DerniersImports() {
+  const { appeler } = useSession();
+  const imports = useQuery({
+    queryKey: ["imports"],
+    queryFn: () => lireImports(appeler),
+  });
+  const derniers = (imports.data ?? []).slice(0, 2);
+  if (derniers.length === 0) return null;
+  return (
+    <Carte>
+      <View className="flex-row items-center justify-between">
+        <Typo style="intertitre" accessibilityRole="header">
+          Derniers imports
+        </Typo>
+        <Pressable
+          accessibilityRole="link"
+          hitSlop={8}
+          onPress={() => router.push("/imports")}
+        >
+          <Typo style="libelle" couleur="lien">
+            Tout voir
+          </Typo>
+        </Pressable>
+      </View>
+      {derniers.map((i) => {
+        const statut = STATUTS_IMPORT[i.statut];
+        return (
+          <View
+            key={i.id}
+            className="flex-row items-center gap-2 border-t border-border pt-2"
+            accessible
+            accessibilityLabel={`${TYPES_DONNEES[i.type]}, ${statut.libelle}. ${bilanImport(i)}`}
+          >
+            <View className="flex-1 gap-0.5">
+              <Typo style="libelle" couleur="primaire">
+                {TYPES_DONNEES[i.type]}
+              </Typo>
+              <Typo style="petit">
+                {i.nomFichier} · {jourMois(i.dateImport)} · {bilanImport(i)}
+              </Typo>
+            </View>
+            <Pastille libelle={statut.libelle} ton={statut.ton} />
+          </View>
+        );
+      })}
+    </Carte>
   );
 }
 
@@ -261,6 +408,10 @@ export default function Accueil() {
   const siennes = aVenir.filter((d) => qualiteDans(moi, d.id));
   const autres = (siennes.length > 0 ? siennes : aVenir).slice(0, 2);
   const annee = (enCours ?? liste[0])?.anneeCode;
+  const tachesPresident = useTachesPresident(
+    liste.filter((d) => qualiteDans(moi, d.id) === "PRESIDENT"),
+  );
+  const tachesGestion = useTachesGestion(liste);
 
   return (
     <Ecran bordsHaut>
@@ -277,9 +428,8 @@ export default function Accueil() {
         Bonjour {moi.prenom}
       </Typo>
 
-      <AFaire
-        presidees={liste.filter((d) => qualiteDans(moi, d.id) === "PRESIDENT")}
-      />
+      <AFaire taches={[...tachesGestion, ...tachesPresident]} />
+      {espaces.imports ? <DerniersImports /> : null}
       {enCours ? <SeanceEnCours deliberation={enCours} /> : null}
       {autres.map((d) => (
         <AutreDeliberation key={d.id} deliberation={d} />

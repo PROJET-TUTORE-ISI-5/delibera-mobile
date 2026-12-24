@@ -64,6 +64,19 @@ Président et membre du jury ne sont pas des rôles : ils viennent de la composi
   la délibération (`MembreJuryVue`) : elle n'est pas affichée.
 - **Logo de l'école** (accueil) : lu par `GET /ecoles/courante/logo`, PNG ou SVG reconnu à son
   contenu ; le sigle tant qu'il n'y a pas de logo ou si la lecture échoue.
+- **Cycle de vie (gestionnaire)** : onglet de la délibération, ouvert d'office pour un
+  gestionnaire hors jury. L'étape « En préparation » n'a pas de date de création (absente de
+  `DeliberationVue`). L'ouverture de la séance demande une confirmation (feuille du bas), le
+  rattrapage ne se saisissant plus ensuite. Sur l'accueil, « Relancer » et « Publier » ouvrent cet
+  onglet au lieu d'agir directement.
+- **Publication** : la feuille donne le délai de réclamation en jours ; la date de fin est fixée
+  par l'API à la publication, puis affichée.
+- **Rattrapage** : saisie des notes seulement (statut « présent ») ; absences et autres statuts
+  se saisissent sur le site web. L'exclusion d'une note signalée demande une confirmation.
+- **Nouvelle réclamation** : pas de champ « Date de dépôt », l'API date le dépôt (`ReclamationRequete`
+  n'a pas de date). L'objet envoyé reprend le choix : « Décision du jury » ou l'EC et sa note.
+- **Imports** : cartes sans chevron, il n'y a pas d'écran de détail (les compteurs de
+  `GET /imports` sont déjà sur la carte).
 - **Journal** : entrées groupées par semaine (lundi au dimanche, fuseau du téléphone ; l'API
   filtre les jours dans le fuseau de l'école). Le détail garde la ligne « Résumé », absente de la
   maquette.

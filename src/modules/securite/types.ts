@@ -6,7 +6,9 @@ import type { DesignationJury } from "@/lib/permissions";
  * la décision ; vérifiez-les dans le Swagger dès qu'elles existent.
  */
 
-export type EtapeConnexion = "CODE_TOTP" | "CHANGEMENT_MOT_DE_PASSE" | "ENROLEMENT_TOTP";
+/** CODE_EMAIL : compte sans application d'authentification, code reçu par e-mail (décision 0038). */
+export type EtapeConnexion =
+  "CODE_TOTP" | "CODE_EMAIL" | "CHANGEMENT_MOT_DE_PASSE" | "ENROLEMENT_TOTP";
 
 export type IdentiteConnexion = {
   prenom?: string;
@@ -39,7 +41,11 @@ export type ConnexionReponse = {
 export type Affectation = {
   code: string;
   libelle: string;
-  perimetre: { type: "ECOLE" | "CYCLE" | "NIVEAU"; id: number | null; libelle: string | null };
+  perimetre: {
+    type: "ECOLE" | "CYCLE" | "NIVEAU";
+    id: number | null;
+    libelle: string | null;
+  };
   dateDebut: string;
   dateFin: string | null;
 };

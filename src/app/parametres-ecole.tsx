@@ -72,7 +72,8 @@ function ApercuLogo({ ecole }: { ecole: EcoleCourante }) {
 
 /**
  * Paramètres de l'école (maquette « Paramètres de l'école », PARAM_GERER) : logo (PNG ou SVG,
- * 1 Mo au plus), nom, sigle, double authentification exigée. Le code de l'école et le fuseau
+ * 1 Mo au plus), nom, sigle, application d'authentification exigée (décision 0038 : sinon, un
+ * compte sans application reçoit un code par e-mail). Le code de l'école et le fuseau
  * horaire sont fixés par l'administrateur de la plateforme. Chaque modification est journalisée.
  */
 export default function ParametresEcoleEcran() {
@@ -228,14 +229,16 @@ export default function ParametresEcoleEcran() {
             <View className="flex-row items-center gap-3">
               <View className="flex-1 gap-0.5">
                 <Typo style="libelle" couleur="primaire">
-                  Double authentification exigée
+                  Exiger une application d’authentification
                 </Typo>
                 <Typo style="petit">
-                  Code de l’application à chaque connexion
+                  Un code est toujours demandé : celui de l’application, sinon
+                  un code reçu par e-mail. Activé, chaque compte doit utiliser
+                  une application.
                 </Typo>
               </View>
               <Switch
-                accessibilityLabel="Double authentification exigée"
+                accessibilityLabel="Exiger une application d’authentification"
                 value={deuxFacteurs}
                 onValueChange={setDeuxFacteurs}
                 trackColor={{

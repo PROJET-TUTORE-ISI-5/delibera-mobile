@@ -1,8 +1,19 @@
 import type { AppelAuthentifie } from "@/lib/api/client";
 import { config } from "@/lib/config";
 
-import { ecoleCouranteFictive } from "./fictif";
-import type { EcoleCourante, LogoEcole } from "./types";
+import {
+  deposerLogoFictif,
+  ecoleCouranteFictive,
+  logoFictif,
+  parametrerEcoleFictive,
+  retirerLogoFictif,
+} from "./fictif";
+import type {
+  EcoleCourante,
+  FichierLogo,
+  LogoEcole,
+  ParametresEcole,
+} from "./types";
 
 /** GET /ecoles/courante : école du jeton (aucun identifiant d'école envoyé, BNF12). */
 export function lireEcoleCourante(
@@ -44,7 +55,48 @@ export function decoderLogo(contenu: ArrayBuffer): LogoEcole {
 
 /** GET /ecoles/courante/logo, pour tout utilisateur de l'école. */
 export async function lireLogo(appeler: AppelAuthentifie): Promise<LogoEcole> {
+  if (config.modeFictif) return logoFictif();
   return decoderLogo(
     await appeler<ArrayBuffer>("/ecoles/courante/logo", { reponse: "binaire" }),
   );
+}
+
+/** Taille maximale d'un logo (1 Mo, contrôlée aussi par l'API). */
+export const TAILLE_MAX_LOGO = 1024 * 1024;
+
+/** PATCH /ecoles/courante : nom, sigle, double authentification (journalisé). */
+export function parametrerEcole(
+  appeler: AppelAuthentifie,
+  p: ParametresEcole,
+): Promise<EcoleCourante> {
+  if (config.modeFictif) return parametrerEcoleFictive(p);
+  return appeler<EcoleCourante>("/ecoles/courante", {
+    methode: "PATCH",
+    corps: p,
+  });
+}
+
+/** PUT /ecoles/courante/logo (multipart, partie « fichier ») : PNG ou SVG, carré, 1 Mo au plus. */
+export function deposerLogo(
+  appeler: AppelAuthentifie,
+  fichier: FichierLogo,
+): Promise<EcoleCourante> {
+  if (config.modeFictif) return deposerLogoFictif(fichier);
+  const formulaire = new FormData();
+  // React Native envoie le fichier désigné par son adresse locale.
+  formulaire.append("fichier", {
+    uri: fichier.uri,
+    name: fichier.name,
+    type: fichier.type,
+  } as unknown as Blob);
+  return appeler<EcoleCourante>("/ecoles/courante/logo", {
+    methode: "PUT",
+    corps: formulaire,
+  });
+}
+
+/** DELETE /ecoles/courante/logo : l'en-tête revient au sigle. */
+export function retirerLogo(appeler: AppelAuthentifie): Promise<EcoleCourante> {
+  if (config.modeFictif) return retirerLogoFictif();
+  return appeler<EcoleCourante>("/ecoles/courante/logo", { methode: "DELETE" });
 }

@@ -77,11 +77,6 @@ export async function importsFictifs(taille: number): Promise<PageImports> {
     .slice(0, taille);
   return {
     content,
-    page: {
-      size: taille,
-      number: 0,
-      totalElements: IMPORTS.length,
-      totalPages: 1,
-    },
+    totalElements: IMPORTS.length,
   };
 }

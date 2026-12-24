@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { FlatList, Platform, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -61,6 +61,12 @@ function parSemaine(entrees: EntreeAudit[]): Element[] {
  */
 export default function Journal() {
   const { appeler } = useSession();
+  // Depuis la fiche d'un compte : actions de ce compte seulement (puce pour retirer le filtre).
+  const { utilisateur, nom } = useLocalSearchParams<{
+    utilisateur?: string;
+    nom?: string;
+  }>();
+  const utilisateurId = utilisateur ? Number(utilisateur) : undefined;
   const [categorie, setCategorie] = useState<CategorieAction | null>(null);
   const [saisie, setSaisie] = useState("");
   const [texte, setTexte] = useState("");
@@ -74,11 +80,12 @@ export default function Journal() {
   }, [saisie]);
 
   const journal = useInfiniteQuery({
-    queryKey: ["journal", categorie, texte],
+    queryKey: ["journal", categorie, texte, utilisateurId],
     queryFn: ({ pageParam }) =>
       lireJournal(appeler, pageParam, {
         texte: texte || undefined,
         categorie: categorie ?? undefined,
+        utilisateurId,
       }),
     initialPageParam: 0,
     getNextPageParam: (page) =>
@@ -126,6 +133,17 @@ export default function Journal() {
               value={saisie}
               onChangeText={setSaisie}
             />
+            {utilisateurId ? (
+              <View className="flex-row">
+                <Puce
+                  libelle={`Actions de ${nom ?? `compte n° ${utilisateurId}`} ×`}
+                  selectionnee
+                  onPress={() =>
+                    router.setParams({ utilisateur: undefined, nom: undefined })
+                  }
+                />
+              </View>
+            ) : null}
             <View className="flex-row flex-wrap gap-2">
               {FILTRES_CATEGORIE.map((f) => (
                 <Puce
@@ -150,7 +168,7 @@ export default function Journal() {
             <EtatVide
               titre="Aucune entrée"
               description={
-                texte || categorie
+                texte || categorie || utilisateurId
                   ? "Aucune entrée ne correspond à ce filtre."
                   : undefined
               }

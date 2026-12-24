@@ -4,17 +4,31 @@ import Compte from "@/app/(espace)/compte";
 import Journal from "@/app/(espace)/journal";
 import { MOI_FICTIF, rendre } from "@/test/rendu";
 
-jest.mock("@/modules/securite/session", () => ({ useSession: jest.fn(), useMoi: jest.fn() }));
+jest.mock("@/modules/securite/session", () => ({
+  useSession: jest.fn(),
+  useMoi: jest.fn(),
+}));
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), back: jest.fn(), navigate: jest.fn() },
-  useLocalSearchParams: jest.fn(),
+  useLocalSearchParams: jest.fn(() => ({})),
 }));
 jest.mock("@/modules/audit/api", () => ({ lireJournal: jest.fn() }));
 
-const session = jest.requireMock("@/modules/securite/session") as { useSession: jest.Mock; useMoi: jest.Mock };
-const audit = jest.requireMock("@/modules/audit/api") as { lireJournal: jest.Mock };
+const session = jest.requireMock("@/modules/securite/session") as {
+  useSession: jest.Mock;
+  useMoi: jest.Mock;
+};
+const audit = jest.requireMock("@/modules/audit/api") as {
+  lireJournal: jest.Mock;
+};
 
-const PAGE_VIDE = { content: [], totalElements: 0, totalPages: 0, number: 0, size: 50 };
+const PAGE_VIDE = {
+  content: [],
+  totalElements: 0,
+  totalPages: 0,
+  number: 0,
+  size: 50,
+};
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -33,7 +47,9 @@ describe("Compte", () => {
     expect(await screen.findAllByText("Président")).toHaveLength(2);
     expect(screen.getByText("Membre")).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole("button", { name: "Se déconnecter" }));
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Se déconnecter" }),
+    );
     expect(deconnecter).toHaveBeenCalled();
   });
 });
@@ -46,8 +62,13 @@ describe("Journal d'audit", () => {
 
     expect(await screen.findByText("Aucune entrée")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Sécurité" }));
-    expect(await screen.findByText("Aucune entrée ne correspond à ce filtre.")).toBeOnTheScreen();
-    expect(audit.lireJournal).toHaveBeenLastCalledWith(expect.anything(), 0, { categorie: "SECURITE", texte: undefined });
+    expect(
+      await screen.findByText("Aucune entrée ne correspond à ce filtre."),
+    ).toBeOnTheScreen();
+    expect(audit.lireJournal).toHaveBeenLastCalledWith(expect.anything(), 0, {
+      categorie: "SECURITE",
+      texte: undefined,
+    });
   });
 
   it("regroupe les entrées sous l'intitulé de leur semaine", async () => {

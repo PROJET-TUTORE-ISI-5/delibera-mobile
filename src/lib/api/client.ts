@@ -71,10 +71,18 @@ export async function appelerApi<T>(
       headers: {
         // Binaire : PDF, XLSX ou logo (PNG, SVG) ; une erreur reste au format problem+json.
         Accept: format === "binaire" ? "*/*" : "application/json",
-        ...(corps !== undefined ? { "Content-Type": "application/json" } : {}),
+        // FormData (logo) : fetch pose lui-même le type multipart et sa frontière.
+        ...(corps !== undefined && !(corps instanceof FormData)
+          ? { "Content-Type": "application/json" }
+          : {}),
         ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}),
       },
-      body: corps !== undefined ? JSON.stringify(corps) : undefined,
+      body:
+        corps === undefined
+          ? undefined
+          : corps instanceof FormData
+            ? corps
+            : JSON.stringify(corps),
       signal: delai.signal,
     });
   } catch {

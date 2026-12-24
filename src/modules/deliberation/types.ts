@@ -345,6 +345,16 @@ export type SaisieRattrapage = {
   statut: StatutNote;
 };
 
+/** Élément de GET /deliberations/{id}/comptes-designables : comptes actifs, même sans rôle. */
+export type CompteDesignable = {
+  id: number;
+  nomComplet: string;
+  email: string;
+};
+
+/** Corps de PUT /deliberations/{id}/jury : un président, au moins un membre. */
+export type DonneesJury = { presidentId: number; membreIds: number[] };
+
 /** Corps de POST /deliberations/{id}/reclamations. */
 export type DonneesReclamation = {
   inscriptionAnnuelleId: number;

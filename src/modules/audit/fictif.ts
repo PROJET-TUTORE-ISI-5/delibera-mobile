@@ -114,6 +114,8 @@ export async function pageFictive(
     if (filtre.au && jour > filtre.au) return false;
     if (filtre.categorie && e.categorieAction !== filtre.categorie)
       return false;
+    if (filtre.utilisateurId && e.utilisateurId !== filtre.utilisateurId)
+      return false;
     return (
       !texte ||
       `${e.resume ?? ""} ${e.motif ?? ""} ${e.auteur ?? ""}`

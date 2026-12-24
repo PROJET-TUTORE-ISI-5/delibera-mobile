@@ -8,6 +8,8 @@ import { useSession } from "@/modules/securite/session";
 const TITRES: Partial<Record<NomOnglet, string>> = {
   deliberations: "Délibérations",
   imports: "Imports",
+  comptes: "Comptes",
+  jurys: "Jurys",
   journal: "Journal",
 };
 

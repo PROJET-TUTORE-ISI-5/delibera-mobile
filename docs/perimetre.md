@@ -6,7 +6,8 @@ Ce document attend la validation de l'équipe.
 
 | Profil | Espace | Écrans |
 |---|---|---|
-| Membre de jury | Délibérations | Liste des jurys, tableau de bord, dossier étudiant, décision, relèvement de note |
+| Membre de jury | Délibérations | Liste des jurys, tableau de bord, décision en lot, dossier étudiant, décision, relèvement de note |
+| Président du jury | Délibérations | En plus : synthèse et clôture, signature du PV, autorisation de réouverture, statistiques |
 | Gestionnaire académique | Délibérations | Suivi des délibérations (lecture) ; import et paramètres sur le site web |
 | Auditeur | Journal | Journal d'audit, détail d'une entrée |
 
@@ -38,11 +39,16 @@ sont pas des rôles : ils viennent de la composition de chaque jury (`jurys` de 
   d'état réseau) : la mention « ou dès le retour du réseau » de la maquette est retirée.
 - **Filière** (tableau de bord) : le bouton ouvre une rangée de puces avec les filières présentes
   dans les dossiers.
-- **Onglets de la séance** (Suivi, Synthèse, Procès-verbaux, Statistiques, Réclamations) et
-  **relevé de situation (PDF)** : avec les écrans du président (lot 3), qui partagent le
-  téléchargement des PDF.
-- **PDF** (aperçu du PV, relevé de situation) : téléchargés et ouverts, et enregistrables sur
-  l'appareil à la demande de l'utilisateur. C'est la seule exception à la règle « rien n'est gardé
+- **Onglets de la séance** : affichés selon le statut et les droits (Synthèse en séance pour le
+  président, Procès-verbaux pour le président, Réclamations après la clôture, Statistiques pour le
+  président ou STATS_CONSULTER).
+- **Clôture** : « Valider et clôturer » demande une confirmation (feuille du bas), absente de la
+  maquette, comme la signature du PV.
+- **Restent sur le site web** : génération du PV, listes par décision (PDF, XLSX), enregistrement
+  et instruction des réclamations, demande de réouverture.
+- **PDF** (aperçu du PV, relevé de situation) : téléchargés et ouverts (fichier dans le cache de
+  l'application), et enregistrables sur l'appareil dans le dossier que l'utilisateur choisit
+  (`src/lib/fichiers.ts`). C'est la seule exception à la règle « rien n'est gardé
   sur l'appareil hormis le jeton de renouvellement » ; décision de l'équipe du 23/12/2026.
 
 ## Dépendances

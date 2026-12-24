@@ -11,6 +11,8 @@ export type OptionsAppel = {
   /** Jeton d'accès (Authorization: Bearer). */
   jeton?: string;
   signal?: AbortSignal;
+  /** « binaire » : fichier (PDF) renvoyé en ArrayBuffer au lieu de JSON. */
+  reponse?: "json" | "binaire";
 };
 
 /** Adresse complète d'une route de l'API : `chemin` commence après /api/v1. */
@@ -37,7 +39,7 @@ async function lireProbleme(reponse: Response): Promise<ProblemDetail> {
  * le serveur ne répond pas. Une réponse 204 donne `undefined`.
  */
 export async function appelerApi<T>(chemin: string, options: OptionsAppel = {}): Promise<T> {
-  const { methode = "GET", corps, parametres, jeton, signal } = options;
+  const { methode = "GET", corps, parametres, jeton, signal, reponse: format = "json" } = options;
   const delai = new AbortController();
   const minuterie = setTimeout(() => delai.abort(), config.delaiApi);
   signal?.addEventListener("abort", () => delai.abort());
@@ -47,7 +49,7 @@ export async function appelerApi<T>(chemin: string, options: OptionsAppel = {}):
     reponse = await fetch(urlApi(chemin, parametres), {
       method: methode,
       headers: {
-        Accept: "application/json",
+        Accept: format === "binaire" ? "application/pdf, application/json" : "application/json",
         ...(corps !== undefined ? { "Content-Type": "application/json" } : {}),
         ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}),
       },
@@ -62,6 +64,7 @@ export async function appelerApi<T>(chemin: string, options: OptionsAppel = {}):
 
   if (!reponse.ok) throw new ErreurApi(await lireProbleme(reponse));
   if (reponse.status === 204) return undefined as T;
+  if (format === "binaire") return (await reponse.arrayBuffer()) as T;
   try {
     return (await reponse.json()) as T;
   } catch {

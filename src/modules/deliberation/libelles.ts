@@ -1,6 +1,6 @@
 import type { Ton } from "@/composants/ui";
 
-import type { EtatDecision, StatutDeliberation } from "./types";
+import type { EtatDecision, StatutDeliberation, StatutReclamation } from "./types";
 
 /** Libellés et couleurs des états, comme le DecisionBadge de Délibéra UI. Le libellé porte le sens. */
 export const ETATS_DECISION: Record<EtatDecision, { libelle: string; ton: Ton }> = {
@@ -37,3 +37,13 @@ export const QUALITES_JURY = {
   PRESIDENT: { libelle: "Président", ton: "bleu" },
   MEMBRE: { libelle: "Membre", ton: "neutre" },
 } as const satisfies Record<string, { libelle: string; ton: Ton }>;
+
+/** Statut d'une réclamation, en pastille (maquette « Réclamations »). */
+export const STATUTS_RECLAMATION: Record<StatutReclamation, { libelle: string; ton: Ton }> = {
+  RECUE: { libelle: "Reçue", ton: "bleu" },
+  EN_INSTRUCTION: { libelle: "En instruction", ton: "orange" },
+  ACCEPTEE: { libelle: "Acceptée", ton: "vert" },
+  REJETEE: { libelle: "Rejetée", ton: "rouge" },
+  HORS_DELAI: { libelle: "Hors délai", ton: "neutre" },
+};
+

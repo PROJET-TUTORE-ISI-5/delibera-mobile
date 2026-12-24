@@ -8,8 +8,11 @@ import type {
   EtatDecision,
   MembreJuryVue,
   RegleFigee,
+  RapportCloture,
+  ReclamationVue,
   RelevementVue,
   SituationVue,
+  SyntheseDeliberation,
   UEVue,
 } from "./types";
 
@@ -20,7 +23,7 @@ import type {
  * calcule rien (BNF02).
  */
 
-/** Compte fictif de la session (securite/fictif.ts) : président du jury 1, membre du jury 2. */
+/** Compte fictif de la session (securite/fictif.ts) : président des jurys 1 et 3, membre du 2. */
 const MOI = 12;
 
 const REGLES: RegleFigee[] = [
@@ -46,7 +49,7 @@ const BASE = { anneeStatut: "OUVERTE", cycleId: 1, cycleLibelle: "Cycle ingénie
 const DELIBERATIONS: DeliberationVue[] = [
   { ...BASE, id: 1, anneeId: 26, anneeCode: "2025-2026", niveauId: 1, niveauCode: "ING1", statut: "EN_SEANCE", regles: REGLES, jury: jury(MOI, 31, "2026-11-28"), datePreDeliberation: "2026-12-08T10:02:00", dateSeance: "2026-12-10T09:00:00", dateCloture: null, datePublication: null, delaiReclamationJours: 7, finDelaiReclamation: null },
   { ...BASE, id: 2, anneeId: 26, anneeCode: "2025-2026", niveauId: 3, niveauCode: "ING3", statut: "PRE_DELIBEREE", regles: REGLES, jury: jury(32, MOI, "2026-12-15"), datePreDeliberation: "2026-12-08T11:20:00", dateSeance: null, dateCloture: null, datePublication: null, delaiReclamationJours: 7, finDelaiReclamation: null },
-  { ...BASE, anneeStatut: "CLOTUREE", id: 3, anneeId: 25, anneeCode: "2024-2025", niveauId: 2, niveauCode: "ING2", statut: "CLOTUREE", regles: REGLES, jury: jury(33, 31, "2026-11-20"), datePreDeliberation: "2026-12-12T10:00:00", dateSeance: "2026-12-15T09:00:00", dateCloture: "2026-12-18T13:30:00", datePublication: "2026-12-19T09:15:00", delaiReclamationJours: 7, finDelaiReclamation: "2026-12-26" },
+  { ...BASE, anneeStatut: "CLOTUREE", id: 3, anneeId: 25, anneeCode: "2024-2025", niveauId: 2, niveauCode: "ING2", statut: "CLOTUREE", regles: REGLES, jury: jury(MOI, 31, "2026-11-20"), datePreDeliberation: "2026-12-12T10:00:00", dateSeance: "2026-12-15T09:00:00", dateCloture: "2026-12-18T13:30:00", datePublication: "2026-12-19T09:15:00", delaiReclamationJours: 7, finDelaiReclamation: "2026-12-26" },
   { ...BASE, anneeStatut: "CLOTUREE", id: 4, anneeId: 25, anneeCode: "2024-2025", niveauId: 4, niveauCode: "ING4", statut: "CLOTUREE", regles: REGLES, jury: jury(33, 34, "2025-06-20"), datePreDeliberation: "2025-06-30T10:00:00", dateSeance: "2025-07-02T09:00:00", dateCloture: "2025-07-03T16:00:00", datePublication: "2025-07-04T09:00:00", delaiReclamationJours: 7, finDelaiReclamation: "2025-07-11" },
 ];
 
@@ -57,7 +60,7 @@ const PROPOSITIONS: EtatDecision[] = [
   "ADMIS", "ADMIS", "SOUS_CONDITION", "A_DELIBERER", "ADMIS", "AJOURNE",
   "ADMIS", "BLOQUE_POUR_DETTE", "ADMIS", "A_DELIBERER", "ADMIS", "AJOURNE",
 ];
-const EFFECTIFS: Record<number, number> = { 1: 12, 2: 6, 3: 4, 4: 9 };
+const EFFECTIFS: Record<number, number> = { 1: 12, 2: 6, 3: 12, 4: 9 };
 
 function creditsDe(etat: EtatDecision, i: number): number {
   if (etat === "A_DELIBERER") return 42 + (i % 2);
@@ -294,3 +297,106 @@ export async function releverFictif(resultatEcId: number, donnees: DonneesReleve
   ]);
   return dossierFictif(nouvelle.id);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Président du jury : synthèse et clôture, réclamations et réouverture.
+// ---------------------------------------------------------------------------------------------
+
+function deliberationDe(id: number): DeliberationVue {
+  const d = DELIBERATIONS.find((x) => x.id === id);
+  if (!d) throw new ErreurApi({ status: 404, code: "RESSOURCE_INTROUVABLE" });
+  return d;
+}
+
+/** Dossiers en vigueur d'une délibération (lecture pour documents/fictif.ts). */
+export function situationsDe(id: number): readonly SituationVue[] {
+  return SITUATIONS.get(id) ?? [];
+}
+
+/** Relèvements faits dans une délibération (fictif). */
+export function relevementsDe(id: number): number {
+  return (SITUATIONS.get(id) ?? []).filter((s) => RELEVEMENTS.has(s.id)).length;
+}
+
+export async function syntheseFictive(id: number): Promise<SyntheseDeliberation> {
+  await attendre(250);
+  const d = deliberationDe(id);
+  const liste = SITUATIONS.get(id) ?? [];
+  const parResultat: SyntheseDeliberation["parResultat"] = {};
+  for (const s of liste) parResultat[s.etatRetenu] = (parResultat[s.etatRetenu] ?? 0) + 1;
+  const enAttente = liste
+    .filter((s) => s.etatPropose === "A_DELIBERER" && !s.etatDecide)
+    .map((s) => ({ inscriptionAnnuelleId: s.inscriptionAnnuelleId, situationId: s.id, matricule: s.matricule, nom: s.nom, prenom: s.prenom }));
+  return {
+    deliberationId: id,
+    statut: d.statut,
+    inscrits: liste.length,
+    situations: liste.length,
+    parResultat,
+    decisionsJury: liste.filter((s) => s.etatDecide).length,
+    relevements: relevementsDe(id),
+    enAttente,
+    sansSituation: [],
+    validable: (d.statut === "EN_SEANCE" || d.statut === "ROUVERTE") && enAttente.length === 0,
+  };
+}
+
+export async function validerFictif(id: number): Promise<RapportCloture> {
+  const synthese = await syntheseFictive(id);
+  if (!synthese.validable) {
+    throw new ErreurApi({ status: 422, code: "DELIBERATION_NON_VALIDABLE", detail: "Des dossiers attendent encore une décision du jury." });
+  }
+  const d = deliberationDe(id);
+  d.statut = "CLOTUREE";
+  d.dateCloture = new Date().toISOString();
+  d.verrou += 1;
+  return { deliberationId: id, dateCloture: d.dateCloture, synthese: { ...synthese, statut: "CLOTUREE", validable: false } };
+}
+
+const RECLAMATIONS: ReclamationVue[] = [
+  {
+    id: 3, numero: "REC-2026-2027-0003", deliberationId: 3, inscriptionAnnuelleId: 30006, matricule: "FX24-0306", nom: "Fotso", prenom: "Franck",
+    ec: "ISI2201 Réseaux", objet: "ISI2201 Réseaux : note de 9,00 contestée", motif: "Note de TP non reportée.", dateDepot: "2026-12-20",
+    statut: "EN_INSTRUCTION", issue: null, dateCloture: null, enregistreePar: "Carine Chouapi",
+    motifDemande: "Note de TP mal reportée à l'import ; la note corrigée est disponible.", dateDemande: "2026-12-21T10:00:00", demandeePar: "Carine Chouapi",
+    motifReouverture: null, dateReouverture: null, autoriseePar: null, verrou: 1,
+  },
+  {
+    id: 4, numero: "REC-2026-2027-0004", deliberationId: 3, inscriptionAnnuelleId: 30009, matricule: "FX24-0309", nom: "Itoua", prenom: "Inès",
+    ec: null, objet: "Décision du jury", motif: "Demande de réexamen.", dateDepot: "2026-12-22",
+    statut: "RECUE", issue: null, dateCloture: null, enregistreePar: "Carine Chouapi",
+    motifDemande: null, dateDemande: null, demandeePar: null, motifReouverture: null, dateReouverture: null, autoriseePar: null, verrou: 1,
+  },
+  {
+    id: 2, numero: "REC-2026-2027-0002", deliberationId: 3, inscriptionAnnuelleId: 30011, matricule: "FX24-0311", nom: "Kamga", prenom: "Kevin",
+    ec: "ISI2104 Algorithmique", objet: "ISI2104 Algorithmique", motif: "Contestation de la note d'examen.", dateDepot: "2026-12-27",
+    statut: "HORS_DELAI", issue: "Rejetée hors délai", dateCloture: "2026-12-27", enregistreePar: "Carine Chouapi",
+    motifDemande: null, dateDemande: null, demandeePar: null, motifReouverture: null, dateReouverture: null, autoriseePar: null, verrou: 2,
+  },
+];
+
+export async function reclamationsFictives(id: number): Promise<ReclamationVue[]> {
+  await attendre(250);
+  return copie(RECLAMATIONS.filter((r) => r.deliberationId === id));
+}
+
+export async function autoriserReouvertureFictive(id: number, reclamationId: number, motif: string): Promise<ReclamationVue> {
+  await attendre(400);
+  exigerMotif(motif);
+  const d = deliberationDe(id);
+  const r = RECLAMATIONS.find((x) => x.id === reclamationId && x.deliberationId === id);
+  if (!r) throw new ErreurApi({ status: 404, code: "RESSOURCE_INTROUVABLE" });
+  if (d.statut !== "CLOTUREE" || !r.motifDemande || r.dateReouverture) {
+    throw new ErreurApi({ status: 422, code: "REOUVERTURE_IMPOSSIBLE", detail: "Aucune demande de réouverture en attente." });
+  }
+  r.motifReouverture = motif.trim();
+  r.dateReouverture = new Date().toISOString();
+  r.autoriseePar = "Awa Ndongo";
+  r.verrou += 1;
+  d.statut = "ROUVERTE";
+  d.datePublication = null;
+  d.finDelaiReclamation = null;
+  d.verrou += 1;
+  return copie(r);
+}
+

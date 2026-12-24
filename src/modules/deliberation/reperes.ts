@@ -81,3 +81,29 @@ export function sousTitreDeliberation(d: DeliberationVue): string {
   const seuils = d.statut === "CLOTUREE" ? undefined : texteSeuils(d.regles);
   return seuils ? `${etape} · ${seuils}` : etape;
 }
+
+/** Jour local au format ISO (« 2026-12-24 »). */
+function jourIso(maintenant: Date): string {
+  const deux = (n: number) => String(n).padStart(2, "0");
+  return `${maintenant.getFullYear()}-${deux(maintenant.getMonth() + 1)}-${deux(maintenant.getDate())}`;
+}
+
+/**
+ * Délai de réclamation (fin renvoyée par l'API) : « Délai ouvert jusqu'au 26/12/2026 · 3 jours
+ * restants », ou délai clos ; `undefined` avant la publication.
+ */
+export function texteDelai(d: DeliberationVue, maintenant = new Date()): { texte: string; ouvert: boolean } | undefined {
+  if (!d.finDelaiReclamation) return undefined;
+  const fin = d.finDelaiReclamation.slice(0, 10);
+  const restants = Math.round((Date.parse(fin) - Date.parse(jourIso(maintenant))) / 86_400_000);
+  if (restants < 0) return { texte: `Délai de réclamation clos depuis le ${dateNumerique(fin)}.`, ouvert: false };
+  const reste = restants === 0 ? "dernier jour" : `${restants} jour${restants > 1 ? "s" : ""} restant${restants > 1 ? "s" : ""}`;
+  return { texte: `Délai ouvert jusqu’au ${dateNumerique(fin)} · ${reste}.`, ouvert: true };
+}
+
+/** « 3f9a 1c07 … c21e » : début et fin d'une empreinte, lisibles à l'écran. */
+export function empreinteCourte(empreinte: string): string {
+  if (empreinte.length <= 12) return empreinte;
+  return `${empreinte.slice(0, 4)} ${empreinte.slice(4, 8)} … ${empreinte.slice(-4)}`;
+}
+

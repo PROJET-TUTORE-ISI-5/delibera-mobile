@@ -9,7 +9,12 @@ jest.mock("@/modules/securite/session", () => ({
   useMoi: jest.fn(),
 }));
 jest.mock("expo-router", () => ({
-  router: { push: jest.fn(), back: jest.fn(), navigate: jest.fn() },
+  router: {
+    push: jest.fn(),
+    back: jest.fn(),
+    navigate: jest.fn(),
+    setParams: jest.fn(),
+  },
   useLocalSearchParams: jest.fn(() => ({})),
 }));
 jest.mock("@/modules/audit/api", () => ({ lireJournal: jest.fn() }));
@@ -20,6 +25,10 @@ const session = jest.requireMock("@/modules/securite/session") as {
 };
 const audit = jest.requireMock("@/modules/audit/api") as {
   lireJournal: jest.Mock;
+};
+const routeur = jest.requireMock("expo-router") as {
+  useLocalSearchParams: jest.Mock;
+  router: { setParams: jest.Mock };
 };
 
 const PAGE_VIDE = {
@@ -33,6 +42,7 @@ const PAGE_VIDE = {
 beforeEach(() => {
   jest.clearAllMocks();
   session.useMoi.mockReturnValue(MOI_FICTIF);
+  routeur.useLocalSearchParams.mockReturnValue({});
 });
 
 describe("Compte", () => {
@@ -55,19 +65,30 @@ describe("Compte", () => {
 });
 
 describe("Journal d'audit", () => {
-  it("envoie la catégorie choisie à l'API et annonce une liste vide", async () => {
+  it("envoie les filtres de l'adresse à l'API et les retire par leur puce", async () => {
     session.useSession.mockReturnValue({ appeler: jest.fn() });
+    routeur.useLocalSearchParams.mockReturnValue({
+      categorie: "SECURITE",
+      du: "2026-12-16",
+      au: "2026-12-23",
+    });
     audit.lireJournal.mockResolvedValue(PAGE_VIDE);
     await rendre(<Journal />);
 
-    expect(await screen.findByText("Aucune entrée")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "Sécurité" }));
     expect(
       await screen.findByText("Aucune entrée ne correspond à ce filtre."),
     ).toBeOnTheScreen();
     expect(audit.lireJournal).toHaveBeenLastCalledWith(expect.anything(), 0, {
       categorie: "SECURITE",
-      texte: undefined,
+      du: "2026-12-16",
+      au: "2026-12-23",
+    });
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Retirer le filtre 16/12 → 23/12" }),
+    );
+    expect(routeur.router.setParams).toHaveBeenCalledWith({
+      du: undefined,
+      au: undefined,
     });
   });
 
@@ -101,6 +122,6 @@ describe("Journal d'audit", () => {
     expect(await screen.findByText("Cette semaine")).toBeOnTheScreen();
     expect(screen.getByText(/^\d{2}\/\d{2} · \d{2}:\d{2}$/)).toBeOnTheScreen();
     expect(screen.getByText("Compte inconnu")).toBeOnTheScreen();
-    expect(screen.getByText("Lecture seule · 1 entrée")).toBeOnTheScreen();
+    expect(screen.getByText("1 entrée")).toBeOnTheScreen();
   });
 });

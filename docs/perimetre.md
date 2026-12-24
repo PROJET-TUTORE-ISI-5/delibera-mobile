@@ -87,6 +87,15 @@ Président et membre du jury ne sont pas des rôles : ils viennent de la composi
   membre. Une délibération clôturée a un jury figé, en lecture.
 - **Paramètres de l'école** : « Retirer le logo » en plus de la maquette (`DELETE
   /ecoles/courante/logo`) ; le fuseau horaire reste sur le site web.
+- **Accueil de l'auditeur** : « À surveiller » liste les refus d'accès (`REFUS_ACCES`) et les
+  échecs de connexion (`CONNEXION_ECHOUEE`) du jour, avec le résumé de la dernière entrée (pas
+  « verrouillé à … », qui demanderait de croiser deux actions). Bloc masqué sans alerte.
+- **Journal** : les entrées restent groupées par semaine (la maquette groupe par jour). Les dates
+  du filtre se saisissent au clavier (jj/mm/aaaa) ; le filtre « Délibération » n'apparaît que pour
+  un compte qui lit des délibérations (un auditeur seul n'en lit aucune). Les filtres vivent dans
+  l'adresse de l'écran (liens de l'accueil, retour arrière). L'export XLSX passe par le menu de
+  partage du téléphone (« Enregistrer dans Fichiers ») : exception à « rien n'est gardé sur
+  l'appareil », comme les PDF, le fichier n'étant écrit que dans le cache.
 - **Journal du compte** : la fiche ouvre le journal filtré sur les actions de ce compte
   (`utilisateurId`), avec une puce pour retirer le filtre.
 - **Journal** : entrées groupées par semaine (lundi au dimanche, fuseau du téléphone ; l'API

@@ -15,6 +15,7 @@ import {
   useTachesAdmin,
   type Tache,
 } from "@/ecrans/accueil/administration";
+import { ActiviteDuJour } from "@/ecrans/accueil/audit";
 import { bilanImport } from "@/ecrans/imports/carte-import";
 import { cheminReclamation } from "@/ecrans/seance/reclamations";
 import {
@@ -412,6 +413,12 @@ export default function Accueil() {
   const tachesGestion = useTachesGestion(liste);
   const tachesAdmin = useTachesAdmin(liste);
   const administration = espaces.comptes && !espaces.deliberations;
+  // Auditeur : le journal est son seul espace de travail.
+  const audit =
+    espaces.journal &&
+    !espaces.comptes &&
+    !espaces.deliberations &&
+    !espaces.imports;
 
   return (
     <Ecran bordsHaut>
@@ -423,6 +430,8 @@ export default function Accueil() {
           </Typo>
           {administration ? (
             <Typo style="petit">Administration de l’école</Typo>
+          ) : audit ? (
+            <Typo style="petit">Audit</Typo>
           ) : annee ? (
             <Typo style="petit">Année {annee}</Typo>
           ) : null}
@@ -433,6 +442,7 @@ export default function Accueil() {
       </Typo>
 
       {espaces.comptes ? <CompteursComptes /> : null}
+      {audit ? <ActiviteDuJour /> : null}
       <AFaire taches={[...tachesAdmin, ...tachesGestion, ...tachesPresident]} />
       {aUneDesPermissions(moi, ["PARAM_GERER"]) ? <CarteParametres /> : null}
       {espaces.imports ? <DerniersImports /> : null}

@@ -91,7 +91,11 @@ export function LigneDossier({
 
   if (!selection) {
     return (
-      <LigneListe libelle={alerte ? `${nom}, ${alerte}` : nom} onPress={onPress} serree>
+      <LigneListe
+        libelle={alerte ? `${nom}, ${alerte}` : nom}
+        onPress={onPress}
+        serree
+      >
         {contenu}
       </LigneListe>
     );
@@ -100,7 +104,10 @@ export function LigneDossier({
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={nom}
-      accessibilityState={{ checked: selection.choisie, disabled: !selection.possible }}
+      accessibilityState={{
+        checked: selection.choisie,
+        disabled: !selection.possible,
+      }}
       disabled={!selection.possible}
       onPress={onPress}
       className={classes(
@@ -121,13 +128,17 @@ export function LigneDossier({
   );
 }
 
-/** Entrée du journal d'audit (lecture seule) : catégorie, heure, résumé, auteur. */
+/**
+ * Entrée du journal (maquette « Journal d'audit ») : catégorie, heure, résumé, auteur. Avec
+ * `surAuteur`, toucher le nom filtre le journal sur cet auteur (aussi en action d'accessibilité).
+ */
 export function EntreeJournal({
   categorie,
   heure,
   resume,
   auteur,
   onPress,
+  surAuteur,
 }: {
   /** Pastille de la catégorie d'action. */
   categorie: ReactNode;
@@ -135,11 +146,20 @@ export function EntreeJournal({
   resume: string;
   auteur: string;
   onPress: () => void;
+  surAuteur?: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${resume}, ${auteur}, ${heure}`}
+      accessibilityActions={
+        surAuteur
+          ? [{ name: "auteur", label: `Actions de ${auteur}` }]
+          : undefined
+      }
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === "auteur") surAuteur?.();
+      }}
       onPress={onPress}
       className="gap-1.5 rounded-row border border-border bg-bg-surface px-3.5 py-3 active:bg-bg-inset"
     >
@@ -150,7 +170,20 @@ export function EntreeJournal({
       <Typo style="libelle" couleur="primaire">
         {resume}
       </Typo>
-      <Typo style="petit">{auteur}</Typo>
+      {surAuteur ? (
+        <Pressable
+          testID={`auteur-${auteur}`}
+          onPress={surAuteur}
+          hitSlop={8}
+          className="self-start"
+        >
+          <Typo style="petit" couleur="lien">
+            {auteur}
+          </Typo>
+        </Pressable>
+      ) : (
+        <Typo style="petit">{auteur}</Typo>
+      )}
     </Pressable>
   );
 }

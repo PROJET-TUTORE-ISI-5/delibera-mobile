@@ -42,7 +42,8 @@ src/composants/     composants de la maquette : ui.tsx (base), lignes.tsx, icone
                     barre-onglets.tsx, pdf.tsx ; icones-svg.ts est généré
 src/ecrans/         parties d'écran partagées ou trop longues pour la route (seance/ : onglets de
                     la séance ; jury/ : composition d'un jury ; pilotage/ : cycle de vie ;
-                    accueil/ : blocs de l'administrateur d'école ;
+                    accueil/ : blocs de l'administrateur d'école et de l'auditeur ;
+                    journal/ : feuilles Filtres et Export du journal ;
                     imports/ : carte d'un import)
 src/lib/            client API, session, permissions, formats, configuration, fichiers (PDF)
 src/modules/<m>/    types.ts, api.ts, fictif.ts, libelles.ts (securite, audit, deliberation,

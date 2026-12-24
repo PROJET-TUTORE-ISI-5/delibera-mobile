@@ -166,7 +166,7 @@ export default function FicheCompteEcran() {
             <Ligne libelle="Double authentification">
               {f.totpEnregistreLe
                 ? `Application du ${jourMois(f.totpEnregistreLe)}`
-                : "Non enregistrée"}
+                : "Code par e-mail"}
             </Ligne>
           </Carte>
 

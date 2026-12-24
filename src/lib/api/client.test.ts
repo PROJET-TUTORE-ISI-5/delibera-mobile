@@ -46,7 +46,7 @@ describe("appelerApi", () => {
     const resultat = await appelerApi<ArrayBuffer>("/proces-verbaux/42/fichier", { jeton: "a", reponse: "binaire" });
 
     expect(resultat).toBe(octets);
-    expect(fetchMock.mock.calls[0][1].headers.Accept).toBe("application/pdf, application/json");
+    expect(fetchMock.mock.calls[0][1].headers.Accept).toBe("*/*");
   });
 
   it("lève ErreurApi avec le code du problème", async () => {

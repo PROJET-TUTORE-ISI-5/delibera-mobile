@@ -48,11 +48,15 @@ export default function Connexion() {
         <Typo style="affichage" accessibilityRole="header">
           Délibéra
         </Typo>
-        <Typo style="corps">Connectez-vous avec le compte que votre école vous a ouvert.</Typo>
+        <Typo style="corps">
+          Connectez-vous avec le compte que votre école vous a ouvert.
+        </Typo>
       </View>
 
       {etat.statut === "deconnecte" && etat.motif === "expiree" ? (
-        <Alerte ton="avertissement">Votre session a expiré. Reconnectez-vous.</Alerte>
+        <Alerte ton="avertissement">
+          Votre session a expiré. Reconnectez-vous.
+        </Alerte>
       ) : null}
 
       <View className="gap-4 pt-3">
@@ -82,11 +86,15 @@ export default function Connexion() {
         <Bouton libelle="Se connecter" onPress={envoyer} chargement={envoi} />
       </View>
 
-      <Alerte ton="info">Mot de passe oublié ou première connexion : passez par le site web de Délibéra.</Alerte>
+      <Alerte ton="info">
+        Mot de passe oublié ou première connexion : passez par le site web de
+        Délibéra.
+      </Alerte>
 
       {config.modeFictif ? (
         <Alerte ton="neutre">
-          Mode fictif : jury@…, gestion@… ou audit@… pour un profil, toute autre adresse pour les trois ; mot de
+          Mode fictif : jury@…, gestion@…, admin@…, audit@… ou plateforme@… pour
+          un profil, toute autre adresse pour jury, gestion et audit ; mot de
           passe quelconque ; code de vérification {CODE_FICTIF}.
         </Alerte>
       ) : null}

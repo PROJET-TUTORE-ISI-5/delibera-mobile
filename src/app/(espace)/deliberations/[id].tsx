@@ -20,6 +20,7 @@ import {
   ZoneTexte,
   type Ton,
 } from "@/composants/ui";
+import { CompositionJury } from "@/ecrans/jury/composition";
 import { OngletProcesVerbaux } from "@/ecrans/seance/proces-verbaux";
 import { OngletReclamations } from "@/ecrans/seance/reclamations";
 import { OngletStatistiques } from "@/ecrans/seance/statistiques";
@@ -78,14 +79,20 @@ function alerte(s: SituationVue): string | undefined {
 const confirmable = (s: SituationVue) => estNonStatue(s) && !estCasCritique(s);
 
 export type Onglet =
-  "suivi" | "synthese" | "proces-verbaux" | "statistiques" | "reclamations";
+  | "suivi"
+  | "synthese"
+  | "proces-verbaux"
+  | "statistiques"
+  | "reclamations"
+  | "jury";
 
 /**
  * Onglets de la séance (maquettes « Président du jury »), selon le statut et les droits :
  * - Synthèse : séance ouverte, DELIB_VALIDER (président) ;
  * - Procès-verbaux : président du jury (PV_GENERER), en séance ou après ;
  * - Statistiques : STATS_CONSULTER, ou présidence du jury ;
- * - Réclamations : après la clôture, RECLAMATION_TRAITER ou REOUVERTURE_AUTORISER.
+ * - Réclamations : après la clôture, RECLAMATION_TRAITER ou REOUVERTURE_AUTORISER ;
+ * - Jury : toujours, en lecture (composition renvoyée avec la délibération).
  */
 export function onglets(
   d: DeliberationVue,
@@ -115,6 +122,7 @@ export function onglets(
   }
   if (president || aUneDesPermissions(h, ["STATS_CONSULTER"]))
     liste.push({ valeur: "statistiques", libelle: "Statistiques" });
+  liste.push({ valeur: "jury", libelle: "Jury" });
   return liste;
 }
 
@@ -288,6 +296,7 @@ export default function TableauDeBord() {
       {d && onglet === "statistiques" ? (
         <OngletStatistiques deliberation={d} />
       ) : null}
+      {d && onglet === "jury" ? <CompositionJury jury={d.jury} /> : null}
       {onglet === "suivi" ? suivi() : null}
     </Ecran>
   );

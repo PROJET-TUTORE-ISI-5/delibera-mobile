@@ -102,12 +102,13 @@ export async function moiFictif(): Promise<Moi> {
       dateFin: null,
     })),
     permissions: PERMISSIONS[profilCourant],
-    // M7 n'existe pas : le jury fictif siège dans la délibération 1 (présidence) et 2 (membre).
+    // Jurys fictifs (deliberation/fictif.ts) : présidence des délibérations 1 et 3, membre de la 2.
     jurys:
       profilCourant === "jury" || profilCourant === "tous"
         ? [
-            { deliberationId: 1, qualite: "PRESIDENT" },
-            { deliberationId: 2, qualite: "MEMBRE" },
+            { deliberationId: 1, qualite: "PRESIDENT", annee: "2025-2026", niveau: "ING1", statut: "EN_SEANCE" },
+            { deliberationId: 2, qualite: "MEMBRE", annee: "2025-2026", niveau: "ING3", statut: "PRE_DELIBEREE" },
+            { deliberationId: 3, qualite: "PRESIDENT", annee: "2024-2025", niveau: "ING2", statut: "CLOTUREE" },
           ]
         : [],
     motDePasseModifieLe: "2026-09-02T10:15:00Z",

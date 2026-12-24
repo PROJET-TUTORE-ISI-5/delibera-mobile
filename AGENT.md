@@ -49,12 +49,12 @@ assets/icones/      icônes SVG exportées de la maquette
 
 ## 5. Mode fictif
 
-- `EXPO_PUBLIC_MODE_FICTIF=true` : connexion et journal sans API, en développement (`__DEV__`)
+- `EXPO_PUBLIC_MODE_FICTIF=true` : connexion, délibérations et journal sans API, en développement (`__DEV__`)
   ou dans le build de démonstration (profil EAS `demo`, `EXPO_PUBLIC_PROFIL=demo`). Jamais dans un
   build de production : le profil `production` ne l'active pas, quelle que soit la variable
   (`modeFictifPermis`, `src/lib/config.ts`).
-- Le module M7 (délibération) n'existe pas encore dans l'API : `config.deliberationDisponible`
-  reste à `false` et ses écrans lisent `fictif.ts`. Passer à `true` quand ses routes sont publiées.
+- Les données fictives (`src/modules/*/fictif.ts`) suivent le format exact des réponses de l'API
+  (mêmes types que delibera-frontoffice) : noms et matricules inventés, valeurs calculées en dur.
 
 ## 6. Thème
 

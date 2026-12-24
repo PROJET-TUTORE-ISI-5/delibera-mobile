@@ -30,7 +30,17 @@ export const PERMISSIONS_JURY: Record<QualiteJury, readonly CodePermission[]> = 
   PRESIDENT: ["DOSSIER_CONSULTER", "DOSSIER_STATUER", "DELIB_VALIDER", "PV_GENERER", "REOUVERTURE_AUTORISER"],
 };
 
-export type DesignationJury = { deliberationId: number; qualite: QualiteJury };
+/** Désignation dans un jury (`jurys` de GET /moi), clôturés compris. */
+export type DesignationJury = {
+  deliberationId: number;
+  qualite: QualiteJury;
+  /** Code de l'année (« 2025-2026 »). */
+  annee?: string;
+  /** Code du niveau (« ING1 »). */
+  niveau?: string;
+  /** Statut de la délibération. */
+  statut?: string;
+};
 
 export type Habilitations = {
   permissions: readonly string[];

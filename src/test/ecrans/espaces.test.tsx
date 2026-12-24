@@ -30,7 +30,7 @@ describe("Compte", () => {
     expect(screen.getByText("Awa Ndongo")).toBeOnTheScreen();
     expect(screen.getByText("Auditeur")).toBeOnTheScreen();
     expect(screen.getByText("Actif")).toBeOnTheScreen();
-    expect(await screen.findByText("Président")).toBeOnTheScreen();
+    expect(await screen.findAllByText("Président")).toHaveLength(2);
     expect(screen.getByText("Membre")).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "Se déconnecter" }));
@@ -50,7 +50,7 @@ describe("Journal d'audit", () => {
     expect(audit.lireJournal).toHaveBeenLastCalledWith(expect.anything(), 0, { categorie: "SECURITE", texte: undefined });
   });
 
-  it("regroupe les entrées sous l'intitulé de leur jour", async () => {
+  it("regroupe les entrées sous l'intitulé de leur semaine", async () => {
     session.useSession.mockReturnValue({ appeler: jest.fn() });
     const maintenant = new Date().toISOString();
     audit.lireJournal.mockResolvedValue({
@@ -77,7 +77,8 @@ describe("Journal d'audit", () => {
     });
     await rendre(<Journal />);
 
-    expect(await screen.findByText(/^Aujourd’hui · /)).toBeOnTheScreen();
+    expect(await screen.findByText("Cette semaine")).toBeOnTheScreen();
+    expect(screen.getByText(/^\d{2}\/\d{2} · \d{2}:\d{2}$/)).toBeOnTheScreen();
     expect(screen.getByText("Compte inconnu")).toBeOnTheScreen();
     expect(screen.getByText("Lecture seule · 1 entrée")).toBeOnTheScreen();
   });

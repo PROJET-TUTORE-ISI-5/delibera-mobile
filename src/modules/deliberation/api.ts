@@ -1,77 +1,142 @@
 import type { AppelAuthentifie } from "@/lib/api/client";
 import { config } from "@/lib/config";
-import type { Habilitations } from "@/lib/permissions";
 
 import {
-  deciderFictif,
+  autoriserReouvertureFictive,
+  confirmerEnLotFictif,
   deliberationFictive,
   deliberationsFictives,
   dossierFictif,
+  reclamationsFictives,
   releverFictif,
   situationsFictives,
+  statuerFictif,
+  syntheseFictive,
+  validerFictif,
 } from "./fictif";
+import { FILTRES_DELIBERATIONS, type FiltreDeliberations } from "./libelles";
+import { libelleDeliberation } from "./reperes";
 import type {
-  DecisionSaisie,
-  Deliberation,
-  Dossier,
-  LigneSituation,
-  RechercheDeliberations,
-  RechercheSituations,
-  RelevementSaisi,
+  DeliberationVue,
+  DonneesDecision,
+  DonneesRelevement,
+  DossierVue,
+  RapportCloture,
+  ReclamationVue,
+  SituationVue,
+  SyntheseDeliberation,
 } from "./types";
 
 /**
- * M7 – Délibération et jury. [Proposition] Routes du SPEC deliberation de delibera-frontoffice
- * (§4) ; tant que config.deliberationDisponible est faux, tout est fictif.
+ * M7 – Délibération et jury : routes de delibera-core-api, les mêmes que delibera-frontoffice.
+ * L'API ne renvoie que les délibérations et les dossiers du périmètre de l'utilisateur (A8) ;
+ * l'école vient du jeton (BNF12). En mode fictif, rien n'est appelé (`fictif.ts`).
  */
 
-export function lireDeliberations(
+/** GET /deliberations : délibérations visibles, de la plus récente à la plus ancienne. */
+export function lireDeliberations(appeler: AppelAuthentifie): Promise<DeliberationVue[]> {
+  if (config.modeFictif) return deliberationsFictives();
+  return appeler<DeliberationVue[]>("/deliberations");
+}
+
+/** GET /deliberations/{id} : avec les règles figées (seuils) et la dernière réouverture. */
+export function lireDeliberation(appeler: AppelAuthentifie, id: number): Promise<DeliberationVue> {
+  if (config.modeFictif) return deliberationFictive(id);
+  return appeler<DeliberationVue>(`/deliberations/${id}`);
+}
+
+/** GET /deliberations/{id}/situations : dossiers en vigueur de la délibération. */
+export function lireSituations(appeler: AppelAuthentifie, id: number): Promise<SituationVue[]> {
+  if (config.modeFictif) return situationsFictives(id);
+  return appeler<SituationVue[]>(`/deliberations/${id}/situations`);
+}
+
+/** GET /situations/{id} : une version du dossier d'un étudiant. */
+export function lireDossier(appeler: AppelAuthentifie, situationId: number): Promise<DossierVue> {
+  if (config.modeFictif) return dossierFictif(situationId);
+  return appeler<DossierVue>(`/situations/${situationId}`);
+}
+
+/** POST /propositions/{id}/decision : décision du jury ; renvoie le dossier à jour. */
+export function statuer(appeler: AppelAuthentifie, propositionId: number, donnees: DonneesDecision): Promise<DossierVue> {
+  if (config.modeFictif) return statuerFictif(propositionId, donnees);
+  return appeler<DossierVue>(`/propositions/${propositionId}/decision`, { methode: "POST", corps: donnees });
+}
+
+/** POST /deliberations/{id}/decisions : confirme des propositions en lot, avec un motif commun. */
+export async function confirmerEnLot(
   appeler: AppelAuthentifie,
-  h: Habilitations,
-  recherche: RechercheDeliberations = {},
-): Promise<Deliberation[]> {
-  if (!config.deliberationDisponible) {
-    return deliberationsFictives(h.jurys, h.permissions.includes("DOSSIER_CONSULTER"), recherche);
-  }
-  const parametres: Record<string, string> = {};
-  if (recherche.etat && recherche.etat !== "TOUTES") parametres.etat = recherche.etat;
-  if (recherche.texte?.trim()) parametres.texte = recherche.texte.trim();
-  return appeler<Deliberation[]>("/deliberations", { parametres });
+  deliberationId: number,
+  propositionIds: number[],
+  motif: string,
+): Promise<number> {
+  if (config.modeFictif) return confirmerEnLotFictif(deliberationId, propositionIds, motif);
+  const reponse = await appeler<{ decisions: number }>(`/deliberations/${deliberationId}/decisions`, {
+    methode: "POST",
+    corps: { propositionIds, motif },
+  });
+  return reponse.decisions;
 }
 
-export function lireDeliberation(appeler: AppelAuthentifie, id: number): Promise<Deliberation> {
-  if (!config.deliberationDisponible) return deliberationFictive(id);
-  return appeler<Deliberation>(`/deliberations/${id}`);
+/** POST /resultats-ec/{id}/relevement : relève une note ; l'API recalcule (nouvelle version). */
+export function relever(appeler: AppelAuthentifie, resultatEcId: number, donnees: DonneesRelevement): Promise<DossierVue> {
+  if (config.modeFictif) return releverFictif(resultatEcId, donnees);
+  return appeler<DossierVue>(`/resultats-ec/${resultatEcId}/relevement`, { methode: "POST", corps: donnees });
 }
 
-export function lireSituations(
+/** GET /deliberations/{id}/synthese : bilan avant la clôture (président du jury). */
+export function lireSynthese(appeler: AppelAuthentifie, id: number): Promise<SyntheseDeliberation> {
+  if (config.modeFictif) return syntheseFictive(id);
+  return appeler<SyntheseDeliberation>(`/deliberations/${id}/synthese`);
+}
+
+/** POST /deliberations/{id}/validation : valide et clôture (président du jury, DELIB_VALIDER). */
+export function validerDeliberation(appeler: AppelAuthentifie, id: number): Promise<RapportCloture> {
+  if (config.modeFictif) return validerFictif(id);
+  return appeler<RapportCloture>(`/deliberations/${id}/validation`, { methode: "POST" });
+}
+
+/** GET /deliberations/{id}/reclamations. */
+export function lireReclamations(appeler: AppelAuthentifie, id: number): Promise<ReclamationVue[]> {
+  if (config.modeFictif) return reclamationsFictives(id);
+  return appeler<ReclamationVue[]>(`/deliberations/${id}/reclamations`);
+}
+
+/** POST /deliberations/{id}/reouverture : le président autorise la réouverture demandée. */
+export function autoriserReouverture(
   appeler: AppelAuthentifie,
   id: number,
-  recherche: RechercheSituations = {},
-): Promise<LigneSituation[]> {
-  if (!config.deliberationDisponible) return situationsFictives(id, recherche);
-  const texte = recherche.texte?.trim();
-  return appeler<LigneSituation[]>(`/deliberations/${id}/situations`, { parametres: texte ? { texte } : {} });
+  reclamationId: number,
+  motif: string,
+): Promise<ReclamationVue> {
+  if (config.modeFictif) return autoriserReouvertureFictive(id, reclamationId, motif);
+  return appeler<ReclamationVue>(`/deliberations/${id}/reouverture`, { methode: "POST", corps: { reclamationId, motif } });
 }
 
-export function lireDossier(appeler: AppelAuthentifie, situationId: number): Promise<Dossier> {
-  if (!config.deliberationDisponible) return dossierFictif(situationId);
-  return appeler<Dossier>(`/situations/${situationId}`);
+/** Demande de réouverture en attente du président (gestionnaire, sur le site web). */
+export function demandeEnAttente(r: ReclamationVue): boolean {
+  return r.motifDemande !== null && r.dateReouverture === null;
 }
 
-export async function deciderDossier(
-  appeler: AppelAuthentifie,
-  dossier: Pick<Dossier, "situationId" | "propositionId">,
-  saisie: DecisionSaisie,
-): Promise<void> {
-  if (!config.deliberationDisponible) return deciderFictif(dossier.situationId, saisie);
-  await appeler(`/propositions/${dossier.propositionId}/decision`, { methode: "POST", corps: saisie });
+/**
+ * Filtre de la liste (puces et recherche) sur les délibérations déjà renvoyées : l'API ne prend
+ * qu'un statut à la fois, les puces en regroupent plusieurs.
+ */
+export function filtrerDeliberations(
+  liste: readonly DeliberationVue[],
+  filtre: FiltreDeliberations,
+  texte: string,
+): DeliberationVue[] {
+  const statuts = FILTRES_DELIBERATIONS.find((f) => f.valeur === filtre)?.statuts ?? null;
+  const t = texte.trim().toLowerCase();
+  return liste
+    .filter((d) => !statuts || (statuts as readonly string[]).includes(d.statut))
+    .filter((d) => !t || `${libelleDeliberation(d)} ${d.cycleLibelle}`.toLowerCase().includes(t));
 }
 
-export async function releverNote(appeler: AppelAuthentifie, situationId: number, saisie: RelevementSaisi): Promise<void> {
-  if (!config.deliberationDisponible) return releverFictif(situationId, saisie);
-  await appeler(`/resultats-ec/${saisie.resultatEcId}/relevement`, {
-    methode: "POST",
-    corps: { motif: saisie.motif, verrou: saisie.verrou },
-  });
+/** Recherche par matricule ou nom sur les dossiers déjà renvoyés. */
+export function filtrerSituations(liste: readonly SituationVue[], texte: string): SituationVue[] {
+  const t = texte.trim().toLowerCase();
+  if (!t) return [...liste];
+  return liste.filter((s) => `${s.matricule} ${s.prenom} ${s.nom}`.toLowerCase().includes(t));
 }

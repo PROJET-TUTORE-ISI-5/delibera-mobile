@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { View } from "react-native";
+import { useEffect, useState } from "react";
+import { Pressable, View } from "react-native";
 
 import { BadgeDecision } from "@/composants/badge-decision";
 import { TitreCarte } from "@/composants/seance";
@@ -17,12 +17,11 @@ import {
   Typo,
   ZoneTexte,
 } from "@/composants/ui";
-import { ErreurApi, messageErreur } from "@/lib/api/probleme";
-import { credits } from "@/lib/format";
+import { CODES_CLIENT, ErreurApi, messageErreur } from "@/lib/api/probleme";
 import { peutSurDeliberation } from "@/lib/permissions";
-import { deciderDossier, lireDossier } from "@/modules/deliberation/api";
+import { lireDeliberation, lireDossier, statuer } from "@/modules/deliberation/api";
 import { controlerDecision, type ErreursDecision } from "@/modules/deliberation/decision";
-import type { EtatChoisi } from "@/modules/deliberation/types";
+import type { DonneesDecision, EtatChoisi } from "@/modules/deliberation/types";
 import { useMoi, useSession } from "@/modules/securite/session";
 
 /** Les trois états que le jury peut choisir, avec la description de la maquette. */
@@ -32,10 +31,14 @@ const CHOIX: { etat: EtatChoisi; libelle: string; description: string }[] = [
   { etat: "AJOURNE", libelle: "Ajourné", description: "L’étudiant reprend l’année" },
 ];
 
+/** Délai avant de renvoyer seule une décision gardée après une perte de connexion. */
+export const DELAI_RENVOI = 10;
+
 /**
  * CU06 – Décision du jury (maquette « Décision du jury ») : aucune présélection, UE exigées pour
  * « Sous condition », motif obligatoire (journalisé). Sur un 409, le dossier est rechargé et le
- * motif saisi est conservé.
+ * motif saisi est conservé. Si le serveur est injoignable (maquette « Décision · connexion
+ * perdue »), la décision est gardée en mémoire et renvoyée seule après DELAI_RENVOI secondes.
  */
 export default function DecisionJury() {
   const { situationId } = useLocalSearchParams<{ situationId: string }>();
@@ -46,25 +49,43 @@ export default function DecisionJury() {
 
   const dossier = useQuery({ queryKey: ["dossier", id], queryFn: () => lireDossier(appeler, id) });
   const d = dossier.data;
+  const s = d?.situation;
+  const deliberation = useQuery({
+    queryKey: ["deliberation", d?.deliberationId],
+    queryFn: () => lireDeliberation(appeler, d!.deliberationId),
+    enabled: d !== undefined,
+  });
+  const ouverte = deliberation.data ? ["EN_SEANCE", "ROUVERTE"].includes(deliberation.data.statut) : false;
 
   const [etat, setEtat] = useState<EtatChoisi | null>(null);
   const [motif, setMotif] = useState("");
-  const [ues, setUes] = useState<string[]>([]);
+  const [ues, setUes] = useState<number[]>([]);
   const [erreurs, setErreurs] = useState<ErreursDecision>({});
   const [message, setMessage] = useState<string | null>(null);
   const [conflit, setConflit] = useState(false);
+  /** Décision gardée après une perte de connexion, et secondes avant le renvoi. */
+  const [enAttente, setEnAttente] = useState<DonneesDecision | null>(null);
+  const [reste, setReste] = useState(DELAI_RENVOI);
 
   const envoi = useMutation({
-    mutationFn: (choisi: EtatChoisi) => {
-      if (!d) throw new Error("Dossier absent");
-      return deciderDossier(appeler, d, { etat: choisi, motif: motif.trim(), uesExigees: ues, verrou: d.verrou });
+    mutationFn: (donnees: DonneesDecision) => {
+      if (!s) throw new Error("Dossier absent");
+      return statuer(appeler, s.propositionId, donnees);
     },
+    onMutate: () => setReste(DELAI_RENVOI),
     onSuccess: () => {
+      setEnAttente(null);
       client.invalidateQueries({ queryKey: ["dossier", id] });
       if (d) client.invalidateQueries({ queryKey: ["deliberation", d.deliberationId] });
       router.back();
     },
-    onError: (erreur) => {
+    onError: (erreur, donnees) => {
+      if (erreur instanceof ErreurApi && erreur.code === CODES_CLIENT.API_INJOIGNABLE) {
+        setEnAttente(donnees);
+        setMessage(null);
+        return;
+      }
+      setEnAttente(null);
       if (erreur instanceof ErreurApi && erreur.code === "MODIFICATION_CONCURRENTE") {
         setConflit(true);
         dossier.refetch();
@@ -75,25 +96,42 @@ export default function DecisionJury() {
     },
   });
 
+  // Compte à rebours du renvoi : à zéro, la décision gardée repart seule.
+  const attente = enAttente !== null && !envoi.isPending;
+  const renvoyer = envoi.mutate;
+  useEffect(() => {
+    if (!attente || !enAttente) return;
+    if (reste <= 0) {
+      renvoyer(enAttente);
+      return;
+    }
+    const minuterie = setTimeout(() => setReste((r) => r - 1), 1000);
+    return () => clearTimeout(minuterie);
+  }, [attente, reste, enAttente, renvoyer]);
+
   function enregistrer() {
     const controle = controlerDecision({ etat, motif, uesExigees: ues });
     setErreurs(controle);
     setMessage(null);
-    if (etat && Object.keys(controle).length === 0) envoi.mutate(etat);
+    if (!s || !etat || Object.keys(controle).length > 0) return;
+    envoi.mutate({
+      etat,
+      motif: motif.trim(),
+      maquetteUeIds: etat === "SOUS_CONDITION" ? ues : [],
+      verrou: s.verrou,
+    });
   }
 
-  const peutStatuer = d
-    ? !d.deliberationCloturee && peutSurDeliberation(moi, "DOSSIER_STATUER", d.deliberationId)
-    : false;
-  // UE prioritaires (A7) en premier, avec leur rang.
-  const rangs = new Map(d?.uePrioritaires.map((u, i) => [u.code, i + 1]) ?? []);
-  const uesTriees = [...(d?.uesNonValidees ?? [])].sort(
-    (a, b) => (rangs.get(a.code) ?? Infinity) - (rangs.get(b.code) ?? Infinity),
-  );
+  const peutStatuer = d ? ouverte && d.enVigueur && peutSurDeliberation(moi, "DOSSIER_STATUER", d.deliberationId) : false;
+  // UE non validées, les prioritaires (A7) en premier avec leur rang.
+  const rangs = new Map(d?.uesPrioritaires.map((u) => [u.maquetteUeId, u.rang]) ?? []);
+  const uesTriees = (d?.ues ?? [])
+    .filter((u) => !u.valide)
+    .sort((a, b) => (rangs.get(a.maquetteUeId) ?? Infinity) - (rangs.get(b.maquetteUeId) ?? Infinity));
 
   return (
     <Ecran
-      entete={{ titre: "Décision du jury", sousTitre: d ? `${d.prenom} ${d.nom} · ${d.matricule}` : undefined }}
+      entete={{ titre: "Décision du jury", sousTitre: s ? `${s.prenom} ${s.nom} · ${s.matricule}` : undefined }}
     >
       {dossier.isPending ? <Chargement /> : null}
       {dossier.isError ? <MessageErreur message={messageErreur(dossier.error)} reessayer={() => dossier.refetch()} /> : null}
@@ -103,22 +141,47 @@ export default function DecisionJury() {
           puis enregistrez de nouveau.
         </Alerte>
       ) : null}
-      {d && !peutStatuer ? (
+      {d && deliberation.data && !peutStatuer ? (
         <Alerte ton="info">
-          {d.deliberationCloturee ? "Délibération clôturée : dossier en lecture seule." : "Vous ne pouvez pas statuer sur ce dossier."}
+          {!ouverte ? "La séance n’est pas ouverte : dossier en lecture seule." : "Vous ne pouvez pas statuer sur ce dossier."}
         </Alerte>
       ) : null}
 
-      {d && peutStatuer ? (
+      {enAttente ? (
         <>
+          <Alerte ton="avertissement">
+            {envoi.isPending
+              ? "Connexion perdue. Nouvel envoi de votre décision…"
+              : `Connexion perdue. Votre décision est gardée et repartira seule dans ${reste} s.`}
+          </Alerte>
+          <View className="flex-row items-center gap-4">
+            <Bouton libelle="Réessayer maintenant" variante="secondaire" onPress={() => envoi.mutate(enAttente)} />
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setEnAttente(null)}>
+              <Typo style="libelle" couleur="lien">
+                Modifier la saisie
+              </Typo>
+            </Pressable>
+          </View>
+        </>
+      ) : null}
+
+      {s && peutStatuer ? (
+        <View
+          className={enAttente ? "gap-[14px] opacity-50" : "gap-[14px]"}
+          pointerEvents={enAttente ? "none" : "auto"}
+          accessibilityElementsHidden={enAttente !== null}
+          importantForAccessibility={enAttente ? "no-hide-descendants" : "auto"}
+        >
           <View className="flex-row items-center justify-between rounded-row border border-border bg-bg-surface px-3.5 py-2.5">
             <Typo style="corps">Proposition</Typo>
-            <BadgeDecision etat={d.proposition} />
+            <BadgeDecision etat={s.etatPropose} />
           </View>
 
           <Carte>
             <TitreCarte obligatoire>État décidé</TitreCarte>
-            <Typo style="petit">Aucun état n’est présélectionné.</Typo>
+            <Typo style="petit">
+              Aucun état n’est présélectionné. Une nouvelle décision remplace la précédente ; chacune est journalisée.
+            </Typo>
             <View accessibilityRole="radiogroup" className="gap-2.5">
               {CHOIX.map((c) => (
                 <OptionRadio
@@ -145,14 +208,15 @@ export default function DecisionJury() {
               <TitreCarte obligatoire>UE exigées</TitreCarte>
               <Typo style="petit">Au moins une UE pour « Sous condition ».</Typo>
               {uesTriees.map((u) => {
-                const rang = rangs.get(u.code);
+                const rang = rangs.get(u.maquetteUeId);
+                const id = u.maquetteUeId;
                 return (
                   <OptionCase
-                    key={u.code}
+                    key={id}
                     libelle={`${u.code} ${u.libelle}`}
-                    description={rang ? `Prioritaire · rang ${rang}` : u.credits !== undefined ? credits(u.credits) : undefined}
-                    choisie={ues.includes(u.code)}
-                    onPress={() => setUes((v) => (v.includes(u.code) ? v.filter((x) => x !== u.code) : [...v, u.code]))}
+                    description={rang ? `Prioritaire · rang ${rang}` : `${u.credits} crédit${u.credits > 1 ? "s" : ""}`}
+                    choisie={ues.includes(id)}
+                    onPress={() => setUes((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]))}
                   />
                 );
               })}
@@ -171,8 +235,17 @@ export default function DecisionJury() {
           </Carte>
 
           {message ? <MessageErreur message={message} /> : null}
-          <Bouton libelle="Enregistrer la décision" onPress={enregistrer} chargement={envoi.isPending} />
-          <Bouton libelle="Annuler" variante="secondaire" onPress={() => router.back()} />
+        </View>
+      ) : null}
+      {s && peutStatuer ? (
+        <>
+          <Bouton
+            libelle={enAttente ? "Envoi en attente…" : "Enregistrer la décision"}
+            onPress={enregistrer}
+            chargement={envoi.isPending && !enAttente}
+            disabled={enAttente !== null}
+          />
+          {enAttente ? null : <Bouton libelle="Annuler" variante="secondaire" onPress={() => router.back()} />}
         </>
       ) : null}
     </Ecran>

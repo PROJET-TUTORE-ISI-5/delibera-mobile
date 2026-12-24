@@ -46,7 +46,7 @@ async function lireProbleme(reponse: Response): Promise<ProblemDetail> {
 
 /**
  * Appel brut à l'API, sans gestion de session. Lève ErreurApi pour toute réponse en erreur ou si
- * le serveur ne répond pas. Une réponse 204 donne `undefined`.
+ * le serveur ne répond pas. Une réponse 204, ou au corps vide, donne `undefined`.
  */
 export async function appelerApi<T>(
   chemin: string,
@@ -95,7 +95,9 @@ export async function appelerApi<T>(
   if (reponse.status === 204) return undefined as T;
   if (format === "binaire") return (await reponse.arrayBuffer()) as T;
   try {
-    return (await reponse.json()) as T;
+    // Corps vide (202 de POST /auth/mot-de-passe-oublie, par exemple) : rien à lire.
+    const texte = await reponse.text();
+    return (texte.trim() === "" ? undefined : JSON.parse(texte)) as T;
   } catch {
     throw new ErreurApi({
       status: reponse.status,

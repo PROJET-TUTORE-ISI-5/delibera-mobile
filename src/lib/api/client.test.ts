@@ -9,6 +9,12 @@ function reponse(status: number, corps?: unknown): Response {
       if (corps === undefined) throw new Error("pas de corps");
       return corps;
     },
+    text: async () =>
+      corps === undefined
+        ? ""
+        : typeof corps === "string"
+          ? corps
+          : JSON.stringify(corps),
   } as Response;
 }
 
@@ -84,6 +90,25 @@ describe("appelerApi", () => {
     await expect(appelerApi("/x")).rejects.toMatchObject({
       status: 409,
       code: "MODIFICATION_CONCURRENTE",
+    });
+  });
+
+  it("renvoie undefined pour une réponse acceptée sans corps (202)", async () => {
+    fetchMock.mockResolvedValue(reponse(202));
+
+    await expect(
+      appelerApi("/auth/mot-de-passe-oublie", {
+        methode: "POST",
+        corps: { email: "a@ecole.test" },
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("signale une réponse qui n'est pas du JSON", async () => {
+    fetchMock.mockResolvedValue(reponse(200, "<html>"));
+
+    await expect(appelerApi("/x")).rejects.toMatchObject({
+      code: "REPONSE_INVALIDE",
     });
   });
 

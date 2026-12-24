@@ -2,19 +2,68 @@ import { ErreurApi } from "@/lib/api/probleme";
 
 import { aujourdhuiIso } from "@/lib/format";
 
-import type { CategorieAction, DetailEntreeAudit, EntreeAudit, FiltreJournal, PageEntrees, ValeurJson } from "./types";
+import type {
+  CategorieAction,
+  DetailEntreeAudit,
+  EntreeAudit,
+  FiltreJournal,
+  PageEntrees,
+  ValeurJson,
+} from "./types";
 
 /** Journal fictif (mode fictif seulement). Noms et adresses inventés (loi n° 2024/017). */
 
 const TAILLE_PAGE = 50;
 
-const MODELES: { action: string; libelle: string; categorie: CategorieAction; entite: string | null; resume: string }[] = [
-  { action: "DECISION_JURY", libelle: "Décision du jury", categorie: "DELIBERATION", entite: "SituationAcademique", resume: "FX250102 · Bella Boris : Sous condition → Admis" },
-  { action: "RELEVEMENT", libelle: "Relèvement", categorie: "NOTE", entite: "Note", resume: "ISI1107 Bases de données : 9,25 → 10,00" },
-  { action: "IMPORT_NOTES", libelle: "Import de notes", categorie: "NOTE", entite: "Import", resume: "Génie logiciel : 42 notes importées" },
-  { action: "CONNEXION_REFUSEE", libelle: "Connexion refusée", categorie: "SECURITE", entite: null, resume: "Code de vérification invalide (3 essais)" },
-  { action: "CONNEXION_REUSSIE", libelle: "Connexion réussie", categorie: "SECURITE", entite: null, resume: "Canal : MOBILE" },
-  { action: "PARAMETRE_MODIFIE", libelle: "Paramètre modifié", categorie: "AUTRE", entite: "ParametreDeliberation", resume: "Délai de réclamation" },
+const MODELES: {
+  action: string;
+  libelle: string;
+  categorie: CategorieAction;
+  entite: string | null;
+  resume: string;
+}[] = [
+  {
+    action: "DECISION_JURY",
+    libelle: "Décision du jury",
+    categorie: "DELIBERATION",
+    entite: "SituationAcademique",
+    resume: "FX250102 · Bella Boris : Sous condition → Admis",
+  },
+  {
+    action: "RELEVEMENT",
+    libelle: "Relèvement",
+    categorie: "NOTE",
+    entite: "Note",
+    resume: "ISI1107 Bases de données : 9,25 → 10,00",
+  },
+  {
+    action: "IMPORT_NOTES",
+    libelle: "Import de notes",
+    categorie: "NOTE",
+    entite: "Import",
+    resume: "Génie logiciel : 42 notes importées",
+  },
+  {
+    action: "CONNEXION_REFUSEE",
+    libelle: "Connexion refusée",
+    categorie: "SECURITE",
+    entite: null,
+    resume: "Code de vérification invalide (3 essais)",
+  },
+  {
+    action: "CONNEXION_REUSSIE",
+    libelle: "Connexion réussie",
+    categorie: "SECURITE",
+    entite: null,
+    resume: "Canal : MOBILE",
+  },
+  {
+    action: "PARAMETRE_MODIFIE",
+    libelle: "Paramètre modifié",
+    categorie: "AUTRE",
+    entite: "ParametreDeliberation",
+    resume: "Délai de réclamation",
+  },
 ];
 
 const AUTEURS = ["Awa Ndongo", "Paul Essomba", "Mireille Tchoua"];
@@ -29,7 +78,8 @@ const ENTREES: EntreeAudit[] = Array.from({ length: 120 }, (_, i) => {
   return {
     id: 1000 - i,
     // Relatives au lancement de l'application : le journal fictif a toujours des entrées du jour.
-    dateAction: new Date(DEPART - i * 37 * 60_000).toISOString(),
+    // Une entrée toutes les 4 h 07 : 120 entrées couvrent trois semaines (groupes par semaine).
+    dateAction: new Date(DEPART - i * 247 * 60_000).toISOString(),
     utilisateurId: auteur ? 10 + (i % 3) : null,
     auteur,
     adresseIp: "192.0.2.15",
@@ -52,15 +102,24 @@ const ENTREES: EntreeAudit[] = Array.from({ length: 120 }, (_, i) => {
 const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** `page` commence à 0, comme l'API. Les jours sont ceux du téléphone (l'API : ceux de l'école). */
-export async function pageFictive(page: number, filtre: FiltreJournal = {}): Promise<PageEntrees> {
+export async function pageFictive(
+  page: number,
+  filtre: FiltreJournal = {},
+): Promise<PageEntrees> {
   await attendre(250);
   const texte = filtre.texte?.trim().toLowerCase() ?? "";
   const retenues = ENTREES.filter((e) => {
     const jour = aujourdhuiIso(new Date(e.dateAction));
     if (filtre.du && jour < filtre.du) return false;
     if (filtre.au && jour > filtre.au) return false;
-    if (filtre.categorie && e.categorieAction !== filtre.categorie) return false;
-    return !texte || `${e.resume ?? ""} ${e.motif ?? ""} ${e.auteur ?? ""}`.toLowerCase().includes(texte);
+    if (filtre.categorie && e.categorieAction !== filtre.categorie)
+      return false;
+    return (
+      !texte ||
+      `${e.resume ?? ""} ${e.motif ?? ""} ${e.auteur ?? ""}`
+        .toLowerCase()
+        .includes(texte)
+    );
   });
   const debut = page * TAILLE_PAGE;
   return {
@@ -87,15 +146,33 @@ export async function detailFictif(id: number): Promise<DetailEntreeAudit> {
     ],
     PARAMETRE_MODIFIE: [{ delaiReclamation: 7 }, { delaiReclamation: 10 }],
   };
-  const [ancienneValeur, nouvelleValeur] = valeurs[entree.action] ?? [null, null];
+  const [ancienneValeur, nouvelleValeur] = valeurs[entree.action] ?? [
+    null,
+    null,
+  ];
   // Historique de l'objet : l'entrée, puis les étapes précédentes (de la plus récente à la plus ancienne).
-  const avant = (minutes: number) => new Date(new Date(entree.dateAction).getTime() - minutes * 60_000).toISOString();
+  const avant = (minutes: number) =>
+    new Date(
+      new Date(entree.dateAction).getTime() - minutes * 60_000,
+    ).toISOString();
   const historique: EntreeAudit[] =
     entree.action === "DECISION_JURY"
       ? [
           { ...entree, libelleAction: "Décision du jury : Admis" },
-          { ...entree, id: entree.id + 5000, dateAction: avant(40), auteur: "Awa Ndongo", libelleAction: "Décision du jury : Sous condition" },
-          { ...entree, id: entree.id + 6000, dateAction: avant(48 * 60), auteur: null, libelleAction: "Proposition : À délibérer" },
+          {
+            ...entree,
+            id: entree.id + 5000,
+            dateAction: avant(40),
+            auteur: "Awa Ndongo",
+            libelleAction: "Décision du jury : Sous condition",
+          },
+          {
+            ...entree,
+            id: entree.id + 6000,
+            dateAction: avant(48 * 60),
+            auteur: null,
+            libelleAction: "Proposition : À délibérer",
+          },
         ]
       : entree.entiteId
         ? [entree]

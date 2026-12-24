@@ -5,9 +5,10 @@ import {
   dateNumerique,
   ecart,
   heure,
-  intituleJour,
+  intituleSemaine,
   jourEtMois,
   jourHeure,
+  jourPointHeure,
   jourMois,
 } from "./format";
 
@@ -47,15 +48,26 @@ describe("écart et crédits", () => {
 describe("heures et jours du journal", () => {
   const maintenant = new Date(2026, 11, 10, 18, 0);
 
-  it("intitule aujourd'hui, hier, puis le jour de la semaine", () => {
-    expect(intituleJour(new Date(2026, 11, 10, 17, 0).toISOString(), maintenant)).toBe("Aujourd’hui · 10 décembre");
-    expect(intituleJour(new Date(2026, 11, 9, 9, 0).toISOString(), maintenant)).toBe("Hier · 9 décembre");
-    expect(intituleJour(new Date(2026, 11, 7, 9, 0).toISOString(), maintenant)).toBe("lundi 7 décembre");
+  it("intitule la semaine (du lundi au dimanche)", () => {
+    // Le 10/12/2026 est un jeudi : la semaine commence le lundi 7.
+    expect(
+      intituleSemaine(new Date(2026, 11, 7, 0, 30).toISOString(), maintenant),
+    ).toBe("Cette semaine");
+    expect(
+      intituleSemaine(new Date(2026, 11, 6, 23, 0).toISOString(), maintenant),
+    ).toBe("Semaine dernière");
+    expect(
+      intituleSemaine(new Date(2026, 10, 30, 9, 0).toISOString(), maintenant),
+    ).toBe("Semaine dernière");
+    expect(
+      intituleSemaine(new Date(2026, 10, 29, 9, 0).toISOString(), maintenant),
+    ).toBe("Semaine du 23 novembre");
   });
 
   it("donne l'heure seule, et le jour et l'heure", () => {
     const instant = new Date(2026, 11, 10, 17, 0).toISOString();
     expect(heure(instant)).toBe("17:00");
     expect(jourHeure(instant)).toBe("10/12 17:00");
+    expect(jourPointHeure(instant)).toBe("10/12 · 17:00");
   });
 });

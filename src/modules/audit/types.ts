@@ -39,7 +39,7 @@ export type FiltreJournal = {
   au?: string;
   /** Texte cherché dans l'objet et le motif. */
   texte?: string;
-  /** [Proposition] Catégorie d'action (puces de la maquette) : absente de FiltreAudit de l'API. */
+  /** Catégorie d'action (puces de la maquette ; FiltreAudit, décision 0035 de l'API). */
   categorie?: CategorieAction;
 };
 

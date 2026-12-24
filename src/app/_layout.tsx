@@ -67,7 +67,10 @@ function Navigation() {
       </Stack.Protected>
       <Stack.Protected guard={etat.statut === "deconnecte"}>
         <Stack.Screen name="connexion" />
+        <Stack.Screen name="mot-de-passe-oublie" />
       </Stack.Protected>
+      {/* Lien de l'e-mail (delibera://reinitialisation?jeton=…) : ouvert quel que soit l'état. */}
+      <Stack.Screen name="reinitialisation" />
     </Stack>
   );
 }

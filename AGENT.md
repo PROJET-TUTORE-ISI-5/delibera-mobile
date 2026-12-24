@@ -31,6 +31,9 @@ académiques et les auditeurs. À lire avant toute modification, par une personn
   (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`). Sur le web (aperçu de développement), mémoire seulement.
 - Sur 401 : un seul renouvellement à la fois (`unSeulAppel`), puis une seule nouvelle tentative.
 - Changement de mot de passe imposé et enrôlement TOTP : sur le site web, pas dans l'application.
+- Mot de passe oublié (CU18) : `src/app/mot-de-passe-oublie.tsx` (gardé « déconnecté ») et
+  `src/app/reinitialisation.tsx`, ouvert par `delibera://reinitialisation?jeton=…` quel que soit
+  l'état de la session ; routes publiques dans `src/modules/securite/reinitialisation.ts`.
 - La navigation suit l'état de la session via `Stack.Protected` (`src/app/_layout.tsx`) :
   **pas de `router.replace` après connexion ou déconnexion**, changer l'état suffit.
 

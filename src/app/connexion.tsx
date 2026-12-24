@@ -1,4 +1,5 @@
 import Constants from "expo-constants";
+import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -86,9 +87,20 @@ export default function Connexion() {
         <Bouton libelle="Se connecter" onPress={envoyer} chargement={envoi} />
       </View>
 
+      <Bouton
+        libelle="Mot de passe oublié ?"
+        variante="lien"
+        onPress={() =>
+          router.push({
+            pathname: "/mot-de-passe-oublie",
+            params: email.trim() ? { email: email.trim() } : {},
+          })
+        }
+      />
+
       <Alerte ton="info">
-        Mot de passe oublié ou première connexion : passez par le site web de
-        Délibéra.
+        Première connexion : activez votre compte avec le lien reçu par e-mail,
+        sur le site web de Délibéra.
       </Alerte>
 
       {config.modeFictif ? (

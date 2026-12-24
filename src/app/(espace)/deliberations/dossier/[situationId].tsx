@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { BadgeDecision } from "@/composants/badge-decision";
+import { ActionsPdf } from "@/composants/pdf";
 import { ChiffreDossier, couleurDuTon, JaugeCredits, LigneSeparee, TitreCarte } from "@/composants/seance";
 import {
   Alerte,
@@ -23,6 +24,7 @@ import { ErreurApi, messageErreur } from "@/lib/api/probleme";
 import { credits, jourMois, note } from "@/lib/format";
 import { peutSurDeliberation } from "@/lib/permissions";
 import { lireDeliberation, lireDossier, relever } from "@/modules/deliberation/api";
+import { lireReleve } from "@/modules/documents/api";
 import { controlerRelevement, lireNoteRelevee } from "@/modules/deliberation/decision";
 import { ETATS_DECISION } from "@/modules/deliberation/libelles";
 import { seuilCommun } from "@/modules/deliberation/reperes";
@@ -315,6 +317,11 @@ export default function DossierEtudiant() {
           {peutStatuer ? (
             <Bouton libelle="Statuer sur le dossier" onPress={() => router.push(`/deliberations/decision/${s.id}`)} />
           ) : null}
+          <ActionsPdf
+            nom={`releve-${s.matricule}-v${s.version}`}
+            libelleOuvrir="Relevé de situation (PDF)"
+            charger={() => lireReleve(appeler, s.id, s.version)}
+          />
         </>
       ) : null}
     </Ecran>

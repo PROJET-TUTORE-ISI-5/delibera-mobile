@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import {
   ActivityIndicator,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -742,3 +743,35 @@ export function LigneListe({
     </Pressable>
   );
 }
+
+/**
+ * Feuille du bas (maquette « PV · signature ») : voile, panneau arrondi, titre. Sert aux
+ * confirmations d'actions irréversibles (signature du PV, clôture).
+ */
+export function Feuille({
+  visible,
+  titre,
+  onFermer,
+  children,
+}: {
+  visible: boolean;
+  titre: string;
+  onFermer: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onFermer}>
+      <View className="flex-1 justify-end bg-black/40">
+        <Pressable className="flex-1" accessibilityLabel="Fermer" onPress={onFermer} />
+        <SafeAreaView edges={["bottom"]} className="gap-3 rounded-t-card bg-bg-surface px-4 pb-4 pt-3">
+          <View className="h-1 w-9 self-center rounded-round bg-border" />
+          <Typo style="titre" accessibilityRole="header">
+            {titre}
+          </Typo>
+          {children}
+        </SafeAreaView>
+      </View>
+    </Modal>
+  );
+}
+

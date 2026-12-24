@@ -204,3 +204,62 @@ export type DonneesDecision = {
 
 /** POST /resultats-ec/{id}/relevement. */
 export type DonneesRelevement = { nouvelleNote: number; motif: string; verrou: number };
+
+/** Étudiant signalé par la synthèse (dossier en attente, inscrit sans situation). */
+export type EtudiantSignaleSynthese = {
+  inscriptionAnnuelleId: number;
+  situationId: number | null;
+  matricule: string;
+  nom: string;
+  prenom: string;
+};
+
+/** GET /deliberations/{id}/synthese : bilan avant la clôture. */
+export type SyntheseDeliberation = {
+  deliberationId: number;
+  statut: StatutDeliberation;
+  inscrits: number;
+  situations: number;
+  /** Effectif par résultat retenu (décision du jury, sinon proposition). */
+  parResultat: Partial<Record<EtatDecision, number>>;
+  decisionsJury: number;
+  relevements: number;
+  /** Dossiers à délibérer sans décision : bloquent la validation. */
+  enAttente: EtudiantSignaleSynthese[];
+  /** Inscrits sans situation : bloquent la validation. */
+  sansSituation: EtudiantSignaleSynthese[];
+  validable: boolean;
+};
+
+/** POST /deliberations/{id}/validation : clôture. */
+export type RapportCloture = { deliberationId: number; dateCloture: string; synthese: SyntheseDeliberation };
+
+export type StatutReclamation = "RECUE" | "EN_INSTRUCTION" | "ACCEPTEE" | "REJETEE" | "HORS_DELAI";
+
+/** GET /deliberations/{id}/reclamations : réclamation, demande de réouverture et autorisation. */
+export type ReclamationVue = {
+  id: number;
+  numero: string;
+  deliberationId: number;
+  inscriptionAnnuelleId: number;
+  matricule: string;
+  nom: string;
+  prenom: string;
+  /** EC contesté ; nul si la réclamation porte sur la décision. */
+  ec: string | null;
+  objet: string;
+  motif: string;
+  /** Date sans heure. */
+  dateDepot: string;
+  statut: StatutReclamation;
+  issue: string | null;
+  dateCloture: string | null;
+  enregistreePar: string | null;
+  motifDemande: string | null;
+  dateDemande: string | null;
+  demandeePar: string | null;
+  motifReouverture: string | null;
+  dateReouverture: string | null;
+  autoriseePar: string | null;
+  verrou: number;
+};

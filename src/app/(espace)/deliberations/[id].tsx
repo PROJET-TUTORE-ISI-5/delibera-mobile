@@ -20,12 +20,38 @@ import {
   ZoneTexte,
   type Ton,
 } from "@/composants/ui";
+import { OngletProcesVerbaux } from "@/ecrans/seance/proces-verbaux";
+import { OngletReclamations } from "@/ecrans/seance/reclamations";
+import { OngletStatistiques } from "@/ecrans/seance/statistiques";
+import { OngletSynthese } from "@/ecrans/seance/synthese";
 import { messageErreur } from "@/lib/api/probleme";
-import { peutSurDeliberation } from "@/lib/permissions";
-import { confirmerEnLot, filtrerSituations, lireDeliberation, lireSituations } from "@/modules/deliberation/api";
-import { dansVue, estCasCritique, estNonStatue, type VueDossiers } from "@/modules/deliberation/dossiers";
-import { libelleDeliberation, sousTitreDeliberation } from "@/modules/deliberation/reperes";
-import type { EtatDecision, SituationVue } from "@/modules/deliberation/types";
+import {
+  aUneDesPermissions,
+  peutSurDeliberation,
+  type Habilitations,
+} from "@/lib/permissions";
+import {
+  confirmerEnLot,
+  filtrerSituations,
+  lireDeliberation,
+  lireSituations,
+} from "@/modules/deliberation/api";
+import {
+  dansVue,
+  estCasCritique,
+  estNonStatue,
+  type VueDossiers,
+} from "@/modules/deliberation/dossiers";
+import {
+  libelleDeliberation,
+  qualiteDans,
+  sousTitreDeliberation,
+} from "@/modules/deliberation/reperes";
+import type {
+  DeliberationVue,
+  EtatDecision,
+  SituationVue,
+} from "@/modules/deliberation/types";
 import { useMoi, useSession } from "@/modules/securite/session";
 
 /** Les cinq compteurs de la maquette, dans son ordre et ses couleurs (état retenu). */
@@ -39,7 +65,8 @@ const COMPTEURS: { libelle: string; ton: Ton; etats: EtatDecision[] }[] = [
 
 /** Alerte d'une ligne : cas critique (et s'il attend le jury), notes manquantes. */
 function alerte(s: SituationVue): string | undefined {
-  if (estCasCritique(s)) return estNonStatue(s) ? "Cas critique · non statué" : "Cas critique";
+  if (estCasCritique(s))
+    return estNonStatue(s) ? "Cas critique · non statué" : "Cas critique";
   if (s.incomplete) return "Notes manquantes";
   return undefined;
 }
@@ -50,12 +77,56 @@ function alerte(s: SituationVue): string | undefined {
  */
 const confirmable = (s: SituationVue) => estNonStatue(s) && !estCasCritique(s);
 
+export type Onglet =
+  "suivi" | "synthese" | "proces-verbaux" | "statistiques" | "reclamations";
+
+/**
+ * Onglets de la séance (maquettes « Président du jury »), selon le statut et les droits :
+ * - Synthèse : séance ouverte, DELIB_VALIDER (président) ;
+ * - Procès-verbaux : président du jury (PV_GENERER), en séance ou après ;
+ * - Statistiques : STATS_CONSULTER, ou présidence du jury ;
+ * - Réclamations : après la clôture, RECLAMATION_TRAITER ou REOUVERTURE_AUTORISER.
+ */
+export function onglets(
+  d: DeliberationVue,
+  h: Habilitations,
+): { valeur: Onglet; libelle: string }[] {
+  const ouverte = d.statut === "EN_SEANCE" || d.statut === "ROUVERTE";
+  const president = qualiteDans(h, d.id) === "PRESIDENT";
+  const liste: { valeur: Onglet; libelle: string }[] = [
+    { valeur: "suivi", libelle: "Suivi" },
+  ];
+  if (ouverte && peutSurDeliberation(h, "DELIB_VALIDER", d.id))
+    liste.push({ valeur: "synthese", libelle: "Synthèse" });
+  if (
+    president &&
+    d.statut !== "EN_PREPARATION" &&
+    d.statut !== "PRE_DELIBEREE"
+  ) {
+    liste.push({ valeur: "proces-verbaux", libelle: "Procès-verbaux" });
+  }
+  const apresCloture = d.statut === "CLOTUREE" || d.statut === "ROUVERTE";
+  if (
+    apresCloture &&
+    (aUneDesPermissions(h, ["RECLAMATION_TRAITER"]) ||
+      peutSurDeliberation(h, "REOUVERTURE_AUTORISER", d.id))
+  ) {
+    liste.push({ valeur: "reclamations", libelle: "Réclamations" });
+  }
+  if (president || aUneDesPermissions(h, ["STATS_CONSULTER"]))
+    liste.push({ valeur: "statistiques", libelle: "Statistiques" });
+  return liste;
+}
+
 /**
  * CU05 – Tableau de bord (maquette « Tableau de bord ») : compteurs par état (filtre), vues Tous /
  * Cas critiques / Non statués, recherche et filière, puis confirmation en lot avec un motif commun.
  */
 export default function TableauDeBord() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, onglet: ongletDemande } = useLocalSearchParams<{
+    id: string;
+    onglet?: string;
+  }>();
   const deliberationId = Number(id);
   const { appeler } = useSession();
   const moi = useMoi();
@@ -79,11 +150,22 @@ export default function TableauDeBord() {
     queryFn: () => lireSituations(appeler, deliberationId),
   });
   const d = deliberation.data;
+  const ongletsVisibles = d ? onglets(d, moi) : [];
+  const onglet: Onglet =
+    ongletsVisibles.find((o) => o.valeur === ongletDemande)?.valeur ?? "suivi";
   const toutes = useMemo(() => situations.data ?? [], [situations.data]);
-  const ouverte = d ? d.statut === "EN_SEANCE" || d.statut === "ROUVERTE" : false;
-  const peutStatuer = ouverte && peutSurDeliberation(moi, "DOSSIER_STATUER", deliberationId);
+  const ouverte = d
+    ? d.statut === "EN_SEANCE" || d.statut === "ROUVERTE"
+    : false;
+  const peutStatuer =
+    ouverte && peutSurDeliberation(moi, "DOSSIER_STATUER", deliberationId);
   const filieres = useMemo(
-    () => [...new Set(toutes.map((s) => s.filiere).filter((f): f is string => Boolean(f)))].sort(),
+    () =>
+      [
+        ...new Set(
+          toutes.map((s) => s.filiere).filter((f): f is string => Boolean(f)),
+        ),
+      ].sort(),
     [toutes],
   );
 
@@ -96,7 +178,8 @@ export default function TableauDeBord() {
   }, [toutes, texte, vue, filiere, compteur]);
 
   const lot = useMutation({
-    mutationFn: (ids: number[]) => confirmerEnLot(appeler, deliberationId, ids, motif.trim()),
+    mutationFn: (ids: number[]) =>
+      confirmerEnLot(appeler, deliberationId, ids, motif.trim()),
     onSuccess: () => {
       setSelection(null);
       setMotif("");
@@ -116,7 +199,11 @@ export default function TableauDeBord() {
 
   function basculer(s: SituationVue) {
     setSelection((v) =>
-      v === null ? v : v.includes(s.propositionId) ? v.filter((x) => x !== s.propositionId) : [...v, s.propositionId],
+      v === null
+        ? v
+        : v.includes(s.propositionId)
+          ? v.filter((x) => x !== s.propositionId)
+          : [...v, s.propositionId],
     );
   }
 
@@ -130,7 +217,7 @@ export default function TableauDeBord() {
   }
 
   const pied =
-    enSelection && nb > 0 ? (
+    onglet === "suivi" && enSelection && nb > 0 ? (
       <>
         <Typo style="intertitre" accessibilityRole="header">
           Confirmer {nb} proposition{pluriel}
@@ -138,135 +225,238 @@ export default function TableauDeBord() {
         <Typo style="libelle">
           Motif commun<Text className="text-destructive"> *</Text>
         </Typo>
-        <ZoneTexte libelle="Motif commun" value={motif} onChangeText={setMotif} erreur={erreurLot ?? undefined} />
-        <Typo style="petit">Les dossiers à délibérer, ou déjà décidés, se tranchent un par un.</Typo>
-        <Bouton libelle={`Confirmer ${nb === 1 ? "la proposition" : `les ${nb} propositions`}`} onPress={confirmer} chargement={lot.isPending} />
+        <ZoneTexte
+          libelle="Motif commun"
+          value={motif}
+          onChangeText={setMotif}
+          erreur={erreurLot ?? undefined}
+        />
+        <Typo style="petit">
+          Les dossiers à délibérer, ou déjà décidés, se tranchent un par un.
+        </Typo>
+        <Bouton
+          libelle={`Confirmer ${nb === 1 ? "la proposition" : `les ${nb} propositions`}`}
+          onPress={confirmer}
+          chargement={lot.isPending}
+        />
       </>
     ) : undefined;
 
   return (
     <Ecran
-      entete={{ titre: d ? libelleDeliberation(d) : "Tableau de bord", sousTitre: d ? sousTitreDeliberation(d) : undefined }}
+      entete={{
+        titre: d ? libelleDeliberation(d) : "Tableau de bord",
+        sousTitre: d ? sousTitreDeliberation(d) : undefined,
+      }}
       pied={pied}
     >
-      {situations.isPending ? <Chargement /> : null}
-      {situations.isError ? (
-        <MessageErreur message={messageErreur(situations.error)} reessayer={() => situations.refetch()} />
-      ) : null}
-
-      {situations.data && !enSelection ? (
-        <View className="gap-2">
-          {[COMPTEURS.slice(0, 3), COMPTEURS.slice(3)].map((rangee, r) => (
-            <View key={r} className="flex-row gap-2">
-              {rangee.map((c, j) => {
-                const i = r * 3 + j;
-                const actif = compteur === i;
-                return (
-                  <Indicateur
-                    key={c.libelle}
-                    libelle={c.libelle}
-                    ton={c.ton}
-                    nombre={toutes.filter((s) => c.etats.includes(s.etatRetenu)).length}
-                    selectionne={actif}
-                    onPress={() => setCompteur(actif ? null : i)}
-                  />
-                );
-              })}
-            </View>
+      {ongletsVisibles.length > 1 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerClassName="gap-2"
+          accessibilityRole="tablist"
+        >
+          {ongletsVisibles.map((o) => (
+            <Puce
+              key={o.valeur}
+              libelle={o.libelle}
+              selectionnee={onglet === o.valeur}
+              onPress={() => router.setParams({ onglet: o.valeur })}
+            />
           ))}
-        </View>
+        </ScrollView>
       ) : null}
-
-      {situations.data ? (
-        <Segmente
-          segments={[
-            { valeur: "tous", libelle: "Tous", nombre: toutes.length },
-            { valeur: "critiques", libelle: "Cas critiques", nombre: toutes.filter(estCasCritique).length },
-            { valeur: "non-statues", libelle: "Non statués", nombre: toutes.filter(estNonStatue).length },
-          ]}
-          valeur={vue}
-          onChange={setVue}
+      {d && onglet === "synthese" ? (
+        <OngletSynthese
+          deliberation={d}
+          peutValider={peutSurDeliberation(moi, "DELIB_VALIDER", d.id)}
         />
       ) : null}
-
-      {situations.data && !enSelection ? (
-        <>
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <Recherche indication="Matricule ou nom" value={texte} onChangeText={setTexte} />
-            </View>
-            {filieres.length > 1 ? (
-              <Puce
-                libelle={filiere ?? "Filière"}
-                selectionnee={filiere !== null || choixFiliere}
-                onPress={() => setChoixFiliere((v) => !v)}
-              />
-            ) : null}
-          </View>
-          {choixFiliere ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
-              {[null, ...filieres].map((f) => (
-                <Puce
-                  key={f ?? "toutes"}
-                  libelle={f ?? "Toutes les filières"}
-                  selectionnee={filiere === f}
-                  onPress={() => {
-                    setFiliere(f);
-                    setChoixFiliere(false);
-                  }}
-                />
-              ))}
-            </ScrollView>
-          ) : null}
-        </>
-      ) : null}
-
-      {situations.data ? (
-        <View className="flex-row items-center justify-between">
-          <Typo style="section" accessibilityLiveRegion="polite">
-            {enSelection ? `${nb} sélectionné${pluriel}` : `${lignes.length} dossier${lignes.length > 1 ? "s" : ""}`}
-          </Typo>
-          {peutStatuer ? (
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={() => {
-                setSelection(enSelection ? null : []);
-                setErreurLot(null);
-              }}
-            >
-              <Typo style="libelle" couleur="lien">
-                {enSelection ? "Annuler" : "Sélectionner"}
-              </Typo>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
-      {enSelection ? (
-        <Typo style="petit">Seules les propositions non statuées, hors « À délibérer », se confirment en lot.</Typo>
-      ) : null}
-      {lot.isSuccess && !enSelection ? (
-        <Alerte ton="info">
-          {lot.data} proposition{lot.data > 1 ? "s" : ""} confirmée{lot.data > 1 ? "s" : ""}.
-        </Alerte>
-      ) : null}
-      {situations.data && lignes.length === 0 ? (
-        <EtatVide titre="Aucun dossier" description="Aucun dossier ne correspond à ce filtre ou à cette recherche." />
-      ) : null}
-
-      {lignes.map((s) => (
-        <LigneDossier
-          key={s.id}
-          nom={`${s.prenom} ${s.nom}`}
-          etat={<BadgeDecision etat={s.etatRetenu} />}
-          identite={[s.matricule, s.filiere].filter(Boolean).join(" · ")}
-          // Crédits calculés par l'API (BNF02) ; pas d'écart au seuil (non fourni par l'API).
-          credits={`${s.creditsAnnuels} crédits`}
-          alerte={alerte(s)}
-          selection={enSelection ? { choisie: choisis.includes(s.propositionId), possible: confirmable(s) } : undefined}
-          onPress={() => (enSelection ? basculer(s) : router.push(`/deliberations/dossier/${s.id}`))}
+      {d && onglet === "proces-verbaux" ? (
+        <OngletProcesVerbaux
+          deliberation={d}
+          president={
+            qualiteDans(moi, d.id) === "PRESIDENT" &&
+            peutSurDeliberation(moi, "PV_GENERER", d.id)
+          }
         />
-      ))}
+      ) : null}
+      {d && onglet === "reclamations" ? (
+        <OngletReclamations deliberation={d} />
+      ) : null}
+      {d && onglet === "statistiques" ? (
+        <OngletStatistiques deliberation={d} />
+      ) : null}
+      {onglet === "suivi" ? suivi() : null}
     </Ecran>
   );
+
+  /** Contenu de l'onglet « Suivi » (fonction de rendu, pas un composant : pas de remontage). */
+  function suivi() {
+    return (
+      <>
+        {situations.isPending ? <Chargement /> : null}
+        {situations.isError ? (
+          <MessageErreur
+            message={messageErreur(situations.error)}
+            reessayer={() => situations.refetch()}
+          />
+        ) : null}
+
+        {situations.data && !enSelection ? (
+          <View className="gap-2">
+            {[COMPTEURS.slice(0, 3), COMPTEURS.slice(3)].map((rangee, r) => (
+              <View key={r} className="flex-row gap-2">
+                {rangee.map((c, j) => {
+                  const i = r * 3 + j;
+                  const actif = compteur === i;
+                  return (
+                    <Indicateur
+                      key={c.libelle}
+                      libelle={c.libelle}
+                      ton={c.ton}
+                      nombre={
+                        toutes.filter((s) => c.etats.includes(s.etatRetenu))
+                          .length
+                      }
+                      selectionne={actif}
+                      onPress={() => setCompteur(actif ? null : i)}
+                    />
+                  );
+                })}
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        {situations.data ? (
+          <Segmente
+            segments={[
+              { valeur: "tous", libelle: "Tous", nombre: toutes.length },
+              {
+                valeur: "critiques",
+                libelle: "Cas critiques",
+                nombre: toutes.filter(estCasCritique).length,
+              },
+              {
+                valeur: "non-statues",
+                libelle: "Non statués",
+                nombre: toutes.filter(estNonStatue).length,
+              },
+            ]}
+            valeur={vue}
+            onChange={setVue}
+          />
+        ) : null}
+
+        {situations.data && !enSelection ? (
+          <>
+            <View className="flex-row gap-2">
+              <View className="flex-1">
+                <Recherche
+                  indication="Matricule ou nom"
+                  value={texte}
+                  onChangeText={setTexte}
+                />
+              </View>
+              {filieres.length > 1 ? (
+                <Puce
+                  libelle={filiere ?? "Filière"}
+                  selectionnee={filiere !== null || choixFiliere}
+                  onPress={() => setChoixFiliere((v) => !v)}
+                />
+              ) : null}
+            </View>
+            {choixFiliere ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerClassName="gap-2"
+              >
+                {[null, ...filieres].map((f) => (
+                  <Puce
+                    key={f ?? "toutes"}
+                    libelle={f ?? "Toutes les filières"}
+                    selectionnee={filiere === f}
+                    onPress={() => {
+                      setFiliere(f);
+                      setChoixFiliere(false);
+                    }}
+                  />
+                ))}
+              </ScrollView>
+            ) : null}
+          </>
+        ) : null}
+
+        {situations.data ? (
+          <View className="flex-row items-center justify-between">
+            <Typo style="section" accessibilityLiveRegion="polite">
+              {enSelection
+                ? `${nb} sélectionné${pluriel}`
+                : `${lignes.length} dossier${lignes.length > 1 ? "s" : ""}`}
+            </Typo>
+            {peutStatuer ? (
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={() => {
+                  setSelection(enSelection ? null : []);
+                  setErreurLot(null);
+                }}
+              >
+                <Typo style="libelle" couleur="lien">
+                  {enSelection ? "Annuler" : "Sélectionner"}
+                </Typo>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+        {enSelection ? (
+          <Typo style="petit">
+            Seules les propositions non statuées, hors « À délibérer », se
+            confirment en lot.
+          </Typo>
+        ) : null}
+        {lot.isSuccess && !enSelection ? (
+          <Alerte ton="info">
+            {lot.data} proposition{lot.data > 1 ? "s" : ""} confirmée
+            {lot.data > 1 ? "s" : ""}.
+          </Alerte>
+        ) : null}
+        {situations.data && lignes.length === 0 ? (
+          <EtatVide
+            titre="Aucun dossier"
+            description="Aucun dossier ne correspond à ce filtre ou à cette recherche."
+          />
+        ) : null}
+
+        {lignes.map((s) => (
+          <LigneDossier
+            key={s.id}
+            nom={`${s.prenom} ${s.nom}`}
+            etat={<BadgeDecision etat={s.etatRetenu} />}
+            identite={[s.matricule, s.filiere].filter(Boolean).join(" · ")}
+            // Crédits calculés par l'API (BNF02) ; pas d'écart au seuil (non fourni par l'API).
+            credits={`${s.creditsAnnuels} crédits`}
+            alerte={alerte(s)}
+            selection={
+              enSelection
+                ? {
+                    choisie: choisis.includes(s.propositionId),
+                    possible: confirmable(s),
+                  }
+                : undefined
+            }
+            onPress={() =>
+              enSelection
+                ? basculer(s)
+                : router.push(`/deliberations/dossier/${s.id}`)
+            }
+          />
+        ))}
+      </>
+    );
+  }
 }

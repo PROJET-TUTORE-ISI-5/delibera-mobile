@@ -30,7 +30,7 @@ describe("Compte", () => {
     expect(screen.getByText("Awa Ndongo")).toBeOnTheScreen();
     expect(screen.getByText("Auditeur")).toBeOnTheScreen();
     expect(screen.getByText("Actif")).toBeOnTheScreen();
-    expect(await screen.findByText("Président")).toBeOnTheScreen();
+    expect(await screen.findAllByText("Président")).toHaveLength(2);
     expect(screen.getByText("Membre")).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "Se déconnecter" }));

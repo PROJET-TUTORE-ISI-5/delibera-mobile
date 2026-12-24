@@ -1,16 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
+
+import { Icone } from "@/composants/icone";
 
 import { Alerte, Bouton, Carte, Ecran, Pastille, Typo } from "@/composants/ui";
 import { config } from "@/lib/config";
 import { dateNumerique } from "@/lib/format";
 import { espacesVisibles } from "@/lib/permissions";
-import { lireDeliberations, lireSituations } from "@/modules/deliberation/api";
+import { cheminReclamation } from "@/ecrans/seance/reclamations";
+import { demandeEnAttente, lireDeliberations, lireReclamations, lireSituations } from "@/modules/deliberation/api";
 import { estCasCritique, estNonStatue } from "@/modules/deliberation/dossiers";
 import { STATUTS_DELIBERATION } from "@/modules/deliberation/libelles";
 import { libelleDeliberation, qualiteDans, texteQualite } from "@/modules/deliberation/reperes";
 import type { DeliberationVue } from "@/modules/deliberation/types";
+import { lireProcesVerbaux } from "@/modules/documents/api";
 import { useMoi, useSession } from "@/modules/securite/session";
 
 function etudiants(n: number): string {
@@ -105,6 +109,94 @@ function AutreDeliberation({ deliberation }: { deliberation: DeliberationVue }) 
   );
 }
 
+type Tache = { cle: string; titre: string; detail: string; action: string; alerte: boolean; ouvrir: () => void };
+
+/**
+ * Bloc « À faire » (maquette « Accueil ») : pour les jurys que l'utilisateur préside, réouverture
+ * demandée par le gestionnaire (après la clôture) et PV prêt à signer.
+ */
+function AFaire({ presidees }: { presidees: DeliberationVue[] }) {
+  const { appeler } = useSession();
+  const apresCloture = presidees.filter((d) => d.statut === "CLOTUREE");
+  const avecPv = presidees.filter((d) => d.statut === "EN_SEANCE" || d.statut === "CLOTUREE");
+  const reclamations = useQueries({
+    queries: apresCloture.map((d) => ({
+      queryKey: ["deliberation", d.id, "reclamations"],
+      queryFn: () => lireReclamations(appeler, d.id),
+    })),
+  });
+  const pvs = useQueries({
+    queries: avecPv.map((d) => ({
+      queryKey: ["deliberation", d.id, "proces-verbaux"],
+      queryFn: () => lireProcesVerbaux(appeler, d.id),
+    })),
+  });
+
+  const taches: Tache[] = [
+    ...apresCloture.flatMap((d, i) =>
+      (reclamations[i]?.data ?? []).filter(demandeEnAttente).map((r) => ({
+        cle: `rec-${r.id}`,
+        titre: "Réouverture demandée",
+        detail: `${libelleDeliberation(d)} · réclamation ${r.numero}`,
+        action: "Examiner",
+        alerte: true,
+        ouvrir: () => router.push(cheminReclamation(r)),
+      })),
+    ),
+    ...avecPv.flatMap((d, i) => {
+      const dernier = pvs[i]?.data?.[0];
+      if (!dernier || dernier.projet || dernier.dateSignature) return [];
+      return [
+        {
+          cle: `pv-${dernier.id}`,
+          titre: "PV prêt à signer",
+          detail: `${libelleDeliberation(d)} · version ${dernier.version}, générée en séance`,
+          action: "Signer",
+          alerte: false,
+          ouvrir: () => router.push(`/deliberations/${d.id}?onglet=proces-verbaux`),
+        },
+      ];
+    }),
+  ];
+  if (taches.length === 0) return null;
+
+  return (
+    <View className="gap-2">
+      <Typo style="section" accessibilityRole="header">
+        À faire · {taches.length}
+      </Typo>
+      {taches.map((t) => (
+        <View
+          key={t.cle}
+          className={
+            t.alerte
+              ? "flex-row items-center gap-3 rounded-card bg-status-warning-soft p-3.5"
+              : "flex-row items-center gap-3 rounded-card border border-border bg-bg-surface p-3.5"
+          }
+        >
+          <Icone nom={t.alerte ? "info" : "shield"} taille={18} couleur={t.alerte ? "badge-orange" : "badge-blue"} />
+          <View className="flex-1 gap-0.5">
+            <Typo style="libelle" couleur="primaire">
+              {t.titre}
+            </Typo>
+            <Typo style="petit">{t.detail}</Typo>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${t.action} : ${t.titre}, ${t.detail}`}
+            onPress={t.ouvrir}
+            className="rounded-control border border-border bg-bg-surface px-3 py-2 active:bg-bg-inset"
+          >
+            <Typo style="libelle" couleur="lien">
+              {t.action}
+            </Typo>
+          </Pressable>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Sigle de l'école dans un carré (en-tête de la maquette « Accueil »). */
 function SigleEcole({ sigle }: { sigle: string }) {
   return (
@@ -121,7 +213,7 @@ function SigleEcole({ sigle }: { sigle: string }) {
 }
 
 /**
- * Accueil (maquette « Accueil ») : école et année, salutation, séance en cours, autres
+ * Accueil (maquette « Accueil ») : école et année, salutation, à faire, séance en cours, autres
  * délibérations de l'utilisateur. Pas de cloche : les notifications ne sont pas encore dans l'API.
  */
 export default function Accueil() {
@@ -157,6 +249,7 @@ export default function Accueil() {
         Bonjour {moi.prenom}
       </Typo>
 
+      <AFaire presidees={liste.filter((d) => qualiteDans(moi, d.id) === "PRESIDENT")} />
       {enCours ? <SeanceEnCours deliberation={enCours} /> : null}
       {autres.map((d) => (
         <AutreDeliberation key={d.id} deliberation={d} />

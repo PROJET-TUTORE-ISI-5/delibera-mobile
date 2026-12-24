@@ -39,6 +39,16 @@ describe("appelerApi", () => {
     expect(JSON.parse(init.body)).toEqual({ jetonRenouvellement: "r" });
   });
 
+  it("renvoie un fichier (PDF) en ArrayBuffer", async () => {
+    const octets = new Uint8Array([37, 80, 68, 70]).buffer;
+    fetchMock.mockResolvedValue({ ok: true, status: 200, arrayBuffer: async () => octets } as Response);
+
+    const resultat = await appelerApi<ArrayBuffer>("/proces-verbaux/42/fichier", { jeton: "a", reponse: "binaire" });
+
+    expect(resultat).toBe(octets);
+    expect(fetchMock.mock.calls[0][1].headers.Accept).toBe("application/pdf, application/json");
+  });
+
   it("lève ErreurApi avec le code du problème", async () => {
     fetchMock.mockResolvedValue(reponse(409, { code: "MODIFICATION_CONCURRENTE" }));
 

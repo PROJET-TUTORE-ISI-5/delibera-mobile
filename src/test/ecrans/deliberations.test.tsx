@@ -52,8 +52,8 @@ describe("Délibérations", () => {
     expect(screen.getByRole("header", { name: "2025-2026" })).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "2024-2025" })).toBeOnTheScreen();
     expect(await screen.findByText(/^Cycle ingénieur · séance ouverte le .* · 12 étudiants$/)).toBeOnTheScreen();
-    expect(screen.getByText("Vous présidez le jury")).toBeOnTheScreen();
-    expect(await screen.findByText(/^Publiée le 19\/12(\/2026)? · 4 étudiants$/)).toBeOnTheScreen();
+    expect(screen.getAllByText("Vous présidez le jury")).toHaveLength(2);
+    expect(await screen.findByText(/^Publiée le 19\/12(\/2026)? · 12 étudiants$/)).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole("button", { name: "Clôturées" }));
     expect(screen.getByText("2 délibérations")).toBeOnTheScreen();

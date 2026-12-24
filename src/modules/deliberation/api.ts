@@ -2,13 +2,17 @@ import type { AppelAuthentifie } from "@/lib/api/client";
 import { config } from "@/lib/config";
 
 import {
+  autoriserReouvertureFictive,
   confirmerEnLotFictif,
   deliberationFictive,
   deliberationsFictives,
   dossierFictif,
+  reclamationsFictives,
   releverFictif,
   situationsFictives,
   statuerFictif,
+  syntheseFictive,
+  validerFictif,
 } from "./fictif";
 import { FILTRES_DELIBERATIONS, type FiltreDeliberations } from "./libelles";
 import { libelleDeliberation } from "./reperes";
@@ -17,7 +21,10 @@ import type {
   DonneesDecision,
   DonneesRelevement,
   DossierVue,
+  RapportCloture,
+  ReclamationVue,
   SituationVue,
+  SyntheseDeliberation,
 } from "./types";
 
 /**
@@ -75,6 +82,40 @@ export async function confirmerEnLot(
 export function relever(appeler: AppelAuthentifie, resultatEcId: number, donnees: DonneesRelevement): Promise<DossierVue> {
   if (config.modeFictif) return releverFictif(resultatEcId, donnees);
   return appeler<DossierVue>(`/resultats-ec/${resultatEcId}/relevement`, { methode: "POST", corps: donnees });
+}
+
+/** GET /deliberations/{id}/synthese : bilan avant la clôture (président du jury). */
+export function lireSynthese(appeler: AppelAuthentifie, id: number): Promise<SyntheseDeliberation> {
+  if (config.modeFictif) return syntheseFictive(id);
+  return appeler<SyntheseDeliberation>(`/deliberations/${id}/synthese`);
+}
+
+/** POST /deliberations/{id}/validation : valide et clôture (président du jury, DELIB_VALIDER). */
+export function validerDeliberation(appeler: AppelAuthentifie, id: number): Promise<RapportCloture> {
+  if (config.modeFictif) return validerFictif(id);
+  return appeler<RapportCloture>(`/deliberations/${id}/validation`, { methode: "POST" });
+}
+
+/** GET /deliberations/{id}/reclamations. */
+export function lireReclamations(appeler: AppelAuthentifie, id: number): Promise<ReclamationVue[]> {
+  if (config.modeFictif) return reclamationsFictives(id);
+  return appeler<ReclamationVue[]>(`/deliberations/${id}/reclamations`);
+}
+
+/** POST /deliberations/{id}/reouverture : le président autorise la réouverture demandée. */
+export function autoriserReouverture(
+  appeler: AppelAuthentifie,
+  id: number,
+  reclamationId: number,
+  motif: string,
+): Promise<ReclamationVue> {
+  if (config.modeFictif) return autoriserReouvertureFictive(id, reclamationId, motif);
+  return appeler<ReclamationVue>(`/deliberations/${id}/reouverture`, { methode: "POST", corps: { reclamationId, motif } });
+}
+
+/** Demande de réouverture en attente du président (gestionnaire, sur le site web). */
+export function demandeEnAttente(r: ReclamationVue): boolean {
+  return r.motifDemande !== null && r.dateReouverture === null;
 }
 
 /**

@@ -102,12 +102,13 @@ export async function moiFictif(): Promise<Moi> {
       dateFin: null,
     })),
     permissions: PERMISSIONS[profilCourant],
-    // Jurys fictifs (deliberation/fictif.ts) : présidence de la délibération 1, membre de la 2.
+    // Jurys fictifs (deliberation/fictif.ts) : présidence des délibérations 1 et 3, membre de la 2.
     jurys:
       profilCourant === "jury" || profilCourant === "tous"
         ? [
             { deliberationId: 1, qualite: "PRESIDENT", annee: "2025-2026", niveau: "ING1", statut: "EN_SEANCE" },
             { deliberationId: 2, qualite: "MEMBRE", annee: "2025-2026", niveau: "ING3", statut: "PRE_DELIBEREE" },
+            { deliberationId: 3, qualite: "PRESIDENT", annee: "2024-2025", niveau: "ING2", statut: "CLOTUREE" },
           ]
         : [],
     motDePasseModifieLe: "2026-09-02T10:15:00Z",

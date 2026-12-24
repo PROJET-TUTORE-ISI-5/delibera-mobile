@@ -18,7 +18,8 @@ pnpm start                  # puis a (Android), i (iOS) ou w (aperçu web)
 
 Avec `EXPO_PUBLIC_MODE_FICTIF=true` (développement, ou APK de démonstration) :
 
-- adresse `jury@…`, `gestion@…` ou `audit@…` pour un profil, toute autre adresse pour les trois ;
+- adresse `jury@…`, `gestion@…`, `admin@…`, `audit@…` ou `plateforme@…` pour un profil, toute autre
+  adresse pour jury, gestion et audit ;
 - mot de passe quelconque, code de l'application d'authentification : `123456`.
 
 Les délibérations, dossiers et décisions sont alors fictifs aussi (`src/modules/deliberation/fictif.ts`).

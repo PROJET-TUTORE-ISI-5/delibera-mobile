@@ -1,26 +1,35 @@
-# Périmètre de l'application mobile [Proposition]
+# Périmètre de l'application mobile
 
-Ce document attend la validation de l'équipe.
+Élargissement à tous les rôles retenu par l'équipe le 24/12/2026.
 
 ## Profils
 
-| Profil | Espace | Écrans |
-|---|---|---|
-| Membre de jury | Délibérations | Liste des jurys, tableau de bord, décision en lot, dossier étudiant, décision, relèvement de note |
-| Président du jury | Délibérations | En plus : synthèse et clôture, signature du PV, autorisation de réouverture, statistiques |
-| Gestionnaire académique | Délibérations | Suivi des délibérations (lecture) ; import et paramètres sur le site web |
-| Auditeur | Journal | Journal d'audit, détail d'une entrée |
+Principe (maquette mobile v2, complétée le 24/12/2026, retenu par l'équipe le 24/12/2026) : sur
+mobile, la consultation et les actions rapides de chaque rôle ; les saisies lourdes restent sur le
+site web.
 
-Quatre onglets, comme la maquette « Délibéra Mobile – Maquettes » (page « Écrans », refaite le
-17/12/2026) : Accueil, Délibérations, Journal, Compte. Délibérations et Journal dépendent des
-permissions renvoyées par `GET /moi` (`src/lib/permissions.ts`). Président et membre du jury ne
-sont pas des rôles : ils viennent de la composition de chaque jury (`jurys` de `GET /moi`).
+| Profil | Onglets | Écrans | Lot |
+|---|---|---|---|
+| Membre de jury | Délibérations | Liste des jurys, tableau de bord, décision en lot, dossier étudiant, décision, relèvement de note, jury (lecture) | 1, 2, 5 |
+| Président du jury | Délibérations | En plus : synthèse et clôture, signature du PV, autorisation de réouverture, statistiques | 3 |
+| Gestionnaire académique | Délibérations, Imports | Relance de la pré-délibération, ouverture de la séance, saisie du rattrapage, notes signalées, publication, nouvelle réclamation, historique des imports | 6 |
+| Administrateur d'école | Comptes, Jurys, Journal | Comptes et leurs actions (déverrouiller, réinitialiser la double authentification, désactiver), composition des jurys, paramètres de l'école | 7 |
+| Auditeur | Journal | Journal (recherche, filtres), détail d'une entrée, export XLSX | 4, 8 |
+| Administrateur de la plateforme | Écoles, Journal | Tableau de bord, écoles clientes, suspension, nouvelle école et premier administrateur | 9 |
+
+**Onglets** (`ongletsDeLaBarre`, `src/lib/permissions.ts`) : Accueil en premier, Compte en dernier ;
+entre les deux, les trois premiers espaces ouverts par les permissions de `GET /moi`, dans l'ordre
+Délibérations, Imports, Comptes, Jurys, Écoles, Journal. Un compte qui cumule des rôles a l'union
+de leurs espaces ; ceux qui ne tiennent pas dans la barre restent joignables depuis l'accueil.
+Président et membre du jury ne sont pas des rôles : ils viennent de la composition de chaque jury
+(`jurys` de `GET /moi`). Chaque onglet apparaît avec le lot qui livre ses écrans.
 
 ## Hors périmètre
 
 - Mode hors ligne : l'application fonctionne en ligne seulement.
 - Première connexion, changement de mot de passe, enrôlement TOTP : sur le site web.
-- Saisie et import de notes : sur le site web.
+- Restent sur le site web : téléversement des imports et saisie des notes, éditeur de règles,
+  matrice des rôles, création d'un compte avec ses rôles et périmètres.
 
 ## Écarts à la maquette
 
@@ -50,6 +59,11 @@ sont pas des rôles : ils viennent de la composition de chaque jury (`jurys` de 
   l'application), et enregistrables sur l'appareil dans le dossier que l'utilisateur choisit
   (`src/lib/fichiers.ts`). C'est la seule exception à la règle « rien n'est gardé
   sur l'appareil hormis le jeton de renouvellement » ; décision de l'équipe du 23/12/2026.
+- **Jury (onglet de la délibération)** : en lecture pour tous ; « Désignation le 15/12 » au lieu
+  de « désigné(e) le », car le genre n'est pas connu. L'adresse e-mail des membres n'est pas dans
+  la délibération (`MembreJuryVue`) : elle n'est pas affichée.
+- **Logo de l'école** (accueil) : lu par `GET /ecoles/courante/logo`, PNG ou SVG reconnu à son
+  contenu ; le sigle tant qu'il n'y a pas de logo ou si la lecture échoue.
 - **Journal** : entrées groupées par semaine (lundi au dimanche, fuseau du téléphone ; l'API
   filtre les jours dans le fuseau de l'école). Le détail garde la ligne « Résumé », absente de la
   maquette.

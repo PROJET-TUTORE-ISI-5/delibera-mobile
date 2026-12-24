@@ -1,12 +1,18 @@
 import { Tabs } from "expo-router/js-tabs";
 
 import { BarreOnglets } from "@/composants/barre-onglets";
-import { espacesVisibles } from "@/lib/permissions";
+import { ongletsDeLaBarre, type NomOnglet } from "@/lib/permissions";
 import { useSession } from "@/modules/securite/session";
 
+/** Onglets centraux dont la route existe, avec leur titre (maquette mobile v2). */
+const TITRES: Partial<Record<NomOnglet, string>> = {
+  deliberations: "Délibérations",
+  journal: "Journal",
+};
+
 /**
- * Espace connecté : quatre onglets de la maquette (Accueil, Délibérations, Journal, Compte),
- * affichés selon les permissions de /moi. Ce n'est qu'un confort : l'API contrôle chaque
+ * Espace connecté : Accueil, jusqu'à trois onglets selon les rôles de /moi (ongletsDeLaBarre :
+ * union des rôles, par priorité), puis Compte. Ce n'est qu'un confort : l'API contrôle chaque
  * requête (A8). Barre maison (BarreOnglets) pour un rendu identique sur Android et iOS.
  */
 export default function EspaceLayout() {
@@ -15,16 +21,24 @@ export default function EspaceLayout() {
   // Gardé par la mise en page racine ; null le temps que le routeur quitte l'espace (déconnexion).
   if (etat.statut !== "connecte") return null;
 
-  const espaces = espacesVisibles(etat.moi);
+  const barre = ongletsDeLaBarre(etat.moi);
 
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <BarreOnglets {...props} />}>
+    <Tabs
+      screenOptions={{ headerShown: false }}
+      tabBar={(props) => <BarreOnglets {...props} />}
+    >
       <Tabs.Screen name="accueil" options={{ title: "Accueil" }} />
-      <Tabs.Screen
-        name="deliberations"
-        options={{ title: "Délibérations", href: espaces.deliberations ? undefined : null }}
-      />
-      <Tabs.Screen name="journal" options={{ title: "Journal", href: espaces.journal ? undefined : null }} />
+      {(Object.keys(TITRES) as NomOnglet[]).map((nom) => (
+        <Tabs.Screen
+          key={nom}
+          name={nom}
+          options={{
+            title: TITRES[nom],
+            href: barre.includes(nom) ? undefined : null,
+          }}
+        />
+      ))}
       <Tabs.Screen name="compte" options={{ title: "Compte" }} />
     </Tabs>
   );

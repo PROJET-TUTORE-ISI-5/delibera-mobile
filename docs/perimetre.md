@@ -50,11 +50,16 @@ sont pas des rôles : ils viennent de la composition de chaque jury (`jurys` de 
   l'application), et enregistrables sur l'appareil dans le dossier que l'utilisateur choisit
   (`src/lib/fichiers.ts`). C'est la seule exception à la règle « rien n'est gardé
   sur l'appareil hormis le jeton de renouvellement » ; décision de l'équipe du 23/12/2026.
+- **Journal** : entrées groupées par semaine (lundi au dimanche, fuseau du téléphone ; l'API
+  filtre les jours dans le fuseau de l'école). Le détail garde la ligne « Résumé », absente de la
+  maquette.
 
 ## Dépendances
 
 - **M7 (délibération et jury)** : routes de delibera-core-api, les mêmes que delibera-frontoffice
   (`src/modules/deliberation/api.ts`). Données fictives en mode fictif seulement.
+- **Décision 0035** (filtre du journal par catégorie) : paramètre `categorie` de
+  `GET /journal-audit`, utilisé par les puces Toutes / Délibération / Notes / Sécurité.
 - **Décision 0008** (authentification mobile) : acceptée, à implémenter dans delibera-core-api.
 - **Notifications push** (Expo Push Service) : décision à rédiger côté API (jetons d'appareil,
   événements notifiés).

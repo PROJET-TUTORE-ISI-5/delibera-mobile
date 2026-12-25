@@ -1,6 +1,7 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { Pressable, View } from "react-native";
+import { useEffect } from "react";
+import { AppState, Pressable, View } from "react-native";
 
 import { Icone } from "@/composants/icone";
 import { LogoEcole } from "@/composants/logo-ecole";
@@ -37,6 +38,7 @@ import {
 import type { DeliberationVue } from "@/modules/deliberation/types";
 import { lireProcesVerbaux } from "@/modules/documents/api";
 import { lireImports } from "@/modules/importation/api";
+import { lireNombreNonLues } from "@/modules/notifications/api";
 import { STATUTS_IMPORT, TYPES_DONNEES } from "@/modules/importation/libelles";
 import { useMoi, useSession } from "@/modules/securite/session";
 
@@ -331,6 +333,46 @@ function AFaire({ taches }: { taches: Tache[] }) {
   );
 }
 
+/**
+ * Cloche de l'en-tête (décision 0039 de l'API) : pastille tant qu'une notification est non lue,
+ * nombre relu toutes les 60 s, au retour de l'application au premier plan et après une lecture
+ * (même clé de cache que l'écran Notifications) ; ouvre l'écran Notifications.
+ */
+function Cloche() {
+  const { appeler } = useSession();
+  const nonLues = useQuery({
+    queryKey: ["notifications", "non-lues"],
+    queryFn: () => lireNombreNonLues(appeler),
+    refetchInterval: 60_000,
+  });
+  const { refetch } = nonLues;
+  useEffect(() => {
+    const abonnement = AppState.addEventListener("change", (etat) => {
+      if (etat === "active") void refetch();
+    });
+    return () => abonnement.remove();
+  }, [refetch]);
+  const nombre = nonLues.data ?? 0;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        nombre > 0
+          ? `Notifications, ${nombre} non lue${nombre > 1 ? "s" : ""}`
+          : "Notifications"
+      }
+      hitSlop={4}
+      onPress={() => router.push("/notifications")}
+      className="h-11 w-11 items-center justify-center rounded-round active:bg-bg-inset"
+    >
+      <Icone nom="bell" taille={22} couleur="brand-blue-deep" />
+      {nombre > 0 ? (
+        <View className="absolute right-2 top-2 h-2.5 w-2.5 rounded-round border-2 border-bg-app bg-status-danger" />
+      ) : null}
+    </Pressable>
+  );
+}
+
 /** Carte « Derniers imports » (maquette « Accueil · gestionnaire ») : les deux plus récents. */
 function DerniersImports() {
   const { appeler } = useSession();
@@ -448,6 +490,7 @@ export default function Accueil() {
             <Typo style="petit">Année {annee}</Typo>
           ) : null}
         </View>
+        {moi.ecole ? <Cloche /> : null}
       </View>
       <Typo style="titre-ecran" accessibilityRole="header">
         Bonjour {moi.prenom}

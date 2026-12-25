@@ -51,6 +51,11 @@ export default function EspaceLayout() {
         />
       ))}
       <Tabs.Screen name="compte" options={{ title: "Compte" }} />
+      {/* Ouvert par la cloche de l'accueil, hors barre (décision 0039 de l'API). */}
+      <Tabs.Screen
+        name="notifications"
+        options={{ title: "Notifications", href: null }}
+      />
     </Tabs>
   );
 }

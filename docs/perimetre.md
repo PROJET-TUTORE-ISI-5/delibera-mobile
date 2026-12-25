@@ -50,8 +50,12 @@ Président et membre du jury ne sont pas des rôles : ils viennent de la composi
   très bonne) compte les critères remplis ; l'API reste seule juge (règles en plus : ni nom ni
   adresse dans le mot de passe).
 
-- **Cloche de notifications** (accueil) : masquée, l'API n'a pas de notifications. Le bloc
-  « À faire » de l'accueil (réouverture demandée, PV prêt à signer) couvre le besoin.
+- **Cloche de notifications** (accueil) : affichée pour un compte d'école, branchée sur
+  `GET /notifications` (décision 0039 de l'API : jury, réclamations, résultats publiés,
+  conservées 15 jours). Pastille tant qu'une notification est non lue, nombre relu toutes les
+  60 s, au retour de l'application au premier plan et après une lecture (pas de notification
+  poussée). L'écran Notifications, absent de
+  la maquette, reprend les lignes de liste ; toucher une notification ouvre la délibération.
 - **Effectif des délibérations** (« 12 étudiants ») : absent de `GET /deliberations`. Il vient des
   dossiers de chaque délibération (`GET /deliberations/{id}/situations`), une requête par carte,
   mise en cache et partagée avec le tableau de bord.

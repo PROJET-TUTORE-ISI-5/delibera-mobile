@@ -18,6 +18,12 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: jest.fn(() => ({})),
 }));
 jest.mock("@/modules/audit/api", () => ({ lireJournal: jest.fn() }));
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: jest.fn(),
+  setItemAsync: jest.fn().mockResolvedValue(undefined),
+  deleteItemAsync: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock("nativewind", () => ({ colorScheme: { set: jest.fn() } }));
 
 const session = jest.requireMock("@/modules/securite/session") as {
   useSession: jest.Mock;
@@ -61,6 +67,23 @@ describe("Compte", () => {
       screen.getByRole("button", { name: "Se déconnecter" }),
     );
     expect(deconnecter).toHaveBeenCalled();
+  });
+
+  it("change le thème depuis la carte Apparence (Système par défaut)", async () => {
+    session.useSession.mockReturnValue({ appeler: jest.fn(), deconnecter: jest.fn() });
+    const { colorScheme } = jest.requireMock("nativewind") as { colorScheme: { set: jest.Mock } };
+    const stockage = jest.requireMock("expo-secure-store") as { setItemAsync: jest.Mock };
+    await rendre(<Compte />);
+
+    expect(screen.getByText("Apparence")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("radio", { name: "Système, Suit le réglage du téléphone" }),
+    ).toBeChecked();
+
+    await fireEvent.press(screen.getByRole("radio", { name: /^Sombre/ }));
+    expect(colorScheme.set).toHaveBeenCalledWith("dark");
+    expect(stockage.setItemAsync).toHaveBeenCalledWith("delibera.theme", "sombre");
+    expect(screen.getByRole("radio", { name: /^Sombre/ })).toBeChecked();
   });
 });
 

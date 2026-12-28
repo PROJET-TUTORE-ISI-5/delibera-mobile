@@ -31,6 +31,10 @@ Président et membre du jury ne sont pas des rôles : ils viennent de la composi
   de passe oublié se traite dans l'application (maquette « 1 bis », voir ci-dessous).
 - Restent sur le site web : téléversement des imports et saisie des notes, éditeur de règles,
   matrice des rôles, création d'un compte avec ses rôles et périmètres.
+- Plusieurs écoles (décision 0044 de l'API) :
+  - « Mon compte » propose « Mes écoles » pour changer d'école dans la même session ;
+  - l'écran Comptes affiche le statut « Invitation envoyée » et permet de renvoyer l'invitation ;
+  - l'invitation, son retrait, le retrait d'un compte partagé et l'acceptation restent sur le site web. Le lien de l'e-mail ouvre la page web `/invitation`.
 
 ## Écarts à la maquette
 

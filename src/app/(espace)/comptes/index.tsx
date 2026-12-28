@@ -72,7 +72,7 @@ export default function Comptes() {
   const [texte, setTexte] = useState("");
   const [recherche, setRecherche] = useState("");
   const [statut, setStatut] = useState<StatutCompte | null>(
-    ORDRE_STATUTS.includes(demande as StatutCompte)
+    (ORDRE_STATUTS as readonly string[]).includes(demande ?? "")
       ? (demande as StatutCompte)
       : null,
   );

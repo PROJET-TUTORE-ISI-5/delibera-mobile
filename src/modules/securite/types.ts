@@ -65,4 +65,9 @@ export type Moi = {
   jurys: DesignationJury[];
   motDePasseModifieLe: string | null;
   doubleAuthentification: { exigee: boolean; enregistreeLe: string | null };
+  /**
+   * Autres écoles où le compte peut travailler, par nom (décision 0044 de l'API) ; absent des
+   * versions antérieures de l'API.
+   */
+  autresEcoles?: { id: number; nom: string; sigle: string }[];
 };

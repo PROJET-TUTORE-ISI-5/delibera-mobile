@@ -1,27 +1,30 @@
+import { traduire } from "@/i18n/traducteur";
+
 /**
  * Règles du mot de passe (politique de delibera-core-api, CU18), cochées au fil de la saisie
- * (maquette « Nouveau mot de passe »). Une aide seulement : l'API reste seule juge.
+ * (maquette « Nouveau mot de passe »). Une aide seulement : l'API reste seule juge. Libellés : clés
+ * du catalogue, traduites à l'affichage (`useTexte`).
  */
 
 export const CRITERES_MOT_DE_PASSE = [
   {
     cle: "LONGUEUR_MIN",
-    libelle: "10 caractères au minimum",
+    libelle: "auth.motDePasse.criteres.LONGUEUR_MIN",
     respecte: (m: string) => [...m].length >= 10,
   },
   {
     cle: "MAJUSCULE",
-    libelle: "Une majuscule",
+    libelle: "auth.motDePasse.criteres.MAJUSCULE",
     respecte: (m: string) => /\p{Lu}/u.test(m),
   },
   {
     cle: "MINUSCULE",
-    libelle: "Une minuscule",
+    libelle: "auth.motDePasse.criteres.MINUSCULE",
     respecte: (m: string) => /\p{Ll}/u.test(m),
   },
   {
     cle: "CHIFFRE",
-    libelle: "Un chiffre",
+    libelle: "auth.motDePasse.criteres.CHIFFRE",
     respecte: (m: string) => /\p{Nd}/u.test(m),
   },
 ] as const;
@@ -45,32 +48,25 @@ export function evaluerMotDePasse(m: string): {
   const remplis = Object.values(criteres).filter(Boolean).length;
   const robustesse: Robustesse =
     remplis === CRITERES_MOT_DE_PASSE.length
-      ? { remplis, libelle: "très bonne", ton: "vert" }
+      ? { remplis, libelle: traduire("auth.motDePasse.robustesse.tresBonne"), ton: "vert" }
       : remplis === 3
-        ? { remplis, libelle: "bonne", ton: "vert" }
+        ? { remplis, libelle: traduire("auth.motDePasse.robustesse.bonne"), ton: "vert" }
         : remplis === 2
-          ? { remplis, libelle: "moyenne", ton: "orange" }
-          : { remplis, libelle: "faible", ton: "rouge" };
+          ? { remplis, libelle: traduire("auth.motDePasse.robustesse.moyenne"), ton: "orange" }
+          : { remplis, libelle: traduire("auth.motDePasse.robustesse.faible"), ton: "rouge" };
   return { criteres, robustesse };
 }
 
-const REGLES: Record<string, string> = {
-  LONGUEUR_MIN: "10 caractères au minimum",
-  LONGUEUR_MAX: "trop long",
-  MAJUSCULE: "une majuscule",
-  MINUSCULE: "une minuscule",
-  CHIFFRE: "un chiffre",
-  CONTIENT_IDENTITE: "ne contient ni votre nom ni votre adresse",
-  IDENTIQUE_ACTUEL: "différent du mot de passe actuel",
-};
+/** Règles connues du refus MOT_DE_PASSE_NON_CONFORME, au catalogue (`auth.motDePasse.regles.*`). */
+const REGLES = new Set(["LONGUEUR_MIN", "LONGUEUR_MAX", "MAJUSCULE", "MINUSCULE", "CHIFFRE", "CONTIENT_IDENTITE", "IDENTIQUE_ACTUEL"]);
 
 /** Message d'un refus MOT_DE_PASSE_NON_CONFORME (règles `reglesNonRespectees` de l'API). */
 export function messageNonConforme(regles: unknown): string {
   const liste = Array.isArray(regles)
     ? regles.filter((r): r is string => typeof r === "string")
     : [];
-  const textes = liste.map((r) => REGLES[r] ?? r);
+  const textes = liste.map((r) => (REGLES.has(r) ? traduire(`auth.motDePasse.regles.${r}`) : r));
   return textes.length > 0
-    ? `Le mot de passe ne respecte pas ces règles : ${textes.join(", ")}.`
-    : "Le mot de passe ne respecte pas toutes les règles.";
+    ? traduire("auth.motDePasse.nonConformeListe", { regles: textes.join(", ") })
+    : traduire("auth.motDePasse.nonConforme");
 }

@@ -1,18 +1,12 @@
 import { Tabs } from "expo-router/js-tabs";
+import { useTranslations } from "use-intl";
 
 import { BarreOnglets } from "@/composants/barre-onglets";
 import { ongletsDeLaBarre, type NomOnglet } from "@/lib/permissions";
 import { useSession } from "@/modules/securite/session";
 
-/** Onglets centraux dont la route existe, avec leur titre (maquette mobile v2). */
-const TITRES: Partial<Record<NomOnglet, string>> = {
-  deliberations: "Délibérations",
-  imports: "Imports",
-  comptes: "Comptes",
-  jurys: "Jurys",
-  ecoles: "Écoles",
-  journal: "Journal",
-};
+/** Onglets centraux dont la route existe (maquette mobile v2) ; titres dans `ui.onglets`. */
+const CENTRAUX: NomOnglet[] = ["deliberations", "imports", "comptes", "jurys", "ecoles", "journal"];
 
 /**
  * Espace connecté : Accueil, jusqu'à trois onglets selon les rôles de /moi (ongletsDeLaBarre :
@@ -20,6 +14,7 @@ const TITRES: Partial<Record<NomOnglet, string>> = {
  * requête (A8). Barre maison (BarreOnglets) pour un rendu identique sur Android et iOS.
  */
 export default function EspaceLayout() {
+  const t = useTranslations("ui");
   const { etat } = useSession();
 
   // Gardé par la mise en page racine ; null le temps que le routeur quitte l'espace (déconnexion).
@@ -36,25 +31,25 @@ export default function EspaceLayout() {
         name="accueil"
         options={{
           title: etat.moi.administrateurPlateforme
-            ? "Tableau de bord"
-            : "Accueil",
+            ? t("tableauBord")
+            : t("onglets.accueil"),
         }}
       />
-      {(Object.keys(TITRES) as NomOnglet[]).map((nom) => (
+      {CENTRAUX.map((nom) => (
         <Tabs.Screen
           key={nom}
           name={nom}
           options={{
-            title: TITRES[nom],
+            title: t(`onglets.${nom}`),
             href: barre.includes(nom) ? undefined : null,
           }}
         />
       ))}
-      <Tabs.Screen name="compte" options={{ title: "Compte" }} />
+      <Tabs.Screen name="compte" options={{ title: t("onglets.compte") }} />
       {/* Ouvert par la cloche de l'accueil, hors barre (décision 0039 de l'API). */}
       <Tabs.Screen
         name="notifications"
-        options={{ title: "Notifications", href: null }}
+        options={{ title: t("onglets.notifications"), href: null }}
       />
     </Tabs>
   );

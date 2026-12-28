@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
+import { useTranslations } from "use-intl";
+import { useTexte } from "@/i18n/texte";
 
 import { Icone } from "@/composants/icone";
 import { EcranParcours, retourConnexion } from "@/composants/parcours";
@@ -28,6 +30,7 @@ const estLienInvalide = (e: unknown) =>
  * décision 0037 de l'API), puis à l'envoi.
  */
 export default function Reinitialisation() {
+  const t = useTranslations("auth");
   const { jeton } = useLocalSearchParams<{ jeton?: string }>();
   const { etat, deconnecter } = useSession();
   const [expire, setExpire] = useState(false);
@@ -52,11 +55,11 @@ export default function Reinitialisation() {
       <EcranParcours
         icone="check"
         ton="vert"
-        titre="Mot de passe modifié"
-        texte="Connectez-vous avec votre nouveau mot de passe."
+        titre={t("motPasseModifie")}
+        texte={t("connectezVousAvecVotre")}
       >
         <Bouton
-          libelle="Se connecter"
+          libelle={t("seConnecter")}
           onPress={async () => {
             // L'API a fermé toutes les sessions du compte : la session locale ne vaut plus rien.
             if (etat.statut !== "deconnecte") await deconnecter();
@@ -72,18 +75,18 @@ export default function Reinitialisation() {
       <EcranParcours
         icone="alert"
         ton="orange"
-        titre="Ce lien a expiré"
-        texte="Il a déjà servi ou a dépassé 30 minutes. Demandez-en un nouveau."
+        titre={t("lienExpire")}
+        texte={t("ilDejaServiOu")}
         retour={retour}
       >
         {connecte ? null : (
           <Bouton
-            libelle="Demander un nouveau lien"
+            libelle={t("demanderNouveauLien")}
             onPress={() => router.replace("/mot-de-passe-oublie")}
           />
         )}
         <Bouton
-          libelle={connecte ? "Retour à l’accueil" : "Retour à la connexion"}
+          libelle={connecte ? t("retourAccueil") : t("retourConnexion")}
           variante="lien"
           onPress={retour}
         />
@@ -93,10 +96,10 @@ export default function Reinitialisation() {
 
   if (contexte.isError) {
     return (
-      <EcranParcours icone="lock" titre="Nouveau mot de passe" retour={retour}>
+      <EcranParcours icone="lock" titre={t("nouveauMotPasse")} retour={retour}>
         <MessageErreur message={messageErreur(contexte.error)} />
         <Bouton
-          libelle="Réessayer"
+          libelle={t("reessayer")}
           variante="secondaire"
           onPress={() => contexte.refetch()}
         />
@@ -106,8 +109,8 @@ export default function Reinitialisation() {
 
   if (!contexte.data) {
     return (
-      <EcranParcours icone="lock" titre="Nouveau mot de passe" retour={retour}>
-        <ActivityIndicator accessibilityLabel="Vérification du lien" />
+      <EcranParcours icone="lock" titre={t("nouveauMotPasse")} retour={retour}>
+        <ActivityIndicator accessibilityLabel={t("verificationLien")} />
       </EcranParcours>
     );
   }
@@ -136,6 +139,8 @@ function FormulaireNouveauMotDePasse({
   surModifie: () => void;
   surExpire: () => void;
 }) {
+  const texte = useTexte();
+  const t = useTranslations("auth");
   const [motDePasse, setMotDePasse] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [envoi, setEnvoi] = useState(false);
@@ -164,12 +169,12 @@ function FormulaireNouveauMotDePasse({
 
   return (
     <EcranParcours
-      titre="Nouveau mot de passe"
+      titre={t("nouveauMotPasse")}
       texte={`Pour ${email}`}
       retour={retour}
     >
       <Champ
-        libelle="Nouveau mot de passe"
+        libelle={t("nouveauMotPasse")}
         value={motDePasse}
         onChangeText={setMotDePasse}
         secureTextEntry
@@ -185,13 +190,13 @@ function FormulaireNouveauMotDePasse({
           libelle={robustesse.libelle}
         />
       ) : null}
-      <View className="gap-1.5" accessibilityLabel="Critères du mot de passe">
+      <View className="gap-1.5" accessibilityLabel={t("criteresMotPasse")}>
         {CRITERES_MOT_DE_PASSE.map((c) => (
-          <Critere key={c.cle} libelle={c.libelle} rempli={criteres[c.cle]} />
+          <Critere key={c.cle} libelle={texte(c.libelle)} rempli={criteres[c.cle]} />
         ))}
       </View>
       <Champ
-        libelle="Confirmation"
+        libelle={t("confirmation")}
         value={confirmation}
         onChangeText={setConfirmation}
         secureTextEntry
@@ -202,20 +207,19 @@ function FormulaireNouveauMotDePasse({
         onSubmitEditing={envoyer}
         erreur={
           confirmation && !motDePasse.startsWith(confirmation)
-            ? "La confirmation est différente."
+            ? t("confirmationDifferente")
             : undefined
         }
       />
       {erreur ? <MessageErreur message={erreur} /> : null}
       <Bouton
-        libelle="Enregistrer le mot de passe"
+        libelle={t("enregistrerMotPasse")}
         disabled={!pret}
         chargement={envoi}
         onPress={envoyer}
       />
       <Typo style="petit" couleur="tertiaire">
-        Le bouton s’active quand tous les critères sont remplis et que la
-        confirmation est identique.
+        {t("boutonActiveQuandTous")}
       </Typo>
     </EcranParcours>
   );
@@ -238,11 +242,12 @@ function Jauge({
   ton: keyof typeof FOND_TON;
   libelle: string;
 }) {
+  const t = useTranslations("auth");
   return (
     <View
       className="gap-1.5"
       accessible
-      accessibilityLabel={`Robustesse : ${libelle}`}
+      accessibilityLabel={t("robustesse", { libelle })}
     >
       <View className="flex-row gap-1">
         {CRITERES_MOT_DE_PASSE.map((c, i) => (
@@ -263,11 +268,12 @@ function Jauge({
 }
 
 function Critere({ libelle, rempli }: { libelle: string; rempli: boolean }) {
+  const t = useTranslations("auth");
   return (
     <View
       className="flex-row items-center gap-2"
       accessible
-      accessibilityLabel={`${libelle} : ${rempli ? "rempli" : "à remplir"}`}
+      accessibilityLabel={`${libelle} : ${rempli ? "rempli" : t("remplir")}`}
     >
       <View
         className={classes(

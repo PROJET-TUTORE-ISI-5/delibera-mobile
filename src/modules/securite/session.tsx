@@ -26,6 +26,7 @@ import type {
   JetonsMobile,
   Moi,
 } from "./types";
+import { traduire } from "@/i18n/traducteur";
 
 /**
  * Session du client mobile (décision 0008 de delibera-core-api) :
@@ -86,8 +87,8 @@ function creerCoffreJeton(): CoffreJeton {
   };
 }
 
-const MESSAGE_ETAPE_WEB =
-  "Terminez d'abord votre première connexion sur le site web de Délibéra (mot de passe à changer ou application d'authentification à enregistrer), puis revenez ici.";
+/** Message de l'étape à terminer sur le site, dans la langue courante. */
+const messageEtapeWeb = () => traduire("auth.session.etapeWeb");
 
 export function FournisseurSession({ children }: { children: ReactNode }) {
   const [etat, setEtat] = useState<EtatSession>({ statut: "chargement" });
@@ -195,7 +196,7 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
       }
       // Changement de mot de passe imposé ou enrôlement TOTP : sur le site web (docs/perimetre.md).
       setEtat({ statut: "deconnecte" });
-      return { ok: false, message: MESSAGE_ETAPE_WEB };
+      return { ok: false, message: messageEtapeWeb() };
     },
     [ouvrir],
   );
@@ -210,7 +211,7 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
           message:
             erreur instanceof ErreurApi
               ? erreur.messageUtilisateur
-              : "Connexion impossible.",
+              : traduire("auth.session.connexionImpossible"),
         };
       }
     },
@@ -220,7 +221,7 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
   const validerCode = useCallback(
     async (code: string): Promise<ResultatEtape> => {
       if (etat.statut !== "etape")
-        return { ok: false, message: "Reprenez la connexion depuis le début." };
+        return { ok: false, message: traduire("auth.session.reprendre") };
       try {
         return await traiter(
           await auth.verifierCode(etat.etape.jetonEtape, code),
@@ -235,7 +236,7 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
               typeof restantes === "number" ? restantes : undefined,
           };
         }
-        return { ok: false, message: "Vérification impossible." };
+        return { ok: false, message: traduire("auth.session.verificationImpossible") };
       }
     },
     [etat, traiter],
@@ -245,7 +246,7 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
     { ok: true } | { ok: false; message: string }
   > => {
     if (etat.statut !== "etape")
-      return { ok: false, message: "Reprenez la connexion depuis le début." };
+      return { ok: false, message: traduire("auth.session.reprendre") };
     try {
       const resultat = await traiter(
         await auth.renvoyerCode(etat.etape.jetonEtape),
@@ -259,7 +260,7 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
         message:
           erreur instanceof ErreurApi
             ? erreur.messageUtilisateur
-            : "Le code n'a pas pu être renvoyé.",
+            : traduire("auth.session.codeNonRenvoye"),
       };
     }
   }, [etat, traiter]);
@@ -294,7 +295,7 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
           message:
             erreur instanceof ErreurApi
               ? erreur.messageUtilisateur
-              : "Impossible d'ouvrir cette école.",
+              : traduire("auth.session.ecoleImpossible"),
         };
       }
     },

@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 
@@ -73,6 +74,52 @@ function CarteApparence() {
   );
 }
 
+/**
+ * Écoles du compte (décision 0044 de l'API) : visible seulement pour un compte rattaché à plusieurs
+ * écoles. Le choix ouvre l'autre école dans la même session, puis l'accueil ; la connexion
+ * suivante s'y ouvrira aussi.
+ */
+function CarteEcoles() {
+  const moi = useMoi();
+  const { changerEcole } = useSession();
+  const [enCours, setEnCours] = useState<number | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const autres = moi.autresEcoles ?? [];
+  if (!moi.ecole || autres.length === 0) return null;
+  const ecoles = [moi.ecole, ...autres];
+
+  async function choisir(id: number) {
+    if (id === moi.ecole?.id || enCours !== null) return;
+    setErreur(null);
+    setEnCours(id);
+    const resultat = await changerEcole(id);
+    setEnCours(null);
+    if (resultat.ok) router.replace("/accueil");
+    else setErreur(resultat.message);
+  }
+
+  return (
+    <Carte className="gap-2">
+      <Typo style="intertitre">Mes écoles</Typo>
+      <View accessibilityRole="radiogroup" accessibilityLabel="École active" className="gap-2">
+        {ecoles.map((e) => (
+          <OptionRadio
+            key={e.id}
+            libelle={`${e.sigle} · ${e.nom}`}
+            description={
+              e.id === moi.ecole?.id ? "École ouverte" : enCours === e.id ? "Ouverture…" : "Ouvrir cette école"
+            }
+            choisie={e.id === moi.ecole?.id}
+            onPress={() => void choisir(e.id)}
+          />
+        ))}
+      </View>
+      {erreur ? <Alerte ton="avertissement">{erreur}</Alerte> : null}
+      <Typo style="petit">Vos rôles et vos jurys changent avec l’école ouverte.</Typo>
+    </Carte>
+  );
+}
+
 /** Mon compte (maquette « Mon compte ») : identité, rôles, jurys, apparence, déconnexion. */
 export default function Compte() {
   const moi = useMoi();
@@ -91,6 +138,8 @@ export default function Compte() {
           <Typo style="petit">{moi.email}</Typo>
         </View>
       </View>
+
+      <CarteEcoles />
 
       <Carte className="gap-1">
         <Typo style="intertitre">Rôles</Typo>

@@ -84,6 +84,12 @@ function alerteCompte(
         texte:
           "Compte désactivé : connexion impossible. Ses rôles et ses jurys sont conservés.",
       };
+    case "INVITATION_ENVOYEE":
+      return {
+        ton: "neutre",
+        texte:
+          "Compte d’une autre école invité ici : ses rôles prendront effet quand la personne aura accepté le lien reçu par e-mail (7 jours). Le retrait se fait sur le site web.",
+      };
     default:
       return null;
   }
@@ -233,9 +239,14 @@ export default function FicheCompteEcran() {
               onPress={() => action.mutate("deverrouillage")}
             />
           ) : null}
-          {f.statut === "EN_ATTENTE_ACTIVATION" ? (
+          {f.statut === "EN_ATTENTE_ACTIVATION" ||
+          f.statut === "INVITATION_ENVOYEE" ? (
             <Bouton
-              libelle="Renvoyer le lien d’activation"
+              libelle={
+                f.statut === "INVITATION_ENVOYEE"
+                  ? "Renvoyer l’invitation"
+                  : "Renvoyer le lien d’activation"
+              }
               chargement={lien.isPending}
               onPress={() => lien.mutate()}
             />
@@ -272,7 +283,7 @@ export default function FicheCompteEcran() {
               chargement={action.isPending}
               onPress={() => action.mutate("reactivation")}
             />
-          ) : f.id !== moi.id ? (
+          ) : f.id !== moi.id && f.statut !== "INVITATION_ENVOYEE" ? (
             <Bouton
               libelle="Désactiver le compte"
               variante="danger"

@@ -1,9 +1,10 @@
-import { appelerApi } from "@/lib/api/client";
+import { appelerApi, type AppelAuthentifie } from "@/lib/api/client";
 import { config } from "@/lib/config";
 
 import {
   codeFictif,
   connexionFictive,
+  ecoleFictive,
   moiFictif,
   renouvellementFictif,
   renvoiFictif,
@@ -61,6 +62,18 @@ export async function deconnecter(jetonRenouvellement: string): Promise<void> {
     methode: "POST",
     corps: { jetonRenouvellement },
   });
+}
+
+/**
+ * Change l'école de la session (décision 0044 de l'API) : nouveau jeton d'accès, même session et
+ * même jeton de renouvellement ; les renouvellements suivants gardent l'école choisie.
+ */
+export function changerEcole(
+  appeler: AppelAuthentifie,
+  ecoleId: number,
+): Promise<{ jetonAcces: string; expireDans: number }> {
+  if (config.modeFictif) return ecoleFictive(ecoleId);
+  return appeler("/moi/ecole-active", { methode: "POST", corps: { ecoleId } });
 }
 
 export function lireMoi(jetonAcces: string): Promise<Moi> {

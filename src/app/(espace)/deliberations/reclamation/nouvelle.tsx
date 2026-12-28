@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import { Icone } from "@/composants/icone";
 import {
@@ -47,6 +48,7 @@ function Obligatoire({ children }: { children: string }) {
  * délai » une réclamation déposée après la fin du délai.
  */
 export default function NouvelleReclamation() {
+  const t = useTranslations("seance");
   const { deliberation: param } = useLocalSearchParams<{
     deliberation: string;
   }>();
@@ -82,8 +84,9 @@ export default function NouvelleReclamation() {
         ...(objet === "ec" && ec ? { resultatEcId: ec.resultatEcId } : {}),
         objet:
           objet === "ec" && ec
-            ? `${ec.code} ${ec.libelle}${ec.noteRetenue !== null ? ` : note de ${note(ec.noteRetenue)} contestée` : ""}`
-            : "Décision du jury",
+            ? `${ec.code} ${ec.libelle}${ec.noteRetenue !== null ? ` : note de ${note(ec.noteRetenue, "fr")} contestée` : ""}`
+            : // Donnée enregistrée par l'API (et reprise au PV, en français) : jamais traduite.
+              "Décision du jury",
         motif: motif.trim(),
       }),
     onSuccess: (r) => {
@@ -95,11 +98,11 @@ export default function NouvelleReclamation() {
   });
 
   function enregistrer() {
-    if (!etudiant) return setErreur("Choisissez l’étudiant.");
+    if (!etudiant) return setErreur(t("choisissezEtudiant"));
     if (!objet || (objet === "ec" && !ec))
-      return setErreur("Choisissez l’objet contesté.");
+      return setErreur(t("choisissezObjetConteste"));
     if (!motif.trim())
-      return setErreur("Le motif de l’étudiant est obligatoire.");
+      return setErreur(t("motifEtudiantObligatoire"));
     setErreur(null);
     envoi.mutate();
   }
@@ -115,12 +118,12 @@ export default function NouvelleReclamation() {
   return (
     <Ecran
       entete={{
-        titre: "Nouvelle réclamation",
+        titre: t("nouvelleReclamation"),
         sousTitre: d
           ? [
               libelleDeliberation(d),
               d.finDelaiReclamation
-                ? `délai jusqu’au ${dateNumerique(d.finDelaiReclamation)}`
+                ? t("delaiJusqu", { dateNumerique: dateNumerique(d.finDelaiReclamation) })
                 : null,
             ]
               .filter(Boolean)
@@ -129,11 +132,11 @@ export default function NouvelleReclamation() {
       }}
     >
       <View className="gap-1.5">
-        <Obligatoire>Étudiant</Obligatoire>
+        <Obligatoire>{t("etudiant")}</Obligatoire>
         {etudiant ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Étudiant : ${etudiant.prenom} ${etudiant.nom}, ${etudiant.matricule}. Changer`}
+            accessibilityLabel={t("etudiantChanger", { prenom: etudiant.prenom, nom: etudiant.nom, matricule: etudiant.matricule })}
             onPress={() => {
               setEtudiant(null);
               setEc(null);
@@ -148,7 +151,7 @@ export default function NouvelleReclamation() {
         ) : (
           <>
             <Recherche
-              indication="Matricule ou nom"
+              indication={t("matriculeOuNom")}
               value={texte}
               onChangeText={setTexte}
             />
@@ -175,25 +178,25 @@ export default function NouvelleReclamation() {
       </View>
 
       <Carte>
-        <Obligatoire>Objet contesté</Obligatoire>
+        <Obligatoire>{t("objetConteste")}</Obligatoire>
         <OptionRadio
-          libelle="Décision du jury"
-          description="Le résultat retenu"
+          libelle={t("decisionJury")}
+          description={t("resultatRetenu")}
           choisie={objet === "decision"}
           onPress={() => setObjet("decision")}
         />
         <OptionRadio
-          libelle="Note d’un EC"
+          libelle={t("noteEc")}
           description={
             ec
               ? `${ec.code} ${ec.libelle}${ec.noteRetenue !== null ? ` · ${note(ec.noteRetenue)}` : ""}`
-              : "Choisissez l’EC"
+              : t("choisissezEc")
           }
           choisie={objet === "ec"}
           onPress={() => setObjet("ec")}
         />
         {objet === "ec" && !etudiant ? (
-          <Typo style="petit">Choisissez d’abord l’étudiant.</Typo>
+          <Typo style="petit">{t("choisissezAbordEtudiant")}</Typo>
         ) : null}
         {objet === "ec" && etudiant && dossier.isPending ? (
           <Chargement />
@@ -208,8 +211,8 @@ export default function NouvelleReclamation() {
                 libelle={`${e.code} ${e.libelle}`}
                 description={
                   e.noteRetenue !== null
-                    ? `Note retenue : ${note(e.noteRetenue)}`
-                    : "Note incomplète"
+                    ? t("noteRetenue", { note: note(e.noteRetenue) })
+                    : t("noteIncomplete")
                 }
                 choisie={false}
                 onPress={() => setEc(e)}
@@ -223,22 +226,21 @@ export default function NouvelleReclamation() {
             onPress={() => setEc(null)}
           >
             <Typo style="libelle" couleur="lien">
-              Changer d’EC
+              {t("changerEc")}
             </Typo>
           </Pressable>
         ) : null}
       </Carte>
 
       <Champ
-        libelle="Motif de l’étudiant"
+        libelle={t("motifEtudiant")}
         obligatoire
         value={motif}
         onChangeText={setMotif}
       />
 
       <Alerte ton="neutre">
-        Le dépôt est daté du jour par le serveur. Déposée après le délai, la
-        réclamation est enregistrée puis close « hors délai ».
+        {t("depotDateJourServeur")}
       </Alerte>
       {erreur ? (
         <Typo style="petit" couleur="erreur" accessibilityLiveRegion="polite">
@@ -249,7 +251,7 @@ export default function NouvelleReclamation() {
         <MessageErreur message={messageErreur(envoi.error)} />
       ) : null}
       <Bouton
-        libelle="Enregistrer la réclamation"
+        libelle={t("enregistrerReclamation")}
         chargement={envoi.isPending}
         onPress={enregistrer}
       />

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import {
   Chargement,
@@ -34,7 +35,9 @@ const DANS_VUE: Record<Vue, EtatJury[]> = {
   complets: ["complet", "fige"],
 };
 
-function presentation(d: DeliberationVue): {
+type T = ReturnType<typeof useTranslations<"seance">>;
+
+function presentation(t: T, d: DeliberationVue): {
   pastille: string;
   ton: Ton;
   action: string;
@@ -45,31 +48,31 @@ function presentation(d: DeliberationVue): {
   switch (etatJury(d)) {
     case "a-constituer":
       return {
-        pastille: "À constituer",
+        pastille: t("constituer"),
         ton: "orange",
-        action: "Constituer",
+        action: t("actions.constituer"),
         detail: `${statut} · ${texteComposition(d)}`,
       };
     case "a-corriger":
       return {
         pastille: `${inactifs} compte${inactifs > 1 ? "s" : ""} inactif${inactifs > 1 ? "s" : ""}`,
         ton: "rouge",
-        action: "Corriger",
+        action: t("actions.corriger"),
         detail: `${statut} · ${texteComposition(d)}`,
       };
     case "complet":
       return {
         pastille: "Complet",
         ton: "vert",
-        action: "Modifier",
+        action: t("actions.modifier"),
         detail: `${statut} · ${texteComposition(d)}`,
       };
     default:
       return {
-        pastille: "Figé",
+        pastille: t("fige"),
         ton: "neutre",
-        action: "Voir",
-        detail: `${statut} · composition figée`,
+        action: t("actions.voir"),
+        detail: t("compositionFigee", { statut }),
       };
   }
 }
@@ -79,6 +82,7 @@ function presentation(d: DeliberationVue): {
  * à constituer, à corriger (compte désactivé), complètes ou figées (clôturées).
  */
 export default function Jurys() {
+  const t = useTranslations("seance");
   const { appeler } = useSession();
   const [vue, setVue] = useState<Vue | null>(null);
   const deliberations = useQuery({
@@ -103,10 +107,10 @@ export default function Jurys() {
     <Ecran bordsHaut>
       <View className="gap-0.5">
         <Typo style="titre-ecran" accessibilityRole="header">
-          Jurys
+          {t("jurys")}
         </Typo>
         <Typo style="petit">
-          Composition des jurys{annee ? ` · ${annee}` : ""}
+          {t("compositionJurys", { annee: annee || "aucun" })}
         </Typo>
       </View>
       {deliberations.isPending ? <Chargement /> : null}
@@ -121,12 +125,12 @@ export default function Jurys() {
           segments={[
             {
               valeur: "a-constituer",
-              libelle: "À constituer",
+              libelle: t("constituer"),
               nombre: nombre("a-constituer"),
             },
             {
               valeur: "a-corriger",
-              libelle: "À corriger",
+              libelle: t("corriger"),
               nombre: nombre("a-corriger"),
             },
             {
@@ -140,10 +144,10 @@ export default function Jurys() {
         />
       ) : null}
       {deliberations.data && lignes.length === 0 ? (
-        <EtatVide titre="Aucun jury dans cette liste" />
+        <EtatVide titre={t("aucunJuryDansListe")} />
       ) : null}
       {lignes.map((d) => {
-        const p = presentation(d);
+        const p = presentation(t, d);
         return (
           <LigneListe
             key={d.id}

@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { View } from "react-native";
+import { useTranslations } from "use-intl";
 
+import { traducteurDe } from "@/i18n/traducteur";
 import { ActionsPdf } from "@/composants/pdf";
 import { LigneSeparee, TitreCarte } from "@/composants/seance";
 import {
@@ -33,11 +35,12 @@ function etatPv(
   pv: ProcesVerbalVue,
   derniere: boolean,
 ): { libelle: string; ton: Ton } {
-  if (pv.dateSignature) return { libelle: "Signé", ton: "vert" };
+  const t = traducteurDe("seance");
+  if (pv.dateSignature) return { libelle: t("signe"), ton: "vert" };
   if (pv.projet) return { libelle: "Projet", ton: "neutre" };
   return derniere
-    ? { libelle: "Prêt à signer", ton: "bleu" }
-    : { libelle: "Prête", ton: "bleu" };
+    ? { libelle: t("pretSigner"), ton: "bleu" }
+    : { libelle: t("prete"), ton: "bleu" };
 }
 
 /** « 10/12 · 16:05 ». */
@@ -56,6 +59,7 @@ export function OngletProcesVerbaux({
   deliberation: DeliberationVue;
   president: boolean;
 }) {
+  const t = useTranslations("seance");
   const { appeler } = useSession();
   const client = useQueryClient();
   const [confirmation, setConfirmation] = useState(false);
@@ -85,8 +89,8 @@ export function OngletProcesVerbaux({
   if (!dernier) {
     return (
       <EtatVide
-        titre="Aucun procès-verbal"
-        description="Le PV se génère sur le site web, pendant la séance."
+        titre={t("aucunProcesVerbal")}
+        description={t("pvSeGenereSite")}
       />
     );
   }
@@ -96,7 +100,7 @@ export function OngletProcesVerbaux({
     !dernier.dateSignature &&
     !dernier.projet &&
     (deliberation.statut === "EN_SEANCE" || deliberation.statut === "CLOTUREE");
-  const moment = dernier.projet ? "avant la séance" : "en séance";
+  const moment = dernier.projet ? t("avantSeance") : t("seance");
 
   return (
     <>
@@ -106,26 +110,31 @@ export function OngletProcesVerbaux({
           <Pastille libelle={etat.libelle} ton={etat.ton} />
         </View>
         <Typo style="corps">
-          Version {dernier.version} · générée {moment} le{" "}
-          {dateNumerique(dernier.dateGeneration)} à{" "}
-          {dateHeure(dernier.dateGeneration).slice(-5)}
+          {t("versionGeneree", {
+            version: dernier.version,
+            moment,
+            date: dateNumerique(dernier.dateGeneration),
+            heure: dateHeure(dernier.dateGeneration).slice(-5),
+          })}
         </Typo>
         <Typo style="petit">
-          Empreinte du contenu : {empreinteCourte(dernier.empreinteContenu)}
+          {t("empreinteContenu", { empreinte: empreinteCourte(dernier.empreinteContenu) })}
         </Typo>
         {dernier.dateSignature ? (
           <Typo style="petit">
-            Signé par {dernier.signePar ?? "le président du jury"} le{" "}
-            {dateNumerique(dernier.dateSignature)}.
+            {t("signePar", {
+              nom: dernier.signePar ?? t("presidentJury"),
+              date: dateNumerique(dernier.dateSignature),
+            })}
           </Typo>
         ) : null}
         <ActionsPdf
           nom={`${dernier.numero}-v${dernier.version}`}
-          libelleOuvrir="Aperçu"
+          libelleOuvrir={t("apercu")}
           charger={() => lireFichierPv(appeler, dernier.id)}
         />
         {signable ? (
-          <Bouton libelle="Signer" onPress={() => setConfirmation(true)} />
+          <Bouton libelle={t("signer")} onPress={() => setConfirmation(true)} />
         ) : null}
         {signature.isError ? (
           <MessageErreur message={messageErreur(signature.error)} />
@@ -133,19 +142,18 @@ export function OngletProcesVerbaux({
       </Carte>
 
       <Alerte ton="neutre">
-        Seul le président signe, et seulement la dernière version. Un PV signé
-        ne change plus.
+        {t("seulPresidentSigneSeulement")}
       </Alerte>
 
       <Carte className="gap-1">
-        <TitreCarte>Versions</TitreCarte>
+        <TitreCarte>{t("versions")}</TitreCarte>
         {pvs.data.map((pv) => {
           const e = etatPv(pv, false);
           return (
             <LigneSeparee
               key={pv.id}
               libelle={`Version ${pv.version}`}
-              detail={`${quand(pv.dateGeneration)} · ${pv.projet ? "avant la séance" : "générée en séance"}`}
+              detail={`${quand(pv.dateGeneration)} · ${pv.projet ? t("avantSeance") : t("genereeSeance")}`}
               droite={<Pastille libelle={e.libelle} ton={e.ton} />}
             />
           );
@@ -154,44 +162,41 @@ export function OngletProcesVerbaux({
 
       <Carte>
         <View className="flex-row items-center justify-between gap-2">
-          <TitreCarte>Listes par décision</TitreCarte>
-          <Pastille libelle="Après la clôture" ton="neutre" />
+          <TitreCarte>{t("listesDecision")}</TitreCarte>
+          <Pastille libelle={t("apresCloture")} ton="neutre" />
         </View>
         <Typo style="corps">
-          Admis, admis sous condition, ajournés, bloqués pour dette : en PDF ou
-          XLSX sur le site web dès la clôture.
+          {t("admisAdmisSousCondition")}
         </Typo>
       </Carte>
 
       <Feuille
         visible={confirmation}
-        titre={`Signer le PV, version ${dernier.version} ?`}
+        titre={t("signerPvVersion", { version: dernier.version })}
         onFermer={() => setConfirmation(false)}
       >
         <Typo style="corps">
-          Vous signez en tant que président du jury. Le PV ne changera plus :
-          une nouvelle version sera refusée tant que les résultats n’ont pas
-          changé.
+          {t("vousSignez")}
         </Typo>
         <View className="flex-row justify-between">
-          <Typo style="corps">Numéro</Typo>
+          <Typo style="corps">{t("numero")}</Typo>
           <Typo style="libelle" couleur="primaire">
             {dernier.numero}
           </Typo>
         </View>
         <View className="flex-row justify-between">
-          <Typo style="corps">Empreinte</Typo>
+          <Typo style="corps">{t("empreinte")}</Typo>
           <Typo style="libelle" couleur="primaire">
             {empreinteCourte(dernier.empreinteContenu)}
           </Typo>
         </View>
         <Bouton
-          libelle="Signer le PV"
+          libelle={t("signerPv")}
           chargement={signature.isPending}
           onPress={() => signature.mutate(dernier.id)}
         />
         <Bouton
-          libelle="Annuler"
+          libelle={t("annuler")}
           variante="secondaire"
           onPress={() => setConfirmation(false)}
         />

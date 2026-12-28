@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import { BadgeDecision } from "@/composants/badge-decision";
 import { TitreCarte } from "@/composants/seance";
@@ -58,6 +59,7 @@ export function OngletSynthese({
   deliberation: DeliberationVue;
   peutValider: boolean;
 }) {
+  const t = useTranslations("seance");
   const { appeler } = useSession();
   const client = useQueryClient();
   const [confirmation, setConfirmation] = useState(false);
@@ -91,35 +93,35 @@ export function OngletSynthese({
   return (
     <>
       <View className="flex-row gap-2">
-        <Chiffre valeur={s.inscrits} legende="Inscrits" />
-        <Chiffre valeur={s.situations} legende="Situations" />
+        <Chiffre valeur={s.inscrits} legende={t("inscrits")} />
+        <Chiffre valeur={s.situations} legende={t("situations")} />
         <Chiffre
           valeur={s.decisionsJury}
-          legende={s.decisionsJury > 1 ? "Décisions" : "Décision"}
+          legende={s.decisionsJury > 1 ? t("decisions") : t("decision2")}
         />
         <Chiffre
           valeur={s.relevements}
-          legende={s.relevements > 1 ? "Relèvements" : "Relèvement"}
+          legende={s.relevements > 1 ? t("relevements") : t("relevement2")}
         />
       </View>
 
       {attente > 0 ? (
         <View className="gap-2 rounded-card bg-status-warning-soft p-4">
           <View className="flex-row items-center justify-between gap-2">
-            <TitreCarte>Avant la clôture</TitreCarte>
-            <Pastille libelle={`${attente} en attente`} ton="orange" />
+            <TitreCarte>{t("avantCloture")}</TitreCarte>
+            <Pastille libelle={t("enAttente", { n: attente })} ton="orange" />
           </View>
           <Typo style="corps" couleur="orange">
-            Dossiers à délibérer sans décision : {noms(s.enAttente)}.
+            {t("dossiersSansDecision", { noms: noms(s.enAttente) })}
           </Typo>
           <Typo style="corps" couleur="orange">
-            Inscrit sans situation : {noms(s.sansSituation)}.
+            {t("inscritSansSituation", { noms: noms(s.sansSituation) })}
           </Typo>
         </View>
       ) : null}
 
       <Carte>
-        <TitreCarte>Résultat retenu</TitreCarte>
+        <TitreCarte>{t("resultatRetenu2")}</TitreCarte>
         {resultats.map((e) => (
           <View key={e} className="flex-row items-center justify-between">
             <BadgeDecision etat={e} />
@@ -129,12 +131,12 @@ export function OngletSynthese({
           </View>
         ))}
         <Typo style="petit">
-          Les propositions sans décision du jury valent décision.
+          {t("propositionsSansDecisionJury")}
         </Typo>
       </Carte>
 
       {cloture.isSuccess ? (
-        <Alerte ton="info">Délibération validée et clôturée.</Alerte>
+        <Alerte ton="info">{t("deliberationValideeCloturee")}</Alerte>
       ) : null}
       {cloture.isError ? (
         <MessageErreur message={messageErreur(cloture.error)} />
@@ -142,34 +144,31 @@ export function OngletSynthese({
       {peutValider && !cloture.isSuccess ? (
         <>
           <Bouton
-            libelle="Valider et clôturer"
+            libelle={t("validerCloturer")}
             disabled={!s.validable}
             onPress={() => setConfirmation(true)}
           />
           <Typo style="petit">
-            Possible quand aucun dossier n’est en attente. Président du jury
-            seulement.
+            {t("possibleQuandAucunDossier")}
           </Typo>
         </>
       ) : null}
 
       <Feuille
         visible={confirmation}
-        titre={`Clôturer ${libelleDeliberation(deliberation)} ?`}
+        titre={t("cloturer", { libelleDeliberation: libelleDeliberation(deliberation) })}
         onFermer={() => setConfirmation(false)}
       >
         <Typo style="corps">
-          Les résultats retenus deviennent définitifs et les acquis sont
-          enregistrés. Seule une réouverture autorisée par le président
-          permettra de les modifier.
+          {t("resultatsRetenusDeviennentDefinitifs")}
         </Typo>
         <Bouton
-          libelle="Valider et clôturer"
+          libelle={t("validerCloturer")}
           chargement={cloture.isPending}
           onPress={() => cloture.mutate()}
         />
         <Bouton
-          libelle="Annuler"
+          libelle={t("annuler")}
           variante="secondaire"
           onPress={() => setConfirmation(false)}
         />

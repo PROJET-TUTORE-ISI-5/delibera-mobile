@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
+import { useTranslations } from "use-intl";
 
+import { traducteurDe } from "@/i18n/traducteur";
 import { BadgeDecision } from "@/composants/badge-decision";
 import { LigneDossier } from "@/composants/lignes";
 import {
@@ -32,6 +34,7 @@ import {
   peutSurDeliberation,
   type Habilitations,
 } from "@/lib/permissions";
+import { ETATS_DECISION } from "@/modules/deliberation/libelles";
 import {
   confirmerEnLot,
   filtrerSituations,
@@ -57,19 +60,29 @@ import type {
 import { useMoi, useSession } from "@/modules/securite/session";
 
 /** Les cinq compteurs de la maquette, dans son ordre et ses couleurs (état retenu). */
-const COMPTEURS: { libelle: string; ton: Ton; etats: EtatDecision[] }[] = [
-  { libelle: "Admis", ton: "vert", etats: ["ADMIS", "ADMIS_APRES_RATTRAPAGE"] },
-  { libelle: "À délibérer", ton: "orange", etats: ["A_DELIBERER"] },
-  { libelle: "Ajourné", ton: "rouge", etats: ["AJOURNE"] },
-  { libelle: "Sous condition", ton: "orange", etats: ["SOUS_CONDITION"] },
-  { libelle: "Bloqué pour dette", ton: "violet", etats: ["BLOQUE_POUR_DETTE"] },
-];
+const COMPTEURS: { readonly libelle: string; ton: Ton; etats: EtatDecision[] }[] = (
+  [
+    ["vert", ["ADMIS", "ADMIS_APRES_RATTRAPAGE"]],
+    ["orange", ["A_DELIBERER"]],
+    ["rouge", ["AJOURNE"]],
+    ["orange", ["SOUS_CONDITION"]],
+    ["violet", ["BLOQUE_POUR_DETTE"]],
+  ] as const
+).map(([ton, etats]) => ({
+  ton,
+  etats: [...etats],
+  // Libellé du premier état, lu à l'affichage (langue courante).
+  get libelle() {
+    return ETATS_DECISION[etats[0]].libelle;
+  },
+}));
 
 /** Alerte d'une ligne : cas critique (et s'il attend le jury), notes manquantes. */
 function alerte(s: SituationVue): string | undefined {
+  const t = traducteurDe("seance");
   if (estCasCritique(s))
-    return estNonStatue(s) ? "Cas critique · non statué" : "Cas critique";
-  if (s.incomplete) return "Notes manquantes";
+    return estNonStatue(s) ? t("casCritiqueNonStatue") : t("casCritique");
+  if (s.incomplete) return t("notesManquantes");
   return undefined;
 }
 
@@ -103,19 +116,20 @@ export function onglets(
   d: DeliberationVue,
   h: Habilitations,
 ): { valeur: Onglet; libelle: string }[] {
+  const t = traducteurDe("seance");
   const ouverte = d.statut === "EN_SEANCE" || d.statut === "ROUVERTE";
   const president = qualiteDans(h, d.id) === "PRESIDENT";
   const liste: { valeur: Onglet; libelle: string }[] = [];
-  if (gestion(h)) liste.push({ valeur: "cycle", libelle: "Cycle de vie" });
+  if (gestion(h)) liste.push({ valeur: "cycle", libelle: t("cycleVie") });
   liste.push({ valeur: "suivi", libelle: "Suivi" });
   if (ouverte && peutSurDeliberation(h, "DELIB_VALIDER", d.id))
-    liste.push({ valeur: "synthese", libelle: "Synthèse" });
+    liste.push({ valeur: "synthese", libelle: t("synthese") });
   if (
     president &&
     d.statut !== "EN_PREPARATION" &&
     d.statut !== "PRE_DELIBEREE"
   ) {
-    liste.push({ valeur: "proces-verbaux", libelle: "Procès-verbaux" });
+    liste.push({ valeur: "proces-verbaux", libelle: t("procesVerbaux") });
   }
   const apresCloture = d.statut === "CLOTUREE" || d.statut === "ROUVERTE";
   if (
@@ -123,7 +137,7 @@ export function onglets(
     (aUneDesPermissions(h, ["RECLAMATION_TRAITER"]) ||
       peutSurDeliberation(h, "REOUVERTURE_AUTORISER", d.id))
   ) {
-    liste.push({ valeur: "reclamations", libelle: "Réclamations" });
+    liste.push({ valeur: "reclamations", libelle: t("reclamations") });
   }
   if (president || aUneDesPermissions(h, ["STATS_CONSULTER"]))
     liste.push({ valeur: "statistiques", libelle: "Statistiques" });
@@ -151,6 +165,7 @@ export function ongletParDefaut(d: DeliberationVue, h: Habilitations): Onglet {
  * Cas critiques / Non statués, recherche et filière, puis confirmation en lot avec un motif commun.
  */
 export default function TableauDeBord() {
+  const t = useTranslations("seance");
   const { id, onglet: ongletDemande } = useLocalSearchParams<{
     id: string;
     onglet?: string;
@@ -238,7 +253,7 @@ export default function TableauDeBord() {
 
   function confirmer() {
     if (!motif.trim()) {
-      setErreurLot("Le motif est obligatoire.");
+      setErreurLot(t("motifObligatoire"));
       return;
     }
     setErreurLot(null);
@@ -255,16 +270,16 @@ export default function TableauDeBord() {
           Motif commun<Text className="text-destructive"> *</Text>
         </Typo>
         <ZoneTexte
-          libelle="Motif commun"
+          libelle={t("motifCommun")}
           value={motif}
           onChangeText={setMotif}
           erreur={erreurLot ?? undefined}
         />
         <Typo style="petit">
-          Les dossiers à délibérer, ou déjà décidés, se tranchent un par un.
+          {t("dossiersDelibererOuDeja")}
         </Typo>
         <Bouton
-          libelle={`Confirmer ${nb === 1 ? "la proposition" : `les ${nb} propositions`}`}
+          libelle={t("confirmerPropositions", { n: nb })}
           onPress={confirmer}
           chargement={lot.isPending}
         />
@@ -274,7 +289,7 @@ export default function TableauDeBord() {
   return (
     <Ecran
       entete={{
-        titre: d ? libelleDeliberation(d) : "Tableau de bord",
+        titre: d ? libelleDeliberation(d) : t("tableauBord"),
         sousTitre: d ? sousTitreDeliberation(d) : undefined,
       }}
       pied={pied}
@@ -372,12 +387,12 @@ export default function TableauDeBord() {
               { valeur: "tous", libelle: "Tous", nombre: toutes.length },
               {
                 valeur: "critiques",
-                libelle: "Cas critiques",
+                libelle: t("casCritiques"),
                 nombre: toutes.filter(estCasCritique).length,
               },
               {
                 valeur: "non-statues",
-                libelle: "Non statués",
+                libelle: t("nonStatues"),
                 nombre: toutes.filter(estNonStatue).length,
               },
             ]}
@@ -391,14 +406,14 @@ export default function TableauDeBord() {
             <View className="flex-row gap-2">
               <View className="flex-1">
                 <Recherche
-                  indication="Matricule ou nom"
+                  indication={t("matriculeOuNom")}
                   value={texte}
                   onChangeText={setTexte}
                 />
               </View>
               {filieres.length > 1 ? (
                 <Puce
-                  libelle={filiere ?? "Filière"}
+                  libelle={filiere ?? t("filiere")}
                   selectionnee={filiere !== null || choixFiliere}
                   onPress={() => setChoixFiliere((v) => !v)}
                 />
@@ -413,7 +428,7 @@ export default function TableauDeBord() {
                 {[null, ...filieres].map((f) => (
                   <Puce
                     key={f ?? "toutes"}
-                    libelle={f ?? "Toutes les filières"}
+                    libelle={f ?? t("toutesFilieres")}
                     selectionnee={filiere === f}
                     onPress={() => {
                       setFiliere(f);
@@ -430,7 +445,7 @@ export default function TableauDeBord() {
           <View className="flex-row items-center justify-between">
             <Typo style="section" accessibilityLiveRegion="polite">
               {enSelection
-                ? `${nb} sélectionné${pluriel}`
+                ? t("selectionne", { nb, pluriel })
                 : `${lignes.length} dossier${lignes.length > 1 ? "s" : ""}`}
             </Typo>
             {peutStatuer ? (
@@ -443,7 +458,7 @@ export default function TableauDeBord() {
                 }}
               >
                 <Typo style="libelle" couleur="lien">
-                  {enSelection ? "Annuler" : "Sélectionner"}
+                  {enSelection ? "Annuler" : t("selectionner")}
                 </Typo>
               </Pressable>
             ) : null}
@@ -451,20 +466,18 @@ export default function TableauDeBord() {
         ) : null}
         {enSelection ? (
           <Typo style="petit">
-            Seules les propositions non statuées, hors « À délibérer », se
-            confirment en lot.
+            {t("seulesPropositionsNonStatuees")}
           </Typo>
         ) : null}
         {lot.isSuccess && !enSelection ? (
           <Alerte ton="info">
-            {lot.data} proposition{lot.data > 1 ? "s" : ""} confirmée
-            {lot.data > 1 ? "s" : ""}.
+            {t("propositionsConfirmees", { n: lot.data })}
           </Alerte>
         ) : null}
         {situations.data && lignes.length === 0 ? (
           <EtatVide
-            titre="Aucun dossier"
-            description="Aucun dossier ne correspond à ce filtre ou à cette recherche."
+            titre={t("aucunDossier")}
+            description={t("aucunDossierCorrespondFiltre")}
           />
         ) : null}
 
@@ -475,7 +488,7 @@ export default function TableauDeBord() {
             etat={<BadgeDecision etat={s.etatRetenu} />}
             identite={[s.matricule, s.filiere].filter(Boolean).join(" · ")}
             // Crédits calculés par l'API (BNF02) ; pas d'écart au seuil (non fourni par l'API).
-            credits={`${s.creditsAnnuels} crédits`}
+            credits={t("credits", { creditsAnnuels: s.creditsAnnuels })}
             alerte={alerte(s)}
             selection={
               enSelection

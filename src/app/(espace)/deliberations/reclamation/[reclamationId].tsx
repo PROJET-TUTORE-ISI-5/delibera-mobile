@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import { TitreCarte } from "@/composants/seance";
 import {
@@ -50,6 +51,7 @@ function Champ({
  * demande de réouverture du gestionnaire et, pour le président du jury, son autorisation motivée.
  */
 export default function Reclamation() {
+  const t = useTranslations("seance");
   const { reclamationId, deliberation: idDeliberation } = useLocalSearchParams<{
     reclamationId: string;
     deliberation: string;
@@ -92,7 +94,7 @@ export default function Reclamation() {
 
   function autoriser() {
     if (!motif.trim()) {
-      setErreur("Le motif de l’autorisation est obligatoire.");
+      setErreur(t("motifAutorisationObligatoire"));
       return;
     }
     setErreur(null);
@@ -102,7 +104,7 @@ export default function Reclamation() {
   return (
     <Ecran
       entete={{
-        titre: r?.numero ?? "Réclamation",
+        titre: r?.numero ?? t("reclamation"),
         sousTitre: r ? `${r.prenom} ${r.nom} · ${r.matricule}` : undefined,
       }}
     >
@@ -114,38 +116,38 @@ export default function Reclamation() {
         />
       ) : null}
       {reclamations.data && !r ? (
-        <MessageErreur message="Cette réclamation est introuvable." />
+        <MessageErreur message={t("reclamationIntrouvable")} />
       ) : null}
 
       {r ? (
         <>
           <Carte>
-            <Champ libelle="Statut">
+            <Champ libelle={t("statut")}>
               <Pastille
                 libelle={STATUTS_RECLAMATION[r.statut].libelle}
                 ton={STATUTS_RECLAMATION[r.statut].ton}
               />
             </Champ>
-            <Champ libelle="Objet">
+            <Champ libelle={t("objet")}>
               <Typo style="corps" couleur="primaire">
                 {r.objet}
               </Typo>
             </Champ>
-            <Champ libelle="Déposée">
+            <Champ libelle={t("deposee")}>
               <Typo style="corps" couleur="primaire">
                 {dateNumerique(r.dateDepot)},{" "}
-                {r.statut === "HORS_DELAI" ? "hors délai" : "dans le délai"}
+                {r.statut === "HORS_DELAI" ? t("horsDelai") : t("dansDelai")}
               </Typo>
             </Champ>
             {r.enregistreePar ? (
-              <Champ libelle="Enregistrée par">
+              <Champ libelle={t("enregistree")}>
                 <Typo style="corps" couleur="primaire">
                   {r.enregistreePar}
                 </Typo>
               </Champ>
             ) : null}
             {r.issue ? (
-              <Champ libelle="Issue">
+              <Champ libelle={t("issue")}>
                 <Typo style="corps" couleur="primaire">
                   {r.issue}
                 </Typo>
@@ -155,46 +157,45 @@ export default function Reclamation() {
 
           {r.motifDemande ? (
             <View className="gap-2 rounded-card bg-status-warning-soft p-4">
-              <TitreCarte>Demande de réouverture</TitreCarte>
+              <TitreCarte>{t("demandeReouverture")}</TitreCarte>
               <Typo style="petit" couleur="orange">
-                {r.demandeePar ?? "Le gestionnaire"} (gestionnaire)
-                {r.dateDemande ? `, le ${dateNumerique(r.dateDemande)}` : ""}
+                {r.demandeePar ? t("demandeePar", { nom: r.demandeePar }) : t("gestionnaire")}
+                {r.dateDemande ? t("le", { dateNumerique: dateNumerique(r.dateDemande) }) : ""}
               </Typo>
               <Typo style="corps" couleur="orange">
-                « {r.motifDemande} »
+                {t("citation", { texte: r.motifDemande ?? "" })}
               </Typo>
             </View>
           ) : null}
 
           {r.dateReouverture ? (
             <Alerte ton="info">
-              Réouverture autorisée par{" "}
-              {r.autoriseePar ?? "le président du jury"} le{" "}
-              {dateNumerique(r.dateReouverture)}
-              {r.motifReouverture ? ` : « ${r.motifReouverture} »` : ""}.
+              {t("reouvertureAutoriseePar", {
+                nom: r.autoriseePar ?? t("presidentJury"),
+                date: dateNumerique(r.dateReouverture),
+                motif: r.motifReouverture || "aucun",
+              })}
             </Alerte>
           ) : null}
 
           {peutAutoriser ? (
             <Carte>
-              <TitreCarte>Autoriser la réouverture</TitreCarte>
+              <TitreCarte>{t("autoriserReouverture")}</TitreCarte>
               <Typo style="libelle">
-                Motif de l’autorisation
+                {t("motifAutorisation")}
                 <Text className="text-destructive"> *</Text>
               </Typo>
               <ZoneTexte
-                libelle="Motif de l’autorisation"
+                libelle={t("motifAutorisation")}
                 value={motif}
                 onChangeText={setMotif}
                 erreur={erreur ?? undefined}
               />
               <Typo style="petit">
-                La délibération passera « Rouverte » : le jury pourra statuer,
-                relever ou recalculer. La nouvelle clôture effacera la
-                publication et le délai de réclamation repartira.
+                {t("passeraRouverte")}
               </Typo>
               <Bouton
-                libelle="Autoriser la réouverture"
+                libelle={t("autoriserReouverture")}
                 chargement={autorisation.isPending}
                 onPress={autoriser}
               />

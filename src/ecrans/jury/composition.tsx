@@ -1,13 +1,16 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
+import { useTranslations } from "use-intl";
 
+import { traducteurDe } from "@/i18n/traducteur";
 import { Alerte, Carte, Pastille, Typo } from "@/composants/ui";
 import { jourMois } from "@/lib/format";
 import type { MembreJuryVue } from "@/modules/deliberation/types";
 
 /** Nom affiché d'un membre ; l'API renvoie null pour un compte qu'elle ne sait plus nommer. */
 export function nomMembre(m: MembreJuryVue): string {
-  return m.nomComplet ?? `Compte n° ${m.utilisateurId}`;
+  const t = traducteurDe("seance");
+  return m.nomComplet ?? t("compte", { utilisateurId: m.utilisateurId });
 }
 
 /** Initiales de l'avatar : « Aline Abena » -> « AA ». */
@@ -33,6 +36,7 @@ export function LignePersonne({
   /** Remplace « Désignation le … » (personne ajoutée, pas encore enregistrée). */
   detail?: string;
 }) {
+  const t = useTranslations("seance");
   const nom = nomMembre(membre);
   return (
     <View className="flex-row items-center gap-3 border-t border-border py-2.5">
@@ -51,13 +55,13 @@ export function LignePersonne({
         </Typo>
         {/* « désigné(e) » : le genre n'est pas connu ; tournure neutre. */}
         <Typo style="petit">
-          {detail ?? `Désignation le ${jourMois(membre.dateDesignation)}`}
+          {detail ?? t("designation", { jourMois: jourMois(membre.dateDesignation) })}
         </Typo>
       </View>
       {!membre.compteActif ? (
-        <Pastille libelle="Compte inactif" ton="rouge" />
+        <Pastille libelle={t("compteInactif")} ton="rouge" />
       ) : membre.qualite === "PRESIDENT" ? (
-        <Pastille libelle="Président" ton="bleu" />
+        <Pastille libelle={t("president")} ton="bleu" />
       ) : null}
       {action}
     </View>
@@ -74,6 +78,7 @@ export function membresInactifs(jury: MembreJuryVue[]): MembreJuryVue[] {
  * inactifs, président, membres. La modification se fait dans l'espace Jurys (JURY_CONSTITUER).
  */
 export function CompositionJury({ jury }: { jury: MembreJuryVue[] }) {
+  const t = useTranslations("seance");
   const president = jury.filter((m) => m.qualite === "PRESIDENT");
   const membres = jury.filter((m) => m.qualite === "MEMBRE");
   const inactifs = membresInactifs(jury);
@@ -81,7 +86,7 @@ export function CompositionJury({ jury }: { jury: MembreJuryVue[] }) {
   if (jury.length === 0) {
     return (
       <Alerte ton="neutre">
-        Le jury de cette délibération n’est pas encore constitué.
+        {t("juryDeliberationEncoreConstitue")}
       </Alerte>
     );
   }
@@ -91,13 +96,13 @@ export function CompositionJury({ jury }: { jury: MembreJuryVue[] }) {
       {inactifs.length > 0 ? (
         <Alerte ton="avertissement">
           {inactifs.length === 1
-            ? `${nomMembre(inactifs[0])} a un compte désactivé : à remplacer avant la séance.`
-            : `${inactifs.length} membres ont un compte désactivé : à remplacer avant la séance.`}
+            ? t("compteDesactiveRemplacerAvant", { nomMembre: nomMembre(inactifs[0]) })
+            : t("membresOntCompteDesactive2", { length: inactifs.length })}
         </Alerte>
       ) : null}
       <Carte className="gap-0">
         <Typo style="intertitre" className="pb-1">
-          Président
+          {t("president")}
         </Typo>
         {president.map((m) => (
           <LignePersonne key={m.utilisateurId} membre={m} />

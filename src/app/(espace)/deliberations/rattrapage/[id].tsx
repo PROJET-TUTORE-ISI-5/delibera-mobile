@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { TextInput, View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import {
   Alerte,
@@ -85,20 +86,21 @@ function LigneSaisie({
   modifiable: boolean;
   onChange: (texte: string) => void;
 }) {
+  const tx = useTranslations("seance");
   const couleurs = useCouleurs();
   const [focus, setFocus] = useState(false);
   const lue = brouillon === undefined ? undefined : lireNote(brouillon);
   const invalide = lue === "invalide";
   const enAttente = brouillon !== undefined;
   const etat = invalide
-    ? "Entre 0 et 20"
+    ? tx("entre020")
     : enAttente
-      ? "Non enregistrée"
+      ? tx("nonEnregistree")
       : ligne.etat === "ABSENTE"
         ? "Absence"
         : ligne.etat === "SAISIE"
-          ? "Enregistrée"
-          : "À saisir";
+          ? tx("enregistreeQ2")
+          : tx("saisir");
   const valeur =
     brouillon ??
     (ligne.noteRattrapage !== null ? note(ligne.noteRattrapage) : "");
@@ -121,13 +123,13 @@ function LigneSaisie({
           Session normale :{" "}
           {ligne.noteSessionNormale !== null
             ? note(ligne.noteSessionNormale)
-            : "incomplète"}
+            : tx("incomplete")}
         </Typo>
       </View>
       <View className="items-end gap-1">
         {saisissable ? (
           <TextInput
-            accessibilityLabel={`Note de rattrapage de ${nomDe(ligne)}, ${ligne.codeEC}`}
+            accessibilityLabel={tx("noteRattrapage", { nomDe: nomDe(ligne), codeEC: ligne.codeEC })}
             accessibilityHint={etat}
             value={valeur}
             onChangeText={onChange}
@@ -176,28 +178,29 @@ function CarteSignalee({
   confirmer: () => void;
   exclure: () => void;
 }) {
+  const tx = useTranslations("seance");
   const confirmee = ligne.etat === "CONFIRMEE";
   return (
     <Carte>
       <View className="flex-row items-center justify-between gap-2">
         <Typo style="intertitre">{nomDe(ligne)}</Typo>
         <Pastille
-          libelle={confirmee ? "Confirmée" : "Signalée"}
+          libelle={confirmee ? tx("confirmee") : tx("signalee")}
           ton={confirmee ? "bleu" : "orange"}
         />
       </View>
       <Typo style="petit">{ecDe(ligne)}</Typo>
       <View className="flex-row gap-6">
         <View className="gap-0.5">
-          <Typo style="petit">Session normale</Typo>
+          <Typo style="petit">{tx("sessionNormale")}</Typo>
           <Typo style="libelle-grand" couleur="primaire">
             {ligne.noteSessionNormale !== null
-              ? `${note(ligne.noteSessionNormale)} (validé)`
+              ? tx("valide", { note: note(ligne.noteSessionNormale) })
               : "—"}
           </Typo>
         </View>
         <View className="gap-0.5">
-          <Typo style="petit">Rattrapage</Typo>
+          <Typo style="petit">{tx("rattrapage")}</Typo>
           <Typo style="libelle-grand" couleur="primaire">
             {ligne.noteRattrapage !== null
               ? note(ligne.noteRattrapage)
@@ -210,7 +213,7 @@ function CarteSignalee({
           {!confirmee ? (
             <View className="flex-1">
               <Bouton
-                libelle="Confirmer"
+                libelle={tx("confirmer")}
                 variante="secondaire"
                 disabled={occupe}
                 onPress={confirmer}
@@ -219,7 +222,7 @@ function CarteSignalee({
           ) : null}
           <View className="flex-1">
             <Bouton
-              libelle="Exclure"
+              libelle={tx("exclure")}
               variante="danger"
               disabled={occupe}
               onPress={exclure}
@@ -236,6 +239,7 @@ function CarteSignalee({
  * 0032 de l'API) : compteurs, saisie groupée (toutes les notes ou aucune), notes signalées.
  */
 export default function Rattrapage() {
+  const tx = useTranslations("seance");
   const { id, vue: vueDemandee } = useLocalSearchParams<{
     id: string;
     vue?: string;
@@ -341,13 +345,13 @@ export default function Rattrapage() {
               accessibilityLiveRegion="polite"
             >
               {enAttente === 1
-                ? "1 note non enregistrée"
-                : `${enAttente} notes non enregistrées`}
+                ? tx("t1NoteNonEnregistree")
+                : tx("notesNonEnregistrees", { enAttente })}
             </Typo>
-            <Typo style="petit">Toutes ou aucune : 500 au plus</Typo>
+            <Typo style="petit">{tx("toutesOuAucune500")}</Typo>
           </View>
           <Bouton
-            libelle="Enregistrer"
+            libelle={tx("enregistrer")}
             chargement={saisie.isPending}
             disabled={bloquee || enAttente > 500}
             onPress={() => saisie.mutate()}
@@ -364,7 +368,7 @@ export default function Rattrapage() {
   return (
     <Ecran
       entete={{
-        titre: "Résultats de rattrapage",
+        titre: tx("resultatsRattrapage"),
         sousTitre: d
           ? `${libelleDeliberation(d)} · ${STATUTS_DELIBERATION[d.statut].libelle.toLowerCase()}`
           : undefined,
@@ -383,24 +387,24 @@ export default function Rattrapage() {
         <>
           {!r.calculDisponible ? (
             <Alerte ton="neutre">
-              Lancez la pré-délibération : les notes attendues en découlent.
+              {tx("lancezPreDeliberationNotes")}
             </Alerte>
           ) : null}
           {!r.modifiable ? (
             <Alerte ton="neutre">
-              La séance est ouverte : le rattrapage se consulte seulement.
+              {tx("seanceOuverteRattrapageSe")}
             </Alerte>
           ) : null}
           {vue !== "signalees" ? (
             <View className="gap-2">
               <View className="flex-row gap-2">
-                <Compteur libelle="Attendues" nombre={c.attendues} />
-                <Compteur libelle="Saisies" nombre={c.saisies} />
-                <Compteur libelle="Absence" nombre={c.absences} />
+                <Compteur libelle={tx("attendues")} nombre={c.attendues} />
+                <Compteur libelle={tx("saisies")} nombre={c.saisies} />
+                <Compteur libelle={tx("absence")} nombre={c.absences} />
               </View>
               <View className="flex-row gap-2">
-                <Compteur libelle="À saisir" nombre={c.aSaisir} alerte />
-                <Compteur libelle="Signalées" nombre={c.signalees} alerte />
+                <Compteur libelle={tx("saisir")} nombre={c.aSaisir} alerte />
+                <Compteur libelle={tx("signalees")} nombre={c.signalees} alerte />
                 <View className="flex-1" />
               </View>
             </View>
@@ -408,10 +412,10 @@ export default function Rattrapage() {
           <Segmente
             segments={[
               { valeur: "tous", libelle: "Tous", nombre: c.attendues },
-              { valeur: "a-saisir", libelle: "À saisir", nombre: c.aSaisir },
+              { valeur: "a-saisir", libelle: tx("saisir"), nombre: c.aSaisir },
               {
                 valeur: "signalees",
-                libelle: "Signalées",
+                libelle: tx("signalees"),
                 nombre: c.signalees,
               },
             ]}
@@ -420,8 +424,7 @@ export default function Rattrapage() {
           />
           {vue === "signalees" && lignes.length > 0 ? (
             <Alerte ton="info">
-              Note de rattrapage sur un EC déjà validé en session normale. Sans
-              action, elle remplace la note de session normale.
+              {tx("noteRattrapageEcDeja")}
             </Alerte>
           ) : null}
           {signalement.isError ? (
@@ -431,10 +434,10 @@ export default function Rattrapage() {
             <EtatVide
               titre={
                 vue === "signalees"
-                  ? "Aucune note signalée"
+                  ? tx("aucuneNoteSignalee")
                   : vue === "a-saisir"
-                    ? "Rien à saisir"
-                    : "Aucune note attendue"
+                    ? tx("rienSaisir")
+                    : tx("aucuneNoteAttendue")
               }
             />
           ) : null}
@@ -462,8 +465,7 @@ export default function Rattrapage() {
           )}
           {vue === "signalees" && lignes.length > 0 ? (
             <Typo style="petit">
-              Exclure désactive la note sans la remplacer : le calcul reprend la
-              session normale. Chaque choix est journalisé.
+              {tx("exclureDesactiveNoteSans")}
             </Typo>
           ) : null}
         </>
@@ -471,15 +473,14 @@ export default function Rattrapage() {
 
       <Feuille
         visible={aExclure !== null}
-        titre={aExclure ? `Exclure la note de ${nomDe(aExclure)} ?` : ""}
+        titre={aExclure ? tx("exclureNoteQ2", { nomDe: nomDe(aExclure) }) : ""}
         onFermer={() => setAExclure(null)}
       >
         <Typo style="corps">
-          La note de rattrapage est désactivée ; le calcul reprend la note de
-          session normale.
+          {tx("noteRattrapageDesactivee")}
         </Typo>
         <Bouton
-          libelle="Exclure la note"
+          libelle={tx("exclureNote")}
           variante="danger"
           chargement={signalement.isPending}
           onPress={() =>
@@ -488,7 +489,7 @@ export default function Rattrapage() {
           }
         />
         <Bouton
-          libelle="Annuler"
+          libelle={tx("annuler")}
           variante="secondaire"
           onPress={() => setAExclure(null)}
         />

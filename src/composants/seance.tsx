@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 
 import { classes, Typo, type CouleurTexte, type Ton } from "./ui";
+import { traduire } from "@/i18n/traducteur";
 
 /**
  * Composants de la séance du jury (maquette « 2 · Séance du jury ») : jauge des crédits, grands
@@ -61,7 +62,7 @@ export function JaugeCredits({
 }) {
   const [largeur, setLargeur] = useState(0);
   const x = (valeur: number) => (Math.min(Math.max(valeur, 0), max) / max) * largeur;
-  const description = `${credits} crédits sur ${max} ; seuil ${seuil}${seuilLimite !== null ? `, seuil limite ${seuilLimite}` : ""}`;
+  const description = traduire("seance.jauge", { credits, max, seuil, limite: seuilLimite ?? "aucun" });
 
   return (
     <View

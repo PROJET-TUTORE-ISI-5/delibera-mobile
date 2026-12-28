@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { View } from "react-native";
+import { useTranslations } from "use-intl";
 
+import { traducteurDe } from "@/i18n/traducteur";
 import {
   LigneListe,
   Alerte,
@@ -25,19 +27,20 @@ import type {
 import { useSession } from "@/modules/securite/session";
 
 /** Les quatre compteurs de la maquette ; « Rejetée » compte aussi les réclamations hors délai. */
-const COMPTEURS: { libelle: string; statuts: StatutReclamation[] }[] = [
-  { libelle: "Reçue", statuts: ["RECUE"] },
-  { libelle: "En cours", statuts: ["EN_INSTRUCTION"] },
-  { libelle: "Acceptée", statuts: ["ACCEPTEE"] },
-  { libelle: "Rejetée", statuts: ["REJETEE", "HORS_DELAI"] },
+const COMPTEURS: { cle: "RECUE" | "EN_COURS" | "ACCEPTEE" | "REJETEE"; statuts: StatutReclamation[] }[] = [
+  { cle: "RECUE", statuts: ["RECUE"] },
+  { cle: "EN_COURS", statuts: ["EN_INSTRUCTION"] },
+  { cle: "ACCEPTEE", statuts: ["ACCEPTEE"] },
+  { cle: "REJETEE", statuts: ["REJETEE", "HORS_DELAI"] },
 ];
 
 /** Dernière ligne d'une réclamation : ce qui attend, ou son issue. */
 function suite(r: ReclamationVue): string | undefined {
-  if (demandeEnAttente(r)) return "Réouverture demandée : à autoriser";
-  if (r.dateReouverture) return "Réouverture autorisée";
+  const t = traducteurDe("seance");
+  if (demandeEnAttente(r)) return t("reouvertureDemandeeAutoriser");
+  if (r.dateReouverture) return t("reouvertureAutorisee");
   if (r.issue)
-    return `Close : ${r.issue.charAt(0).toLowerCase()}${r.issue.slice(1)}`;
+    return t("closeIssue", { issue: `${r.issue.charAt(0).toLowerCase()}${r.issue.slice(1)}` });
   return undefined;
 }
 
@@ -57,6 +60,7 @@ export function OngletReclamations({
 }: {
   deliberation: DeliberationVue;
 }) {
+  const t = useTranslations("seance");
   const { appeler } = useSession();
   const reclamations = useQuery({
     queryKey: ["deliberation", deliberation.id, "reclamations"],
@@ -88,13 +92,13 @@ export function OngletReclamations({
             ).length;
             return (
               <View
-                key={c.libelle}
+                key={c.cle}
                 className="flex-1 gap-0.5 rounded-row border border-border bg-bg-surface p-2.5"
                 accessible
-                accessibilityLabel={`${c.libelle} : ${n}`}
+                accessibilityLabel={t("partEtat", { libelle: t(`reclamationsCompteurs.${c.cle}`), n })}
               >
                 <Typo style="titre">{n}</Typo>
-                <Typo style="petit">{c.libelle}</Typo>
+                <Typo style="petit">{t(`reclamationsCompteurs.${c.cle}`)}</Typo>
               </View>
             );
           })}
@@ -102,8 +106,8 @@ export function OngletReclamations({
       ) : null}
       {reclamations.data?.length === 0 ? (
         <EtatVide
-          titre="Aucune réclamation"
-          description="Les réclamations s’enregistrent sur le site web."
+          titre={t("aucuneReclamation")}
+          description={t("reclamationsEnregistrentSiteWeb")}
         />
       ) : null}
       {reclamations.data?.map((r) => {
@@ -122,9 +126,11 @@ export function OngletReclamations({
               <Pastille libelle={statut.libelle} ton={statut.ton} />
             </View>
             <Typo style="petit">
-              {r.prenom} {r.nom} ·{" "}
-              {r.ec ? r.ec.split(" ")[0] : "décision du jury"} · déposée le{" "}
-              {jourMois(r.dateDepot)}
+              {t("deposeeLe", {
+                etudiant: `${r.prenom} ${r.nom}`,
+                objet: r.ec ? r.ec.split(" ")[0] : t("decisionJury2"),
+                date: jourMois(r.dateDepot),
+              })}
             </Typo>
             {fin ? <Typo style="corps">{fin}</Typo> : null}
           </LigneListe>

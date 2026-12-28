@@ -1,3 +1,5 @@
+import { traduire } from "@/i18n/traducteur";
+
 import type { DeliberationVue } from "./types";
 
 /**
@@ -20,7 +22,6 @@ export function etatJury(
 export function texteComposition(d: Pick<DeliberationVue, "jury">): string {
   const presidents = d.jury.filter((m) => m.qualite === "PRESIDENT").length;
   const membres = d.jury.length - presidents;
-  if (d.jury.length === 0) return "aucun membre";
-  const p = presidents > 0 ? `${presidents} président` : "sans président";
-  return `${p}, ${membres} membre${membres > 1 ? "s" : ""}`;
+  if (d.jury.length === 0) return traduire("deliberation.jurys.aucunMembre");
+  return traduire("deliberation.jurys.composition", { presidents, membres });
 }

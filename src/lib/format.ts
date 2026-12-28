@@ -89,12 +89,22 @@ export function aujourdhuiIso(maintenant = new Date()): string {
   return `${maintenant.getFullYear()}-${deux(maintenant.getMonth() + 1)}-${deux(maintenant.getDate())}`;
 }
 
-/** Note : « 8,50 ». */
-export function note(valeur: number): string {
-  return valeur.toLocaleString(LOCALES[langueCourante()], {
+/** Note : « 8,50 » (« 8.50 » en anglais) ; `langue` pour une donnée envoyée à l'API, en français. */
+export function note(valeur: number, langue: Langue = langueCourante()): string {
+  return valeur.toLocaleString(LOCALES[langue], {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+}
+
+/** Nombre décimal tel que l'API le donne : « 12,5 » (« 12.5 » en anglais). */
+export function nombre(valeur: number): string {
+  return valeur.toLocaleString(LOCALES[langueCourante()], { maximumFractionDigits: 2 });
+}
+
+/** Pourcentage déjà calculé par l'API : « 58,4 % » (« 58.4% » en anglais). */
+export function pourcentage(valeur: number): string {
+  return langueCourante() === "fr" ? `${nombre(valeur)} %` : `${nombre(valeur)}%`;
 }
 
 /** Écart au seuil, fourni par l'API : « −2 », « +7 », « 0 » (signe moins typographique). */

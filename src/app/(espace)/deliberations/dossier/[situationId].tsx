@@ -5,7 +5,13 @@ import { ScrollView, Text, View } from "react-native";
 
 import { BadgeDecision } from "@/composants/badge-decision";
 import { ActionsPdf } from "@/composants/pdf";
-import { ChiffreDossier, couleurDuTon, JaugeCredits, LigneSeparee, TitreCarte } from "@/composants/seance";
+import {
+  ChiffreDossier,
+  couleurDuTon,
+  JaugeCredits,
+  LigneSeparee,
+  TitreCarte,
+} from "@/composants/seance";
 import {
   Alerte,
   Bouton,
@@ -23,9 +29,16 @@ import {
 import { ErreurApi, messageErreur } from "@/lib/api/probleme";
 import { credits, jourMois, note } from "@/lib/format";
 import { peutSurDeliberation } from "@/lib/permissions";
-import { lireDeliberation, lireDossier, relever } from "@/modules/deliberation/api";
+import {
+  lireDeliberation,
+  lireDossier,
+  relever,
+} from "@/modules/deliberation/api";
 import { lireReleve } from "@/modules/documents/api";
-import { controlerRelevement, lireNoteRelevee } from "@/modules/deliberation/decision";
+import {
+  controlerRelevement,
+  lireNoteRelevee,
+} from "@/modules/deliberation/decision";
 import { ETATS_DECISION } from "@/modules/deliberation/libelles";
 import { seuilCommun } from "@/modules/deliberation/reperes";
 import type { DossierVue, ECVue } from "@/modules/deliberation/types";
@@ -58,20 +71,37 @@ function Relevement({
   const [ecAutre, setEcAutre] = useState<number | null>(null);
   const [saisieNote, setSaisieNote] = useState("");
   const [motif, setMotif] = useState("");
-  const [erreurs, setErreurs] = useState<{ note?: string; motif?: string; general?: string }>({});
+  const [erreurs, setErreurs] = useState<{
+    note?: string;
+    motif?: string;
+    general?: string;
+  }>({});
   const options = dossier.options;
 
   const envoi = useMutation({
-    mutationFn: ({ resultatEcId, nouvelleNote }: { resultatEcId: number; nouvelleNote: number }) =>
-      relever(appeler, resultatEcId, { nouvelleNote, motif: motif.trim(), verrou: dossier.situation.verrou }),
+    mutationFn: ({
+      resultatEcId,
+      nouvelleNote,
+    }: {
+      resultatEcId: number;
+      nouvelleNote: number;
+    }) =>
+      relever(appeler, resultatEcId, {
+        nouvelleNote,
+        motif: motif.trim(),
+        verrou: dossier.situation.verrou,
+      }),
     onSuccess: (nouveau) => {
       client.invalidateQueries({ queryKey: ["dossier"] });
-      client.invalidateQueries({ queryKey: ["deliberation", dossier.deliberationId] });
+      client.invalidateQueries({
+        queryKey: ["deliberation", dossier.deliberationId],
+      });
       // Le relèvement crée une nouvelle version : on l'ouvre (l'ancienne reste consultable).
       router.replace(`/deliberations/dossier/${nouveau.situation.id}`);
     },
     onError: (e) => {
-      if (e instanceof ErreurApi && e.code === "MODIFICATION_CONCURRENTE") surConflit();
+      if (e instanceof ErreurApi && e.code === "MODIFICATION_CONCURRENTE")
+        surConflit();
       setErreurs({ general: messageErreur(e) });
     },
   });
@@ -87,22 +117,31 @@ function Relevement({
     if (choix.type === "option") {
       const option = options.find((o) => o.resultatEcId === choix.resultatEcId);
       setErreurs({ motif: erreurMotif });
-      if (option && !erreurMotif) envoi.mutate({ resultatEcId: option.resultatEcId, nouvelleNote: option.noteCible });
+      if (option && !erreurMotif)
+        envoi.mutate({
+          resultatEcId: option.resultatEcId,
+          nouvelleNote: option.noteCible,
+        });
       return;
     }
     const ec = ecNonValides.find((e) => e.resultatEcId === ecAutre);
     const lu = lireNoteRelevee(saisieNote, ec?.noteRetenue ?? null);
-    const erreurNote = !ec ? "Choisissez l’EC à relever." : "erreur" in lu ? lu.erreur : undefined;
+    const erreurNote = !ec
+      ? "Choisissez l’EC à relever."
+      : "erreur" in lu
+        ? lu.erreur
+        : undefined;
     setErreurs({ note: erreurNote, motif: erreurMotif });
-    if (ec && "note" in lu && !erreurMotif) envoi.mutate({ resultatEcId: ec.resultatEcId, nouvelleNote: lu.note });
+    if (ec && "note" in lu && !erreurMotif)
+      envoi.mutate({ resultatEcId: ec.resultatEcId, nouvelleNote: lu.note });
   }
 
   return (
     <Carte>
       <TitreCarte>Options de relèvement</TitreCarte>
       <Typo style="petit">
-        Options calculées par la plateforme. Le jury peut aussi relever une autre note d’EC non validé (20 au plus),
-        avec un motif.
+        Options calculées par la plateforme. Le jury peut aussi relever une
+        autre note d’EC non validé (20 au plus), avec un motif.
       </Typo>
       <View accessibilityRole="radiogroup" className="gap-2.5">
         {options.map((o) => (
@@ -110,20 +149,32 @@ function Relevement({
             key={o.resultatEcId}
             libelle={`${o.ec.split(" ")[0]} : ${note(o.noteActuelle)} → ${note(o.noteCible)}`}
             description={`${points(o.pointsAjoutes)} · ${credits(o.creditsObtenus)} obtenu${o.creditsObtenus > 1 ? "s" : ""}`}
-            choisie={choix?.type === "option" && choix.resultatEcId === o.resultatEcId}
-            onPress={() => choisir({ type: "option", resultatEcId: o.resultatEcId })}
+            choisie={
+              choix?.type === "option" && choix.resultatEcId === o.resultatEcId
+            }
+            onPress={() =>
+              choisir({ type: "option", resultatEcId: o.resultatEcId })
+            }
           />
         ))}
       </View>
       {choix?.type !== "autre" && ecNonValides.length > 0 ? (
-        <Bouton libelle="Relever une autre note" variante="secondaire" onPress={() => choisir({ type: "autre" })} />
+        <Bouton
+          libelle="Relever une autre note"
+          variante="secondaire"
+          onPress={() => choisir({ type: "autre" })}
+        />
       ) : null}
       {choix?.type === "autre" ? (
         <>
           <Typo style="libelle">
             EC à relever<Text className="text-destructive"> *</Text>
           </Typo>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerClassName="gap-2"
+          >
             {ecNonValides.map((ec) => (
               <Puce
                 key={ec.resultatEcId}
@@ -149,9 +200,19 @@ function Relevement({
           <Typo style="libelle">
             Motif du relèvement<Text className="text-destructive"> *</Text>
           </Typo>
-          <ZoneTexte libelle="Motif du relèvement" value={motif} onChangeText={setMotif} erreur={erreurs.motif} />
+          <ZoneTexte
+            libelle="Motif du relèvement"
+            value={motif}
+            onChangeText={setMotif}
+            erreur={erreurs.motif}
+          />
           {erreurs.general ? <MessageErreur message={erreurs.general} /> : null}
-          <Bouton libelle="Relever la note" variante="secondaire" chargement={envoi.isPending} onPress={envoyer} />
+          <Bouton
+            libelle="Relever la note"
+            variante="secondaire"
+            chargement={envoi.isPending}
+            onPress={envoyer}
+          />
         </>
       ) : null}
     </Carte>
@@ -169,7 +230,10 @@ export default function DossierEtudiant() {
   const moi = useMoi();
   const [conflit, setConflit] = useState(false);
 
-  const dossier = useQuery({ queryKey: ["dossier", id], queryFn: () => lireDossier(appeler, id) });
+  const dossier = useQuery({
+    queryKey: ["dossier", id],
+    queryFn: () => lireDossier(appeler, id),
+  });
   const d = dossier.data;
   const s = d?.situation;
   const deliberation = useQuery({
@@ -177,18 +241,28 @@ export default function DossierEtudiant() {
     queryFn: () => lireDeliberation(appeler, d!.deliberationId),
     enabled: d !== undefined,
   });
-  const ouverte = deliberation.data ? ["EN_SEANCE", "ROUVERTE"].includes(deliberation.data.statut) : false;
-  const seuils = deliberation.data ? seuilCommun(deliberation.data.regles) : undefined;
+  const ouverte = deliberation.data
+    ? ["EN_SEANCE", "ROUVERTE"].includes(deliberation.data.statut)
+    : false;
+  const seuils = deliberation.data
+    ? seuilCommun(deliberation.data.regles)
+    : undefined;
   // Borne de la jauge : crédits de la maquette (somme des UE), pas un résultat calculé.
   const creditsMax = d ? d.ues.reduce((t, u) => t + u.credits, 0) : 0;
-  const ecNonValides = d ? d.ues.flatMap((u) => u.ecs.filter((ec) => !ec.valide)) : [];
+  const ecNonValides = d
+    ? d.ues.flatMap((u) => u.ecs.filter((ec) => !ec.valide))
+    : [];
   const versions = d ? [...d.versions].sort((a, b) => a.numero - b.numero) : [];
   const surConflit = () => {
     setConflit(true);
     dossier.refetch();
   };
 
-  const peutStatuer = d ? ouverte && d.enVigueur && peutSurDeliberation(moi, "DOSSIER_STATUER", d.deliberationId) : false;
+  const peutStatuer = d
+    ? ouverte &&
+      d.enVigueur &&
+      peutSurDeliberation(moi, "DOSSIER_STATUER", d.deliberationId)
+    : false;
   const ton = s ? ETATS_DECISION[s.etatRetenu].ton : "neutre";
   const relevement = d?.relevements[0];
 
@@ -196,14 +270,22 @@ export default function DossierEtudiant() {
     <Ecran
       entete={{
         titre: s ? `${s.prenom} ${s.nom}` : "Dossier étudiant",
-        sousTitre: s ? [s.matricule, s.filiere].filter(Boolean).join(" · ") : undefined,
+        sousTitre: s
+          ? [s.matricule, s.filiere].filter(Boolean).join(" · ")
+          : undefined,
       }}
     >
       {dossier.isPending ? <Chargement /> : null}
-      {dossier.isError ? <MessageErreur message={messageErreur(dossier.error)} reessayer={() => dossier.refetch()} /> : null}
+      {dossier.isError ? (
+        <MessageErreur
+          message={messageErreur(dossier.error)}
+          reessayer={() => dossier.refetch()}
+        />
+      ) : null}
       {conflit ? (
         <Alerte ton="avertissement">
-          Le dossier a été modifié par quelqu’un d’autre. Il a été rechargé : vérifiez puis recommencez.
+          Le dossier a été modifié par quelqu’un d’autre. Il a été rechargé :
+          vérifiez puis recommencez.
         </Alerte>
       ) : null}
 
@@ -211,14 +293,21 @@ export default function DossierEtudiant() {
         <>
           {versions.length > 1 ? (
             <>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerClassName="gap-2"
+              >
                 {versions.map((v) => (
                   <Puce
                     key={v.situationId}
                     libelle={`Version ${v.numero}${v.enVigueur ? " · en vigueur" : ""}`}
                     selectionnee={v.situationId === s.id}
                     onPress={() => {
-                      if (v.situationId !== s.id) router.replace(`/deliberations/dossier/${v.situationId}`);
+                      if (v.situationId !== s.id)
+                        router.replace(
+                          `/deliberations/dossier/${v.situationId}`,
+                        );
                     }}
                   />
                 ))}
@@ -247,8 +336,19 @@ export default function DossierEtudiant() {
               )}
             </View>
             <View className="flex-row gap-6">
-              <ChiffreDossier valeur={String(s.creditsAnnuels)} legende="crédits annuels" couleur={couleurDuTon(ton)} />
-              <ChiffreDossier valeur={String(s.creditsCumules)} legende="crédits cumulés" />
+              <ChiffreDossier
+                valeur={String(s.creditsAnnuels)}
+                legende="crédits annuels"
+                couleur={couleurDuTon(ton)}
+              />
+              <ChiffreDossier
+                valeur={String(s.creditsCumules)}
+                legende={
+                  s.creditsReputes > 0
+                    ? `crédits cumulés, dont ${s.creditsReputes} réputés acquis`
+                    : "crédits cumulés"
+                }
+              />
             </View>
             {seuils && creditsMax > 0 ? (
               <JaugeCredits
@@ -265,15 +365,26 @@ export default function DossierEtudiant() {
             <TitreCarte>Règle appliquée</TitreCarte>
             <Typo style="corps">
               {s.regle}
-              {s.explication ? ` · ${s.explication}` : ` · version ${s.regleVersion}`}
+              {s.explication
+                ? ` · ${s.explication}`
+                : ` · version ${s.regleVersion}`}
             </Typo>
-            {s.incomplete ? <Alerte ton="avertissement">Des notes manquent dans ce dossier.</Alerte> : null}
+            {s.incomplete ? (
+              <Alerte ton="avertissement">
+                Des notes manquent dans ce dossier.
+              </Alerte>
+            ) : null}
             {d.dettes.map((dette) => (
               <Typo key={`${dette.ec}-${dette.anneeOrigine}`} style="petit">
-                Dette antérieure : {dette.ec} ({dette.anneeOrigine}), reportée cette année.
+                Dette antérieure : {dette.ec} ({dette.anneeOrigine}), reportée
+                cette année.
               </Typo>
             ))}
-            {d.decision ? <Typo style="petit">Motif de la décision : {d.decision.motif}</Typo> : null}
+            {d.decision ? (
+              <Typo style="petit">
+                Motif de la décision : {d.decision.motif}
+              </Typo>
+            ) : null}
           </Carte>
 
           {ecNonValides.length > 0 ? (
@@ -301,21 +412,32 @@ export default function DossierEtudiant() {
                 <Pastille libelle={`Rang ${ue.rang}`} ton="bleu" />
               </View>
               <Typo style="corps">
-                <Text className="font-inter-semibold text-fg-primary">{ue.ue}</Text> : l’UE qui rapproche le plus
-                l’étudiant du seuil au rattrapage.
+                <Text className="font-inter-semibold text-fg-primary">
+                  {ue.ue}
+                </Text>{" "}
+                : l’UE qui rapproche le plus l’étudiant du seuil au rattrapage.
               </Typo>
             </Carte>
           ))}
 
           {deliberation.data && !ouverte ? (
-            <Alerte ton="info">La séance n’est pas ouverte : dossier en lecture seule.</Alerte>
+            <Alerte ton="info">
+              La séance n’est pas ouverte : dossier en lecture seule.
+            </Alerte>
           ) : null}
 
           {peutStatuer && (d.options.length > 0 || ecNonValides.length > 0) ? (
-            <Relevement dossier={d} ecNonValides={ecNonValides} surConflit={surConflit} />
+            <Relevement
+              dossier={d}
+              ecNonValides={ecNonValides}
+              surConflit={surConflit}
+            />
           ) : null}
           {peutStatuer ? (
-            <Bouton libelle="Statuer sur le dossier" onPress={() => router.push(`/deliberations/decision/${s.id}`)} />
+            <Bouton
+              libelle="Statuer sur le dossier"
+              onPress={() => router.push(`/deliberations/decision/${s.id}`)}
+            />
           ) : null}
           <ActionsPdf
             nom={`releve-${s.matricule}-v${s.version}`}

@@ -13,11 +13,18 @@ jest.mock("expo-router", () => ({
     push: jest.fn(),
     back: jest.fn(),
     navigate: jest.fn(),
+    replace: jest.fn(),
     setParams: jest.fn(),
   },
   useLocalSearchParams: jest.fn(() => ({})),
 }));
 jest.mock("@/modules/audit/api", () => ({ lireJournal: jest.fn() }));
+jest.mock("expo-secure-store", () => ({
+  getItemAsync: jest.fn(),
+  setItemAsync: jest.fn().mockResolvedValue(undefined),
+  deleteItemAsync: jest.fn().mockResolvedValue(undefined),
+}));
+jest.mock("nativewind", () => ({ colorScheme: { set: jest.fn() } }));
 
 const session = jest.requireMock("@/modules/securite/session") as {
   useSession: jest.Mock;
@@ -28,7 +35,7 @@ const audit = jest.requireMock("@/modules/audit/api") as {
 };
 const routeur = jest.requireMock("expo-router") as {
   useLocalSearchParams: jest.Mock;
-  router: { setParams: jest.Mock };
+  router: { setParams: jest.Mock; replace: jest.Mock };
 };
 
 const PAGE_VIDE = {
@@ -61,6 +68,63 @@ describe("Compte", () => {
       screen.getByRole("button", { name: "Se déconnecter" }),
     );
     expect(deconnecter).toHaveBeenCalled();
+  });
+
+  it("change le thème depuis la carte Apparence (Système par défaut)", async () => {
+    session.useSession.mockReturnValue({ appeler: jest.fn(), deconnecter: jest.fn() });
+    const { colorScheme } = jest.requireMock("nativewind") as { colorScheme: { set: jest.Mock } };
+    const stockage = jest.requireMock("expo-secure-store") as { setItemAsync: jest.Mock };
+    await rendre(<Compte />);
+
+    expect(screen.getByText("Apparence")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("radio", { name: "Système, Suit le réglage du téléphone" }),
+    ).toBeChecked();
+
+    await fireEvent.press(screen.getByRole("radio", { name: /^Sombre/ }));
+    expect(colorScheme.set).toHaveBeenCalledWith("dark");
+    expect(stockage.setItemAsync).toHaveBeenCalledWith("delibera.theme", "sombre");
+    expect(screen.getByRole("radio", { name: /^Sombre/ })).toBeChecked();
+  });
+
+  it("n'affiche pas « Mes écoles » pour un compte d'une seule école", async () => {
+    session.useSession.mockReturnValue({ appeler: jest.fn(), deconnecter: jest.fn() });
+    await rendre(<Compte />);
+    expect(screen.queryByText("Mes écoles")).not.toBeOnTheScreen();
+  });
+
+  it("ouvre une autre école du compte puis revient à l'accueil (décision 0044)", async () => {
+    // Étant donné un compte rattaché à deux écoles
+    const changerEcole = jest.fn().mockResolvedValue({ ok: true });
+    session.useSession.mockReturnValue({ appeler: jest.fn(), deconnecter: jest.fn(), changerEcole });
+    session.useMoi.mockReturnValue({
+      ...MOI_FICTIF,
+      autresEcoles: [{ id: 4, nom: "École fictive B", sigle: "EFB" }],
+    });
+    await rendre(<Compte />);
+
+    // Quand il choisit l'autre école
+    expect(screen.getByText("Mes écoles")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("radio", { name: /^EFB · École fictive B/ }));
+
+    // Alors la session passe sur cette école et l'accueil s'ouvre
+    expect(changerEcole).toHaveBeenCalledWith(4);
+    expect(routeur.router.replace).toHaveBeenCalledWith("/accueil");
+  });
+
+  it("affiche le refus du changement d'école", async () => {
+    const changerEcole = jest
+      .fn()
+      .mockResolvedValue({ ok: false, message: "Cette école n'est plus accessible." });
+    session.useSession.mockReturnValue({ appeler: jest.fn(), deconnecter: jest.fn(), changerEcole });
+    session.useMoi.mockReturnValue({
+      ...MOI_FICTIF,
+      autresEcoles: [{ id: 4, nom: "École fictive B", sigle: "EFB" }],
+    });
+    await rendre(<Compte />);
+    await fireEvent.press(screen.getByRole("radio", { name: /^EFB/ }));
+    expect(await screen.findByText("Cette école n'est plus accessible.")).toBeOnTheScreen();
+    expect(routeur.router.replace).not.toHaveBeenCalled();
   });
 });
 

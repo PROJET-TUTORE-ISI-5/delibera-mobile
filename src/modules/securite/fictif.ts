@@ -73,6 +73,13 @@ const ROLES: Record<Profil, { code: string; libelle: string }[]> = {
 };
 
 let profilCourant: Profil = "tous";
+
+/** Écoles fictives du compte (décision 0044 de l'API) : la session s'ouvre dans la première. */
+const ECOLES_FICTIVES = [
+  { id: 3, nom: "École d'exemple", sigle: "EDE" },
+  { id: 4, nom: "École d'exemple B", sigle: "EDB" },
+];
+let ecoleCourante = ECOLES_FICTIVES[0]!;
 let compteur = 0;
 
 function profilDe(email: string): Profil {
@@ -176,10 +183,11 @@ export async function moiFictif(): Promise<Moi> {
     email: `${profilCourant === "tous" ? "a.ndongo" : profilCourant}@ecole.test`,
     creeLe: "2026-09-01T08:00:00Z",
     // L'administrateur de la plateforme n'a pas d'école (décision 0003 de l'API).
-    ecole:
+    ecole: profilCourant === "plateforme" ? null : ecoleCourante,
+    autresEcoles:
       profilCourant === "plateforme"
-        ? null
-        : { id: 3, nom: "École d'exemple", sigle: "EDE" },
+        ? []
+        : ECOLES_FICTIVES.filter((e) => e.id !== ecoleCourante.id),
     administrateurPlateforme: profilCourant === "plateforme",
     roles: ROLES[profilCourant].map((r) => ({
       ...r,
@@ -225,4 +233,16 @@ export async function moiFictif(): Promise<Moi> {
       enregistreeLe: "2026-09-02T10:20:00Z",
     },
   };
+}
+
+/** POST /moi/ecole-active fictif : nouvelle école active, nouveau jeton d'accès. */
+export async function ecoleFictive(
+  ecoleId: number,
+): Promise<{ jetonAcces: string; expireDans: number }> {
+  await attendre(150);
+  const ecole = ECOLES_FICTIVES.find((e) => e.id === ecoleId);
+  if (!ecole) throw new ErreurApi({ status: 422, code: "ECOLE_INACCESSIBLE" });
+  ecoleCourante = ecole;
+  const { jetonAcces, expireDans } = jetons();
+  return { jetonAcces, expireDans };
 }

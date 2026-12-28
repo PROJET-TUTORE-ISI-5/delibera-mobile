@@ -7,7 +7,12 @@ import type { QualiteJury } from "@/lib/permissions";
  */
 
 export type StatutCompte =
-  "ACTIF" | "VERROUILLE" | "EN_ATTENTE_ACTIVATION" | "DESACTIVE";
+  | "ACTIF"
+  | "VERROUILLE"
+  | "EN_ATTENTE_ACTIVATION"
+  | "DESACTIVE"
+  /** Compte d'une autre école invité ici, sans réponse encore (décision 0044 de l'API). */
+  | "INVITATION_ENVOYEE";
 
 /** Élément de GET /utilisateurs. */
 export type CompteResume = {
@@ -58,7 +63,8 @@ export type FicheCompte = {
   nom: string;
   email: string;
   statut: StatutCompte;
-  creeLe: string;
+  /** null pour une invitation en attente : l'école ne voit que le nom et l'adresse. */
+  creeLe: string | null;
   derniereConnexion: string | null;
   nbEchecs: number;
   verrouilleJusqua: string | null;
@@ -70,4 +76,7 @@ export type FicheCompte = {
 };
 
 /** Nombre de comptes par état (un appel par état, total de la page : décision 0036 de l'API). */
-export type NombresComptes = Record<StatutCompte, number>;
+export type NombresComptes = Record<
+  Exclude<StatutCompte, "INVITATION_ENVOYEE">,
+  number
+>;

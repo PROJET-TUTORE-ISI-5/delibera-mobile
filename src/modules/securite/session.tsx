@@ -62,6 +62,10 @@ type ContexteSession = {
   /** Étape CODE_EMAIL : nouveau code par e-mail ; message à afficher en cas de refus. */
   renvoyerCode: () => Promise<{ ok: true } | { ok: false; message: string }>;
   deconnecter: () => Promise<void>;
+  /** Ouvre une autre école du compte dans la même session (décision 0044 de l'API). */
+  changerEcole: (
+    ecoleId: number,
+  ) => Promise<{ ok: true } | { ok: false; message: string }>;
 };
 
 const Contexte = createContext<ContexteSession | null>(null);
@@ -272,6 +276,31 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
     await perdreSession();
   }, [perdreSession]);
 
+  const changerEcole = useCallback(
+    async (
+      ecoleId: number,
+    ): Promise<{ ok: true } | { ok: false; message: string }> => {
+      try {
+        const jetons = await auth.changerEcole(appeler, ecoleId);
+        jetonAcces.ecrire(jetons.jetonAcces);
+        const moi = await auth.lireMoi(jetons.jetonAcces);
+        // Les données en cache appartiennent à l'école quittée.
+        client.clear();
+        setEtat({ statut: "connecte", moi });
+        return { ok: true };
+      } catch (erreur) {
+        return {
+          ok: false,
+          message:
+            erreur instanceof ErreurApi
+              ? erreur.messageUtilisateur
+              : "Impossible d'ouvrir cette école.",
+        };
+      }
+    },
+    [appeler, client, jetonAcces],
+  );
+
   const valeur = useMemo(
     () => ({
       etat,
@@ -280,8 +309,9 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
       validerCode,
       renvoyerCode,
       deconnecter,
+      changerEcole,
     }),
-    [etat, appeler, connecter, validerCode, renvoyerCode, deconnecter],
+    [etat, appeler, connecter, validerCode, renvoyerCode, deconnecter, changerEcole],
   );
 
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;

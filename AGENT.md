@@ -73,7 +73,7 @@ assets/icones/      icônes SVG exportées de la maquette
 - `pnpm theme` régénère `src/global.css` et `src/theme/couleurs.ts` depuis `tokens/tokens.json` ;
   `pnpm theme --sync` recopie d'abord les jetons depuis `../delibera-ui`.
 - Utiliser les classes Tailwind (`bg-bg-app`, `text-fg-muted`…), jamais de couleur en dur.
-- Sur le web, le thème sombre n'est pas géré (aperçu seulement) ; sur mobile, il suit le système.
+- Thème : Clair, Sombre ou Système (par défaut), choisi dans Mon compte (`src/lib/theme`, même réglage que la fiche 0018 du site). Il passe par `colorScheme.set` de NativeWind : `useCouleurs` et les classes suivent. Choix gardé sur le téléphone (SecureStore ; localStorage sur l'aperçu web).
 
 ## 7. Design
 

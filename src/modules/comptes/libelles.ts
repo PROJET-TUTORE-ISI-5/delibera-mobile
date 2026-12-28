@@ -14,10 +14,18 @@ export const STATUTS_COMPTE: Record<
   },
   VERROUILLE: { libelle: "Verrouillé", filtre: "Verrouillés", ton: "rouge" },
   DESACTIVE: { libelle: "Désactivé", filtre: "Désactivés", ton: "neutre" },
+  INVITATION_ENVOYEE: {
+    libelle: "Invitation envoyée",
+    filtre: "Invitations",
+    ton: "bleu",
+  },
 };
 
 /** Ordre des filtres et des compteurs (maquettes « Comptes » et « Accueil · administrateur »). */
-export const ORDRE_STATUTS: readonly StatutCompte[] = [
+export const ORDRE_STATUTS: readonly Exclude<
+  StatutCompte,
+  "INVITATION_ENVOYEE"
+>[] = [
   "ACTIF",
   "EN_ATTENTE_ACTIVATION",
   "VERROUILLE",

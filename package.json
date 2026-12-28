@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.3",
     "@expo/vector-icons": "^15.1.1",
+    "@formatjs/intl-pluralrules": "^8.0.0",
     "@tanstack/react-query": "^5.108.7",
     "expo": "~58.1.2",
     "expo-constants": "~58.0.16",
@@ -12,6 +13,7 @@
     "expo-file-system": "~58.0.18",
     "expo-font": "~58.0.12",
     "expo-linking": "~58.0.17",
+    "expo-localization": "~58.0.5",
     "expo-router": "~58.0.35",
     "expo-secure-store": "~58.0.4",
     "expo-sharing": "~58.0.25",
@@ -29,6 +31,7 @@
     "react-native-svg": "15.16.0",
     "react-native-web": "~0.21.4",
     "react-native-worklets": "0.13.0",
+    "use-intl": "^4.16.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -58,6 +61,14 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "transformIgnorePatterns": [
+      "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|use-intl|intl-messageformat|@formatjs|@eloqnt|@schummar))",
+      "/node_modules/react-native-reanimated/plugin/",
+      "/node_modules/@react-native/babel-preset/"
+    ],
+    "setupFiles": [
+      "<rootDir>/src/test/configuration.ts"
+    ],
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/.expo/"

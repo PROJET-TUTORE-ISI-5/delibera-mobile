@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import { messageErreur } from "@/lib/api/probleme";
 import { enregistrerPdf, ouvrirPdf } from "@/lib/fichiers";
@@ -22,6 +23,7 @@ export function ActionsPdf({
   libelleOuvrir?: string;
   enregistrer?: boolean;
 }) {
+  const t = useTranslations("ui");
   const [action, setAction] = useState<"ouvrir" | "enregistrer" | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enregistre, setEnregistre] = useState(false);
@@ -52,7 +54,7 @@ export function ActionsPdf({
       />
       {enregistrer ? (
         <Bouton
-          libelle="Enregistrer sur l’appareil"
+          libelle={t("enregistrerAppareil")}
           variante="lien"
           chargement={action === "enregistrer"}
           disabled={action !== null}
@@ -61,7 +63,7 @@ export function ActionsPdf({
       ) : null}
       {enregistre ? (
         <Typo style="petit" accessibilityLiveRegion="polite">
-          PDF enregistré sur l’appareil.
+          {t("pdfEnregistreAppareil")}
         </Typo>
       ) : null}
       {erreur ? <MessageErreur message={erreur} /> : null}

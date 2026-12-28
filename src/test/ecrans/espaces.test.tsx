@@ -87,6 +87,23 @@ describe("Compte", () => {
     expect(screen.getByRole("radio", { name: /^Sombre/ })).toBeChecked();
   });
 
+  it("passe l'interface en anglais depuis la carte Langue, puis revient au français", async () => {
+    session.useSession.mockReturnValue({ appeler: jest.fn(), deconnecter: jest.fn() });
+    const stockage = jest.requireMock("expo-secure-store") as { setItemAsync: jest.Mock };
+    await rendre(<Compte />);
+
+    expect(screen.getByRole("radio", { name: "Français" })).toBeChecked();
+    await fireEvent.press(screen.getByRole("radio", { name: "English" }));
+
+    expect(stockage.setItemAsync).toHaveBeenCalledWith("delibera.langue", "en");
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeOnTheScreen();
+    expect(screen.getByText("Appearance")).toBeOnTheScreen();
+    expect(screen.getByText("Active")).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole("radio", { name: "Français" }));
+    expect(screen.getByRole("button", { name: "Se déconnecter" })).toBeOnTheScreen();
+  });
+
   it("n'affiche pas « Mes écoles » pour un compte d'une seule école", async () => {
     session.useSession.mockReturnValue({ appeler: jest.fn(), deconnecter: jest.fn() });
     await rendre(<Compte />);

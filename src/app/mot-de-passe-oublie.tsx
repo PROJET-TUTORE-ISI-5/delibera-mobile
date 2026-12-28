@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import { EcranParcours, retourConnexion } from "@/composants/parcours";
 import { Alerte, Bouton, Champ, MessageErreur, Typo } from "@/composants/ui";
@@ -22,6 +23,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * /auth/mot-de-passe-oublie répond toujours 202). Le lien peut être renvoyé après 45 s.
  */
 export default function MotDePasseOublie() {
+  const t = useTranslations("auth");
   const { email: prerempli } = useLocalSearchParams<{ email?: string }>();
   const [email, setEmail] = useState(prerempli ?? "");
   const [envoye, setEnvoye] = useState<string | null>(null);
@@ -38,7 +40,7 @@ export default function MotDePasseOublie() {
   async function envoyer(adresse: string) {
     if (envoi) return;
     if (!EMAIL.test(adresse)) {
-      setErreur("Saisissez une adresse e-mail valide.");
+      setErreur(t("saisissezAdresseEMail"));
       return;
     }
     setErreur(null);
@@ -58,23 +60,22 @@ export default function MotDePasseOublie() {
     return (
       <EcranParcours
         icone="mail"
-        titre="Vérifiez vos e-mails"
-        texte={`Si un compte correspond à ${envoye}, un lien vient de partir. Il est valable ${VALIDITE_LIEN_MINUTES} minutes.`}
+        titre={t("verifiezVosEMails")}
+        texte={t("siCompteCorrespondLien", { envoye, VALIDITE_LIEN_MINUTES })}
         retour={() => setEnvoye(null)}
       >
         <View className="gap-2 rounded-card border border-border bg-bg-surface p-4">
           <Typo style="petit" couleur="secondaire">
-            Ouvrez le lien sur ce téléphone : l’application s’ouvre directement
-            sur le nouveau mot de passe.
+            {t("ouvrezLienTelephoneApplication")}
           </Typo>
           <Typo style="petit" couleur="secondaire">
-            Rien reçu ? Regardez dans les courriers indésirables.
+            {t("rienRecuRegardezDans")}
           </Typo>
         </View>
         {erreur ? <MessageErreur message={erreur} /> : null}
         <Bouton
           libelle={
-            attente > 0 ? `Renvoyer le lien (${attente} s)` : "Renvoyer le lien"
+            attente > 0 ? t("renvoyerLien", { attente }) : t("renvoyerLien2")
           }
           variante="secondaire"
           disabled={attente > 0}
@@ -82,7 +83,7 @@ export default function MotDePasseOublie() {
           onPress={() => envoyer(envoye)}
         />
         <Bouton
-          libelle="Retour à la connexion"
+          libelle={t("retourConnexion")}
           variante="lien"
           onPress={retourConnexion}
         />
@@ -93,15 +94,15 @@ export default function MotDePasseOublie() {
   return (
     <EcranParcours
       icone="lock"
-      titre="Mot de passe oublié"
-      texte="Saisissez l’adresse de votre compte. Si elle correspond à un compte, vous recevrez un lien pour choisir un nouveau mot de passe."
+      titre={t("motPasseOublie2")}
+      texte={t("saisissezAdresseVotreCompte")}
       retour={retourConnexion}
     >
       <Champ
-        libelle="Adresse e-mail"
+        libelle={t("adresseEMail")}
         value={email}
         onChangeText={setEmail}
-        placeholder="prenom.nom@ecole.cm"
+        placeholder={t("prenomNomEcoleCm")}
         keyboardType="email-address"
         autoCapitalize="none"
         autoComplete="email"
@@ -111,12 +112,12 @@ export default function MotDePasseOublie() {
       />
       {erreur ? <MessageErreur message={erreur} /> : null}
       <Bouton
-        libelle="Envoyer le lien"
+        libelle={t("envoyerLien")}
         chargement={envoi}
         onPress={() => envoyer(email.trim())}
       />
       <Bouton
-        libelle="Retour à la connexion"
+        libelle={t("retourConnexion")}
         variante="lien"
         onPress={retourConnexion}
       />

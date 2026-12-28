@@ -2,6 +2,7 @@ import Constants from "expo-constants";
 import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import { EcranAcces } from "@/composants/acces";
 import { Logo } from "@/composants/logo";
@@ -15,6 +16,7 @@ import { useSession } from "@/modules/securite/session";
  * (POST /auth/mobile/connexion). Mot de passe oublié et première connexion : sur le site web.
  */
 export default function Connexion() {
+  const t = useTranslations("auth");
   const { etat, connecter } = useSession();
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
@@ -25,7 +27,7 @@ export default function Connexion() {
   // ou à l'espace dès que l'état de la session change.
   async function envoyer() {
     if (!email.trim() || !motDePasse) {
-      setErreur("Saisissez votre adresse e-mail et votre mot de passe.");
+      setErreur(t("saisissezVotreAdresseE"));
       return;
     }
     setEnvoi(true);
@@ -47,23 +49,23 @@ export default function Connexion() {
       <View className="gap-[14px] pt-14">
         <Logo taille={56} />
         <Typo style="affichage" accessibilityRole="header">
-          Délibéra
+          {t("delibera")}
         </Typo>
         <Typo style="corps">
-          Connectez-vous avec le compte que votre école vous a ouvert.
+          {t("connectezVousAvecCompte")}
         </Typo>
       </View>
 
       {etat.statut === "deconnecte" && etat.motif === "expiree" ? (
         <Alerte ton="avertissement">
-          Votre session a expiré. Reconnectez-vous.
+          {t("votreSessionExpireReconnectez")}
         </Alerte>
       ) : null}
 
       <View className="gap-4 pt-3">
         <Champ
-          libelle="Adresse e-mail"
-          placeholder="prenom.nom@ecole.cm"
+          libelle={t("adresseEMail")}
+          placeholder={t("prenomNomEcoleCm")}
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
@@ -74,7 +76,7 @@ export default function Connexion() {
           returnKeyType="next"
         />
         <Champ
-          libelle="Mot de passe"
+          libelle={t("motPasse")}
           value={motDePasse}
           onChangeText={setMotDePasse}
           secureTextEntry
@@ -84,11 +86,11 @@ export default function Connexion() {
           onSubmitEditing={envoyer}
         />
         {erreur ? <MessageErreur message={erreur} /> : null}
-        <Bouton libelle="Se connecter" onPress={envoyer} chargement={envoi} />
+        <Bouton libelle={t("seConnecter")} onPress={envoyer} chargement={envoi} />
       </View>
 
       <Bouton
-        libelle="Mot de passe oublié ?"
+        libelle={t("motPasseOublie")}
         variante="lien"
         onPress={() =>
           router.push({

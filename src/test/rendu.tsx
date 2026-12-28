@@ -3,6 +3,8 @@ import { render } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { FournisseurLangue } from "@/i18n/fournisseur";
+
 import type { Moi } from "@/modules/securite/types";
 
 /**
@@ -17,12 +19,17 @@ const METRIQUES = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 
-/** Rend un écran avec un client de requêtes neuf (sans nouvelle tentative) et les marges sûres. */
+/**
+ * Rend un écran avec un client de requêtes neuf (sans nouvelle tentative), les marges sûres et la
+ * langue courante (français, sauf si le test en choisit une autre avec `choisirLangue`).
+ */
 export function rendre(element: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <SafeAreaProvider initialMetrics={METRIQUES}>
-      <QueryClientProvider client={client}>{element}</QueryClientProvider>
+      <QueryClientProvider client={client}>
+        <FournisseurLangue>{element}</FournisseurLangue>
+      </QueryClientProvider>
     </SafeAreaProvider>,
   );
 }

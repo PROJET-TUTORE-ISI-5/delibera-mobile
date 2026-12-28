@@ -1,4 +1,5 @@
 import "../global.css";
+import "@/i18n/polyfill";
 
 import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
 import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
@@ -13,6 +14,8 @@ import { useEffect, useState } from "react";
 import { useColorScheme } from "react-native";
 
 import { EcranReprise } from "@/composants/acces";
+import { FournisseurLangue } from "@/i18n/fournisseur";
+import { useLangueChargee } from "@/i18n/use-langue";
 import { useThemeCharge } from "@/lib/theme/use-theme";
 import { FournisseurSession, useSession } from "@/modules/securite/session";
 
@@ -38,7 +41,10 @@ function Navigation() {
   // Sans police (erreur de chargement), l'application reste utilisable avec celle du système.
   const polices = policesChargees || erreurPolices !== null;
   // Thème choisi dans Mon compte : appliqué avant de quitter l'écran de démarrage, sans éclair.
-  const theme = useThemeCharge();
+  const themeCharge = useThemeCharge();
+  // Langue choisie dans Mon compte (sinon celle du téléphone) : lue avant le premier écran.
+  const langueChargee = useLangueChargee();
+  const theme = themeCharge && langueChargee;
   const reprise = etat.statut === "chargement";
   const pret = polices && theme && !reprise;
   // Reprise lente : au-delà de DELAI_REPRISE_LENTE, l'écran système cède la place à EcranReprise.
@@ -90,12 +96,14 @@ export default function RacineLayout() {
 
   return (
     <QueryClientProvider client={client}>
-      <FournisseurSession>
-        <ThemeProvider value={schema === "dark" ? DarkTheme : DefaultTheme}>
-          <StatusBar style="auto" />
-          <Navigation />
-        </ThemeProvider>
-      </FournisseurSession>
+      <FournisseurLangue>
+        <FournisseurSession>
+          <ThemeProvider value={schema === "dark" ? DarkTheme : DefaultTheme}>
+            <StatusBar style="auto" />
+            <Navigation />
+          </ThemeProvider>
+        </FournisseurSession>
+      </FournisseurLangue>
     </QueryClientProvider>
   );
 }

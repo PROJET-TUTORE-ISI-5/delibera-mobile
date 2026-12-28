@@ -1,3 +1,4 @@
+import { choisirLangue } from "@/i18n/langue";
 import {
   aujourdhuiIso,
   credits,
@@ -10,6 +11,7 @@ import {
   jourHeure,
   jourPointHeure,
   jourMois,
+  note,
 } from "./format";
 
 describe("formats de date de la maquette", () => {
@@ -69,5 +71,20 @@ describe("heures et jours du journal", () => {
     expect(heure(instant)).toBe("17:00");
     expect(jourHeure(instant)).toBe("10/12 17:00");
     expect(jourPointHeure(instant)).toBe("10/12 · 17:00");
+  });
+});
+
+describe("formats en anglais", () => {
+  afterEach(() => choisirLangue("fr"));
+
+  it("suit la langue choisie : dates, notes, crédits et semaines", async () => {
+    await choisirLangue("en");
+    const maintenant = new Date(2026, 11, 10, 18, 0);
+    expect(dateCourte("2026-09-01T10:00:00")).toBe("1 Sept 2026");
+    expect(note(8.5)).toBe("8.50");
+    expect(credits(1)).toBe("1 credit");
+    expect(credits(3)).toBe("3 credits");
+    expect(intituleSemaine(new Date(2026, 11, 7, 0, 30).toISOString(), maintenant)).toBe("This week");
+    expect(intituleSemaine(new Date(2026, 10, 29, 9, 0).toISOString(), maintenant)).toBe("Week of 23 November");
   });
 });

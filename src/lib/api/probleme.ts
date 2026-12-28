@@ -1,3 +1,5 @@
+import { traduire } from "@/i18n/traducteur";
+
 /**
  * Erreurs de l'API au format RFC 9457 (application/problem+json), produites par GestionnaireErreurs
  * dans delibera-core-api. Le client s'appuie toujours sur `code`, jamais sur le texte du message.
@@ -24,15 +26,16 @@ export const CODES_CLIENT = {
   REPONSE_INVALIDE: "REPONSE_INVALIDE",
 } as const;
 
-const MESSAGES_PAR_STATUT: Record<number, string> = {
-  400: "Certaines informations sont invalides.",
-  401: "Votre session a expiré. Reconnectez-vous.",
-  403: "Vous n'avez pas les droits nécessaires pour cette action.",
-  404: "L'élément demandé est introuvable.",
-  409: "Le dossier a été modifié par quelqu'un d'autre. Il a été rechargé : vérifiez puis recommencez.",
-  422: "L'opération n'est pas permise dans l'état actuel.",
-  502: "Le serveur de la plateforme est injoignable. Réessayez dans un instant.",
-};
+/** Statuts dont le message par défaut est au catalogue (`erreursApi.statuts.*`). */
+const STATUTS_CONNUS = new Set([400, 401, 403, 404, 409, 422, 502]);
+
+/**
+ * Message par défaut d'un statut, dans la langue de l'interface (fiche 0019 du site). Le
+ * `detail` de l'API, quand il existe, est affiché tel quel.
+ */
+function messageParStatut(status: number): string | undefined {
+  return STATUTS_CONNUS.has(status) ? traduire(`erreursApi.statuts.${status}`) : undefined;
+}
 
 export class ErreurApi extends Error {
   readonly status: number;
@@ -40,16 +43,16 @@ export class ErreurApi extends Error {
   readonly probleme: ProblemDetail;
 
   constructor(probleme: ProblemDetail) {
-    super(probleme.detail ?? probleme.title ?? MESSAGES_PAR_STATUT[probleme.status] ?? "Erreur inattendue.");
+    super(probleme.detail ?? probleme.title ?? messageParStatut(probleme.status) ?? traduire("erreursApi.inattendue"));
     this.name = "ErreurApi";
     this.status = probleme.status;
     this.code = probleme.code;
     this.probleme = probleme;
   }
 
-  /** Message à afficher (en français, sans détail technique). */
+  /** Message à afficher (langue de l'interface, ou `detail` de l'API ; sans détail technique). */
   get messageUtilisateur(): string {
-    return this.probleme.detail ?? MESSAGES_PAR_STATUT[this.status] ?? "Une erreur inattendue est survenue.";
+    return this.probleme.detail ?? messageParStatut(this.status) ?? traduire("erreursApi.inattendue");
   }
 
   /** Erreurs de validation indexées par champ. */
@@ -62,12 +65,12 @@ export function apiInjoignable(): ErreurApi {
   return new ErreurApi({
     status: 502,
     code: CODES_CLIENT.API_INJOIGNABLE,
-    detail: "Le serveur de la plateforme est injoignable. Vérifiez votre connexion, puis réessayez.",
+    detail: traduire("erreursApi.injoignable"),
   });
 }
 
 /** Message à afficher pour n'importe quelle erreur levée par un appel. */
 export function messageErreur(erreur: unknown): string {
   if (erreur instanceof ErreurApi) return erreur.messageUtilisateur;
-  return "Une erreur inattendue est survenue.";
+  return traduire("erreursApi.inattendue");
 }

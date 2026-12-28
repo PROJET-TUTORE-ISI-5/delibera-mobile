@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useTranslations } from "use-intl";
 
 import { Icone, type NomIcone } from "./icone";
 import { classes, Typo } from "./ui";
@@ -38,6 +39,7 @@ export function EcranParcours({
   retour?: () => void;
   children?: ReactNode;
 }) {
+  const t = useTranslations("ui");
   return (
     <SafeAreaView
       className={classes("flex-1 bg-bg-app", Platform.OS === "web" && "pt-6")}
@@ -51,7 +53,7 @@ export function EcranParcours({
           {retour ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Retour"
+              accessibilityLabel={t("retour")}
               onPress={retour}
               className="h-11 w-11 items-center justify-center rounded-round active:bg-bg-inset"
             >

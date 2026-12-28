@@ -3,6 +3,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { useState } from "react";
 import { Image, Switch, View } from "react-native";
 import { SvgXml } from "react-native-svg";
+import { useTranslations } from "use-intl";
 
 import {
   Alerte,
@@ -31,6 +32,7 @@ const TYPES_LOGO = ["image/png", "image/svg+xml"];
 
 /** Aperçu 72 px du logo, ou le sigle (maquette « Paramètres de l'école »). */
 function ApercuLogo({ ecole }: { ecole: EcoleCourante }) {
+  const t = useTranslations("espaces");
   const { appeler } = useSession();
   const logo = useQuery({
     queryKey: ["ecole", "courante", "logo"],
@@ -42,8 +44,8 @@ function ApercuLogo({ ecole }: { ecole: EcoleCourante }) {
       className="h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-card bg-bg-inset"
       accessibilityLabel={
         ecole.logo
-          ? "Logo de l’école"
-          : `Pas de logo : le sigle ${ecole.sigle} s’affiche`
+          ? t("logoEcole")
+          : t("logoSigleAffiche", { sigle: ecole.sigle })
       }
       accessible
     >
@@ -77,6 +79,7 @@ function ApercuLogo({ ecole }: { ecole: EcoleCourante }) {
  * horaire sont fixés par l'administrateur de la plateforme. Chaque modification est journalisée.
  */
 export default function ParametresEcoleEcran() {
+  const t = useTranslations("espaces");
   const { appeler } = useSession();
   const client = useQueryClient();
   const couleurs = useCouleurs();
@@ -135,9 +138,9 @@ export default function ParametresEcoleEcran() {
       f.mimeType ??
       (f.name.toLowerCase().endsWith(".svg") ? "image/svg+xml" : "image/png");
     if (!TYPES_LOGO.includes(type))
-      return setErreurLogo("Le logo doit être un fichier PNG ou SVG.");
+      return setErreurLogo(t("logoDoitEtreFichier"));
     if (f.size !== undefined && f.size > TAILLE_MAX_LOGO)
-      return setErreurLogo("Le logo dépasse 1 Mo.");
+      return setErreurLogo(t("logoDepasse1Mo"));
     depot.mutate({ uri: f.uri, name: f.name, type });
   }
 
@@ -151,11 +154,11 @@ export default function ParametresEcoleEcran() {
       }
     : {};
   const aEnregistrer = Object.keys(modifications).length > 0;
-  const erreurNom = !nom.trim() ? "Le nom est obligatoire." : undefined;
-  const erreurSigle = !sigle.trim() ? "Le sigle est obligatoire." : undefined;
+  const erreurNom = !nom.trim() ? t("nomObligatoire") : undefined;
+  const erreurSigle = !sigle.trim() ? t("sigleObligatoire") : undefined;
 
   return (
-    <Ecran entete={{ titre: "Paramètres de l’école", sousTitre: e?.nom }}>
+    <Ecran entete={{ titre: t("parametresEcole"), sousTitre: e?.nom }}>
       {ecole.isPending ? <Chargement /> : null}
       {ecole.isError ? (
         <MessageErreur
@@ -166,25 +169,24 @@ export default function ParametresEcoleEcran() {
       {e ? (
         <>
           <Alerte ton="neutre">
-            Les réglages s’appliquent à toute l’école. Chaque modification est
-            journalisée.
+            {t("reglagesAppliquentTouteEcole")}
           </Alerte>
           <Carte>
             <Typo style="intertitre" accessibilityRole="header">
-              Logo
+              {t("logo")}
             </Typo>
             <View className="flex-row items-center gap-4">
               <ApercuLogo ecole={e} />
               <View className="flex-1 gap-2">
                 <Bouton
-                  libelle={e.logo ? "Remplacer le logo" : "Choisir un fichier"}
+                  libelle={e.logo ? t("remplacerLogo") : t("choisirFichier")}
                   variante="secondaire"
                   chargement={depot.isPending}
                   onPress={choisirLogo}
                 />
                 {e.logo ? (
                   <Bouton
-                    libelle="Retirer le logo"
+                    libelle={t("retirerLogo")}
                     variante="lien"
                     chargement={retrait.isPending}
                     onPress={() => retrait.mutate()}
@@ -193,7 +195,7 @@ export default function ParametresEcoleEcran() {
               </View>
             </View>
             <Typo style="petit">
-              PNG ou SVG, carré, 1 Mo au plus. Sans logo, le sigle s’affiche.
+              {t("pngOuSvgCarre")}
             </Typo>
             {erreurLogo ? (
               <Typo style="petit" couleur="erreur">
@@ -209,7 +211,7 @@ export default function ParametresEcoleEcran() {
           </Carte>
 
           <Champ
-            libelle="Nom"
+            libelle={t("nom")}
             obligatoire
             value={nom}
             onChangeText={setNom}
@@ -217,7 +219,7 @@ export default function ParametresEcoleEcran() {
             maxLength={150}
           />
           <Champ
-            libelle="Sigle"
+            libelle={t("sigle")}
             obligatoire
             value={sigle}
             onChangeText={setSigle}
@@ -229,16 +231,14 @@ export default function ParametresEcoleEcran() {
             <View className="flex-row items-center gap-3">
               <View className="flex-1 gap-0.5">
                 <Typo style="libelle" couleur="primaire">
-                  Exiger une application d’authentification
+                  {t("exigerApplicationAuthentification")}
                 </Typo>
                 <Typo style="petit">
-                  Un code est toujours demandé : celui de l’application, sinon
-                  un code reçu par e-mail. Activé, chaque compte doit utiliser
-                  une application.
+                  {t("codeToujoursDemandeCelui")}
                 </Typo>
               </View>
               <Switch
-                accessibilityLabel="Exiger une application d’authentification"
+                accessibilityLabel={t("exigerApplicationAuthentification")}
                 value={deuxFacteurs}
                 onValueChange={setDeuxFacteurs}
                 trackColor={{
@@ -250,17 +250,16 @@ export default function ParametresEcoleEcran() {
             </View>
           </Carte>
           <Typo style="petit">
-            Code de l’école : {e.code}, fixé par l’administrateur de la
-            plateforme.
+            {t("codeEcoleFixe", { code: e.code })}
           </Typo>
           {enregistrement.isSuccess && !aEnregistrer ? (
-            <Alerte ton="info">Paramètres enregistrés.</Alerte>
+            <Alerte ton="info">{t("parametresEnregistres")}</Alerte>
           ) : null}
           {enregistrement.isError ? (
             <MessageErreur message={messageErreur(enregistrement.error)} />
           ) : null}
           <Bouton
-            libelle="Enregistrer"
+            libelle={t("enregistrer")}
             disabled={!aEnregistrer || Boolean(erreurNom || erreurSigle)}
             chargement={enregistrement.isPending}
             onPress={() => enregistrement.mutate(modifications)}

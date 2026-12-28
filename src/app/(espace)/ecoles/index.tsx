@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import { Icone } from "@/composants/icone";
 import {
@@ -55,6 +56,7 @@ function LigneEcole({ ecole }: { ecole: EcoleCliente }) {
  * n'a pas de filtre et la plateforme compte peu d'écoles.
  */
 export default function Ecoles() {
+  const tx = useTranslations("espaces");
   const { appeler } = useSession();
   const [texte, setTexte] = useState("");
   const [vue, setVue] = useState<Vue>("toutes");
@@ -76,11 +78,11 @@ export default function Ecoles() {
     <Ecran bordsHaut>
       <View className="flex-row items-center justify-between">
         <Typo style="titre-ecran" accessibilityRole="header">
-          Écoles
+          {tx("ecoles")}
         </Typo>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Nouvelle école"
+          accessibilityLabel={tx("nouvelleEcole")}
           onPress={() => router.push("/ecoles/nouvelle")}
           className="h-11 w-11 items-center justify-center rounded-round bg-brand-blue active:bg-brand-blue-press"
         >
@@ -88,18 +90,18 @@ export default function Ecoles() {
         </Pressable>
       </View>
       <Recherche
-        indication="Code ou nom"
+        indication={tx("codeOuNom")}
         value={texte}
         onChangeText={setTexte}
       />
       {ecoles.data ? (
         <Segmente
           segments={[
-            { valeur: "toutes", libelle: "Toutes", nombre: toutes.length },
-            { valeur: "ACTIVE", libelle: "Actives", nombre: nombre("ACTIVE") },
+            { valeur: "toutes", libelle: tx("filtresEcoles.toutes"), nombre: toutes.length },
+            { valeur: "ACTIVE", libelle: tx("filtresEcoles.actives"), nombre: nombre("ACTIVE") },
             {
               valeur: "SUSPENDUE",
-              libelle: "Suspendues",
+              libelle: tx("filtresEcoles.suspendues"),
               nombre: nombre("SUSPENDUE"),
             },
           ]}
@@ -115,7 +117,7 @@ export default function Ecoles() {
         />
       ) : null}
       {ecoles.data && lignes.length === 0 ? (
-        <EtatVide titre="Aucune école" />
+        <EtatVide titre={tx("aucuneEcole")} />
       ) : null}
       {lignes.map((e) => (
         <LigneEcole key={e.id} ecole={e} />

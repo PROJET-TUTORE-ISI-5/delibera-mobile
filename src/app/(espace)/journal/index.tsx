@@ -8,6 +8,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { FlatList, Platform, Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useTranslations } from "use-intl";
 
 import { Icone } from "@/composants/icone";
 import { EntreeJournal } from "@/composants/lignes";
@@ -108,10 +109,11 @@ function FiltreActif({
   libelle: string;
   retirer: () => void;
 }) {
+  const t = useTranslations("espaces");
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Retirer le filtre ${libelle}`}
+      accessibilityLabel={t("retirerFiltre", { libelle })}
       onPress={retirer}
       hitSlop={{ top: 6, bottom: 6 }}
       className="h-8 flex-row items-center gap-1.5 rounded-round border border-brand-blue bg-brand-blue-soft pl-3 pr-2.5"
@@ -156,6 +158,7 @@ function BoutonBarre({
  * groupées par semaine, pages de 50 ; export XLSX du résultat filtré.
  */
 export default function Journal() {
+  const t = useTranslations("espaces");
   const { appeler } = useSession();
   const moi = useMoi();
   const p = useLocalSearchParams<Parametres>();
@@ -222,10 +225,10 @@ export default function Journal() {
   const libelleDelib = deliberation
     ? libelleDeliberation(deliberation)
     : filtre.deliberationId
-      ? `Délibération n° ${filtre.deliberationId}`
+      ? t("deliberationQ2", { deliberationId: filtre.deliberationId })
       : undefined;
   const libelleAuteur = filtre.utilisateurId
-    ? (p.nom ?? `compte n° ${filtre.utilisateurId}`)
+    ? (p.nom ?? t("compteNumero", { id: filtre.utilisateurId }))
     : undefined;
   const periode = libellePeriode(filtre.du, filtre.au);
   const avecPuces = Boolean(
@@ -288,13 +291,13 @@ export default function Journal() {
         ListHeaderComponent={
           <View className="mb-1 gap-[14px]">
             <View className="gap-0.5">
-              <Titre>Journal d’audit</Titre>
+              <Titre>{t("journalAudit")}</Titre>
               <Texte secondaire>
-                Lecture seule · rien ne peut être modifié ni supprimé
+                {t("lectureSeuleRienPeut")}
               </Texte>
             </View>
             <Recherche
-              indication="Auteur, objet, motif…"
+              indication={t("auteurObjetMotif")}
               value={saisie}
               onChangeText={setSaisie}
             />
@@ -336,17 +339,17 @@ export default function Journal() {
               <View className="flex-1">
                 <Typo style="libelle">
                   {total !== undefined
-                    ? `${total} entrée${total > 1 ? "s" : ""}`
+                    ? t("nEntrees", { n: total })
                     : ""}
                 </Typo>
               </View>
               <BoutonBarre
-                libelle="Filtres"
+                libelle={t("filtres")}
                 icone="filter"
                 onPress={() => setFeuille("filtres")}
               />
               <BoutonBarre
-                libelle="Exporter"
+                libelle={t("exporter")}
                 icone="download"
                 onPress={() => {
                   exportation.reset();
@@ -366,10 +369,10 @@ export default function Journal() {
             />
           ) : (
             <EtatVide
-              titre="Aucune entrée"
+              titre={t("aucuneEntree")}
               description={
                 filtrage
-                  ? "Aucune entrée ne correspond à ce filtre."
+                  ? t("aucuneEntreeCorrespondFiltre")
                   : undefined
               }
             />
@@ -377,10 +380,10 @@ export default function Journal() {
         }
         ListFooterComponent={
           journal.isFetchingNextPage ? (
-            <Chargement message="Entrées suivantes…" />
+            <Chargement message={t("entreesSuivantes")} />
           ) : journal.isError && entrees.length > 0 ? (
             <Bouton
-              libelle="Réessayer"
+              libelle={t("reessayer")}
               variante="secondaire"
               onPress={() => journal.fetchNextPage()}
             />

@@ -135,8 +135,7 @@ export default function Code() {
 
       {config.modeFictif ? (
         <Alerte ton="neutre">
-          Mode fictif : code {CODE_FICTIF}. Une adresse qui contient « email »
-          simule le code reçu par e-mail.
+          {t("modeFictifCode", { code: CODE_FICTIF })}
         </Alerte>
       ) : null}
     </EcranAcces>

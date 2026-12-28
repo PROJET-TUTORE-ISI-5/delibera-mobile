@@ -1,36 +1,32 @@
 import { View } from "react-native";
 
+import { traducteurDe } from "@/i18n/traducteur";
 import { Pastille, Typo } from "@/composants/ui";
 import { jourMois } from "@/lib/format";
 import { heuresRestantes } from "@/modules/importation/api";
 import { STATUTS_IMPORT, TYPES_DONNEES } from "@/modules/importation/libelles";
 import type { ImportVue } from "@/modules/importation/types";
 
-function pluriel(n: number, mot: string): string {
-  return `${n} ${mot}${n > 1 ? "s" : ""}`;
-}
-
 /** « rat-ing3.xlsx · 21/12 · 12 lignes ». */
 export function origineImport(i: ImportVue): string {
-  return `${i.nomFichier} · ${jourMois(i.dateImport)} · ${pluriel(i.nbLignes, "ligne")}`;
+  const t = traducteurDe("espaces");
+  return t("origineImport", { fichier: i.nomFichier, date: jourMois(i.dateImport), lignes: t("lignes", { n: i.nbLignes }) });
 }
 
 /** Bilan d'un import : compteurs de l'API, ou durée de conservation de l'aperçu. */
 export function bilanImport(i: ImportVue, maintenant = new Date()): string {
+  const t = traducteurDe("espaces");
   if (i.statut === "EN_ATTENTE") {
     const h = heuresRestantes(i, maintenant);
     return h === null
-      ? "En attente de validation"
+      ? t("attenteValidation")
       : h === 0
-        ? "Aperçu expiré"
-        : `Aperçu conservé encore ${h} h`;
+        ? t("apercuExpire")
+        : t("apercuConserveEncoreH", { h });
   }
-  const parties = [pluriel(i.nbImportees, "importée")];
+  const parties = [t("importees", { n: i.nbImportees })];
   if (i.nbExclues > 0 || i.nbAnomalies > 0) {
-    parties.push(
-      pluriel(i.nbExclues, "exclue"),
-      pluriel(i.nbAnomalies, "anomalie"),
-    );
+    parties.push(t("exclues", { n: i.nbExclues }), t("anomalies", { n: i.nbAnomalies }));
   }
   return parties.join(" · ");
 }

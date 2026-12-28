@@ -196,7 +196,7 @@ export default function JuryDeliberation() {
               className="pb-1"
               accessibilityRole="header"
             >
-              Membres · {membres.length}
+              {tx("membresNombre", { n: membres.length })}
             </Typo>
             {membres.length === 0 ? (
               <Typo style="corps" className="pt-1">

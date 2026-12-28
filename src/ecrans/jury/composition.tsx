@@ -110,7 +110,7 @@ export function CompositionJury({ jury }: { jury: MembreJuryVue[] }) {
       </Carte>
       <Carte className="gap-0">
         <Typo style="intertitre" className="pb-1">
-          Membres · {membres.length}
+          {t("membresNombre", { n: membres.length })}
         </Typo>
         {membres.map((m) => (
           <LignePersonne key={m.utilisateurId} membre={m} />

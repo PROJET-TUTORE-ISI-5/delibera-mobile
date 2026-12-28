@@ -10,6 +10,11 @@ import { traduire } from "@/i18n/traducteur";
 
 const LOCALES: Record<Langue, string> = { fr: "fr-FR", en: "en-GB" };
 
+/** Locale des formats de la langue courante (« fr-FR », « en-GB »). */
+export function locale(): string {
+  return LOCALES[langueCourante()];
+}
+
 const CACHE = new Map<string, Intl.DateTimeFormat>();
 
 /** Format de date de la langue courante, créé une fois par langue. */

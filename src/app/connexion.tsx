@@ -42,7 +42,7 @@ export default function Connexion() {
     <EcranAcces
       pied={
         <Typo style="petit" className="text-center">
-          Plateforme de délibération · v{Constants.expoConfig?.version ?? "1.0"}
+          {t("piedConnexion", { version: Constants.expoConfig?.version ?? "1.0" })}
         </Typo>
       }
     >
@@ -101,15 +101,12 @@ export default function Connexion() {
       />
 
       <Alerte ton="info">
-        Première connexion : activez votre compte avec le lien reçu par e-mail,
-        sur le site web de Délibéra.
+        {t("premiereConnexion")}
       </Alerte>
 
       {config.modeFictif ? (
         <Alerte ton="neutre">
-          Mode fictif : jury@…, gestion@…, admin@…, audit@… ou plateforme@… pour
-          un profil, toute autre adresse pour jury, gestion et audit ; mot de
-          passe quelconque ; code de vérification {CODE_FICTIF}.
+          {t("modeFictifConnexion", { code: CODE_FICTIF })}
         </Alerte>
       ) : null}
     </EcranAcces>

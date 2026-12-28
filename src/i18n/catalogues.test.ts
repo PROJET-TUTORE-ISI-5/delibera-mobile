@@ -1,3 +1,5 @@
+import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messageformat-parser";
+
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
@@ -8,13 +10,17 @@ function cles(noeud: object, prefixe = ""): string[] {
   );
 }
 
-/**
- * Variables ICU d'un message (« {n, plural, …} » -> n), pour comparer les deux langues. Les
- * branches d'un select ou d'un pluriel (« {Saisissez} ») ne sont pas des variables : on écarte les
- * mots à majuscule initiale.
- */
+/** Variables ICU d'un message (« {n, plural, …} » -> n), lues par l'analyseur ICU de formatjs. */
 function variables(message: string): string[] {
-  return [...new Set([...message.matchAll(/\{([a-z_]\w*)[,}]/g)].map((m) => m[1]))].sort();
+  const noms = new Set<string>();
+  const parcourir = (elements: MessageFormatElement[]) => {
+    for (const e of elements) {
+      if (e.type !== TYPE.literal && e.type !== TYPE.pound && "value" in e) noms.add(String(e.value));
+      if ("options" in e) Object.values(e.options).forEach((o) => parcourir(o.value));
+    }
+  };
+  parcourir(parse(message));
+  return [...noms].sort();
 }
 
 function valeur(noeud: object, cle: string): string {

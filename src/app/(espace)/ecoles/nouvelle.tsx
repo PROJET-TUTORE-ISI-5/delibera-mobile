@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Switch, View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import {
   Alerte,
@@ -25,6 +26,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * qui reçoit un lien d'activation valable 72 h. Mêmes contrôles que l'API (CreerEcoleRequete).
  */
 export default function NouvelleEcoleEcran() {
+  const t = useTranslations("espaces");
   const { appeler } = useSession();
   const client = useQueryClient();
   const couleurs = useCouleurs();
@@ -40,17 +42,17 @@ export default function NouvelleEcoleEcran() {
 
   const erreurs = {
     code: !CODE.test(code.trim())
-      ? "De 2 à 20 lettres, chiffres, - ou _."
+      ? t("t220LettresChiffres")
       : undefined,
-    nom: !nom.trim() ? "Le nom est obligatoire." : undefined,
+    nom: !nom.trim() ? t("nomObligatoire") : undefined,
     sigle:
       sigle.trim().length < 2 || sigle.trim().length > 12
-        ? "De 2 à 12 caractères."
+        ? t("t212Caracteres")
         : undefined,
-    fuseau: !fuseau.trim() ? "Le fuseau horaire est obligatoire." : undefined,
-    email: !EMAIL.test(email.trim()) ? "Adresse e-mail attendue." : undefined,
-    prenom: !prenom.trim() ? "Le prénom est obligatoire." : undefined,
-    nomAdmin: !nomAdmin.trim() ? "Le nom est obligatoire." : undefined,
+    fuseau: !fuseau.trim() ? t("fuseauHoraireObligatoire") : undefined,
+    email: !EMAIL.test(email.trim()) ? t("adresseEMailAttendue") : undefined,
+    prenom: !prenom.trim() ? t("prenomObligatoire") : undefined,
+    nomAdmin: !nomAdmin.trim() ? t("nomObligatoire") : undefined,
   };
   const valide = Object.values(erreurs).every((e) => !e);
   const montrer = (e?: string) => (tente ? e : undefined);
@@ -79,25 +81,25 @@ export default function NouvelleEcoleEcran() {
     creation.error.code === "CODE_ECOLE_DEJA_UTILISE";
 
   return (
-    <Ecran entete={{ titre: "Nouvelle école" }}>
+    <Ecran entete={{ titre: t("nouvelleEcole") }}>
       <Carte>
         <Typo style="intertitre" accessibilityRole="header">
-          École
+          {t("ecole")}
         </Typo>
         <Champ
-          libelle="Code"
+          libelle={t("code")}
           obligatoire
-          aide="Unique, non modifiable ensuite"
+          aide={t("uniqueNonModifiableEnsuite")}
           value={code}
           onChangeText={setCode}
           autoCapitalize="characters"
           erreur={
-            codePris ? "Ce code est déjà utilisé." : montrer(erreurs.code)
+            codePris ? t("codeDejaUtilise") : montrer(erreurs.code)
           }
           maxLength={20}
         />
         <Champ
-          libelle="Nom"
+          libelle={t("nom")}
           obligatoire
           value={nom}
           onChangeText={setNom}
@@ -105,7 +107,7 @@ export default function NouvelleEcoleEcran() {
           maxLength={150}
         />
         <Champ
-          libelle="Sigle"
+          libelle={t("sigle")}
           obligatoire
           value={sigle}
           onChangeText={setSigle}
@@ -114,7 +116,7 @@ export default function NouvelleEcoleEcran() {
           maxLength={12}
         />
         <Champ
-          libelle="Fuseau horaire"
+          libelle={t("fuseauHoraire")}
           obligatoire
           value={fuseau}
           onChangeText={setFuseau}
@@ -125,11 +127,11 @@ export default function NouvelleEcoleEcran() {
         <View className="flex-row items-center gap-3">
           <View className="flex-1">
             <Typo style="libelle" couleur="primaire">
-              Double authentification exigée
+              {t("doubleAuthentificationExigee")}
             </Typo>
           </View>
           <Switch
-            accessibilityLabel="Double authentification exigée"
+            accessibilityLabel={t("doubleAuthentificationExigee")}
             value={deuxFacteurs}
             onValueChange={setDeuxFacteurs}
             trackColor={{
@@ -142,10 +144,10 @@ export default function NouvelleEcoleEcran() {
       </Carte>
       <Carte>
         <Typo style="intertitre" accessibilityRole="header">
-          Premier administrateur
+          {t("premierAdministrateur")}
         </Typo>
         <Champ
-          libelle="Adresse e-mail"
+          libelle={t("adresseEMail")}
           obligatoire
           value={email}
           onChangeText={setEmail}
@@ -156,7 +158,7 @@ export default function NouvelleEcoleEcran() {
           maxLength={254}
         />
         <Champ
-          libelle="Prénom"
+          libelle={t("prenom")}
           obligatoire
           value={prenom}
           onChangeText={setPrenom}
@@ -164,7 +166,7 @@ export default function NouvelleEcoleEcran() {
           maxLength={100}
         />
         <Champ
-          libelle="Nom de l’administrateur"
+          libelle={t("nomAdministrateur")}
           obligatoire
           value={nomAdmin}
           onChangeText={setNomAdmin}
@@ -173,17 +175,16 @@ export default function NouvelleEcoleEcran() {
         />
       </Carte>
       <Typo style="petit">
-        Un lien d’activation valable 72 h part à cette adresse. Le logo se
-        dépose après la création.
+        {t("lienActivationValable72")}
       </Typo>
       {creation.isError && !codePris ? (
         <MessageErreur message={messageErreur(creation.error)} />
       ) : null}
       {tente && !valide ? (
-        <Alerte ton="avertissement">Corrigez les champs signalés.</Alerte>
+        <Alerte ton="avertissement">{t("corrigezChampsSignales")}</Alerte>
       ) : null}
       <Bouton
-        libelle="Créer l’école"
+        libelle={t("creerEcole")}
         chargement={creation.isPending}
         onPress={() => {
           setTente(true);

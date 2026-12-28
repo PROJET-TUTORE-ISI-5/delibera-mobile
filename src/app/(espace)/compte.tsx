@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 
-import { Alerte, Bouton, Carte, Ecran, Pastille, Typo, type Ton } from "@/composants/ui";
+import { Alerte, Bouton, Carte, Ecran, OptionRadio, Pastille, Typo, type Ton } from "@/composants/ui";
 import { aujourdhuiIso, dateCourte } from "@/lib/format";
+import type { Theme } from "@/lib/theme/theme";
+import { useTheme } from "@/lib/theme/use-theme";
 import { QUALITES_JURY, STATUTS_DELIBERATION } from "@/modules/deliberation/libelles";
 import type { StatutDeliberation } from "@/modules/deliberation/types";
 import { useMoi, useSession } from "@/modules/securite/session";
@@ -43,7 +45,35 @@ function statutDe(statut: string | undefined): string | undefined {
   return statut && statut in STATUTS_DELIBERATION ? STATUTS_DELIBERATION[statut as StatutDeliberation].libelle : undefined;
 }
 
-/** Mon compte (maquette « Mon compte ») : identité, rôles, jurys, déconnexion. */
+const THEMES: { valeur: Theme; libelle: string; description: string }[] = [
+  { valeur: "clair", libelle: "Clair", description: "Fond blanc" },
+  { valeur: "sombre", libelle: "Sombre", description: "Fond sombre, plus reposant le soir" },
+  { valeur: "systeme", libelle: "Système", description: "Suit le réglage du téléphone" },
+];
+
+/** Choix du thème (fiche 0018 du site) : appliqué aussitôt, gardé sur ce téléphone. */
+function CarteApparence() {
+  const [theme, choisir] = useTheme();
+  return (
+    <Carte className="gap-2">
+      <Typo style="intertitre">Apparence</Typo>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Thème" className="gap-2">
+        {THEMES.map((t) => (
+          <OptionRadio
+            key={t.valeur}
+            libelle={t.libelle}
+            description={t.description}
+            choisie={theme === t.valeur}
+            onPress={() => void choisir(t.valeur)}
+          />
+        ))}
+      </View>
+      <Typo style="petit">Gardée sur ce téléphone seulement.</Typo>
+    </Carte>
+  );
+}
+
+/** Mon compte (maquette « Mon compte ») : identité, rôles, jurys, apparence, déconnexion. */
 export default function Compte() {
   const moi = useMoi();
   const { deconnecter } = useSession();
@@ -98,6 +128,8 @@ export default function Compte() {
           })}
         </Carte>
       ) : null}
+
+      <CarteApparence />
 
       <Alerte ton="neutre">
         Mot de passe, application d’authentification et sessions ouvertes se gèrent sur le site web.

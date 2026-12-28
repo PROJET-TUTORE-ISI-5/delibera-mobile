@@ -2,7 +2,8 @@ import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
 /**
- * Seule donnée gardée sur le téléphone : le jeton de renouvellement (décision 0008 de
+ * Seule donnée sensible gardée sur le téléphone (l'autre est le choix du thème, src/lib/theme) :
+ * le jeton de renouvellement (décision 0008 de
  * delibera-core-api). Keychain (iOS) ou Keystore (Android), lisible seulement appareil déverrouillé,
  * jamais sauvegardé ni transféré sur un autre appareil. Le jeton d'accès reste en mémoire.
  */

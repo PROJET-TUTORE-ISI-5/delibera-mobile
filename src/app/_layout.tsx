@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { useColorScheme } from "react-native";
 
 import { EcranReprise } from "@/composants/acces";
+import { useThemeCharge } from "@/lib/theme/use-theme";
 import { FournisseurSession, useSession } from "@/modules/securite/session";
 
 SplashScreen.preventAutoHideAsync();
@@ -36,22 +37,24 @@ function Navigation() {
   });
   // Sans police (erreur de chargement), l'application reste utilisable avec celle du système.
   const polices = policesChargees || erreurPolices !== null;
+  // Thème choisi dans Mon compte : appliqué avant de quitter l'écran de démarrage, sans éclair.
+  const theme = useThemeCharge();
   const reprise = etat.statut === "chargement";
-  const pret = polices && !reprise;
+  const pret = polices && theme && !reprise;
   // Reprise lente : au-delà de DELAI_REPRISE_LENTE, l'écran système cède la place à EcranReprise.
   const [lente, setLente] = useState(false);
 
   useEffect(() => {
-    if (!polices || !reprise) return;
+    if (!polices || !theme || !reprise) return;
     const minuterie = setTimeout(() => setLente(true), DELAI_REPRISE_LENTE);
     return () => clearTimeout(minuterie);
-  }, [polices, reprise]);
+  }, [polices, theme, reprise]);
 
   useEffect(() => {
-    if (pret || (polices && lente)) SplashScreen.hideAsync();
-  }, [pret, polices, lente]);
+    if (pret || (polices && theme && lente)) SplashScreen.hideAsync();
+  }, [pret, polices, theme, lente]);
 
-  if (polices && reprise && lente) return <EcranReprise />;
+  if (polices && theme && reprise && lente) return <EcranReprise />;
   // Reprise de la session en cours ou chargement des polices : l'écran de démarrage reste affiché.
   if (!pret) return null;
 

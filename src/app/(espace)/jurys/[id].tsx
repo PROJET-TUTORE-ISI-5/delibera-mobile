@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable } from "react-native";
+import { useTranslations } from "use-intl";
 
 import { Icone } from "@/composants/icone";
 import {
@@ -45,6 +46,7 @@ type Qualite = MembreJuryVue["qualite"];
  * enregistrer toute la composition (PUT /jury). L'API refuse un jury figé (clôture) ou invalide.
  */
 export default function JuryDeliberation() {
+  const tx = useTranslations("seance");
   const { id } = useLocalSearchParams<{ id: string }>();
   const deliberationId = Number(id);
   const { appeler } = useSession();
@@ -129,13 +131,13 @@ export default function JuryDeliberation() {
 
   const detail = (m: MembreJuryVue) =>
     emails[m.utilisateurId]
-      ? `${emails[m.utilisateurId]} · à enregistrer`
+      ? tx("enregistrerQ2", { utilisateurId: emails[m.utilisateurId] })
       : undefined;
   const action = (m: MembreJuryVue) =>
     modifiable ? (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Retirer ${nomMembre(m)} du jury`}
+        accessibilityLabel={tx("retirerJury", { nomMembre: nomMembre(m) })}
         hitSlop={8}
         onPress={() => retirer(m)}
         className="h-9 w-9 items-center justify-center rounded-round active:bg-bg-inset"
@@ -147,9 +149,9 @@ export default function JuryDeliberation() {
   return (
     <Ecran
       entete={{
-        titre: d ? `Jury · ${libelleDeliberation(d)}` : "Jury",
+        titre: d ? tx("jury", { libelleDeliberation: libelleDeliberation(d) }) : "Jury",
         sousTitre: d
-          ? `${STATUTS_DELIBERATION[d.statut].libelle} · ${modifiable ? "modifiable jusqu’à la clôture" : "composition figée"}`
+          ? `${STATUTS_DELIBERATION[d.statut].libelle} · ${modifiable ? tx("modifiableJusquCloture") : tx("compositionFigee2")}`
           : undefined,
       }}
     >
@@ -165,12 +167,12 @@ export default function JuryDeliberation() {
           {inactifs.length > 0 && modifiable ? (
             <Alerte ton="avertissement">
               {inactifs.length === 1
-                ? `${nomMembre(inactifs[0]!)} a un compte désactivé : remplacez ce membre avant la séance.`
-                : `${inactifs.length} membres ont un compte désactivé : remplacez-les avant la séance.`}
+                ? tx("compteDesactiveRemplacezMembre", { nomMembre: nomMembre(inactifs[0]!) })
+                : tx("membresOntCompteDesactive", { length: inactifs.length })}
             </Alerte>
           ) : null}
           {enregistrement.isSuccess ? (
-            <Alerte ton="info">Composition enregistrée.</Alerte>
+            <Alerte ton="info">{tx("compositionEnregistree")}</Alerte>
           ) : null}
           <Carte className="gap-0">
             <Typo
@@ -178,13 +180,13 @@ export default function JuryDeliberation() {
               className="pb-1"
               accessibilityRole="header"
             >
-              Président
+              {tx("president")}
             </Typo>
             {president ? (
               <LignePersonne membre={president} detail={detail(president)} />
             ) : (
               <Typo style="corps" className="pt-1">
-                Aucun président : ajoutez un compte comme président.
+                {tx("aucunPresidentAjoutezCompte")}
               </Typo>
             )}
           </Carte>
@@ -194,11 +196,11 @@ export default function JuryDeliberation() {
               className="pb-1"
               accessibilityRole="header"
             >
-              Membres · {membres.length}
+              {tx("membresNombre", { n: membres.length })}
             </Typo>
             {membres.length === 0 ? (
               <Typo style="corps" className="pt-1">
-                Aucun membre.
+                {tx("aucunMembre")}
               </Typo>
             ) : null}
             {membres.map((m) => (
@@ -216,25 +218,23 @@ export default function JuryDeliberation() {
           {modifiable ? (
             <>
               <Bouton
-                libelle="Ajouter un membre"
+                libelle={tx("ajouterMembre")}
                 variante="secondaire"
                 onPress={() => setAjout(true)}
               />
               <Bouton
-                libelle="Enregistrer la composition"
+                libelle={tx("enregistrerComposition")}
                 disabled={brouillon === null || !valide}
                 chargement={enregistrement.isPending}
                 onPress={() => enregistrement.mutate()}
               />
               <Typo style="petit">
-                Un président et au moins un membre. Les personnes nouvellement
-                désignées, ou dont la qualité change, reçoivent un courriel. Une
-                personne qui a statué ne peut pas être retirée.
+                {tx("presidentMoinsMembrePersonnes")}
               </Typo>
             </>
           ) : (
             <Alerte ton="neutre">
-              La délibération est clôturée : son jury ne se modifie plus.
+              {tx("deliberationClotureeSonJury")}
             </Alerte>
           )}
         </>
@@ -242,23 +242,23 @@ export default function JuryDeliberation() {
 
       <Feuille
         visible={ajout}
-        titre="Ajouter un membre"
+        titre={tx("ajouterMembre")}
         onFermer={() => setAjout(false)}
       >
         <Recherche
-          indication="Rechercher un compte actif"
+          indication={tx("rechercherCompteActif")}
           value={texte}
           onChangeText={setTexte}
         />
         <Typo style="petit">
-          Comptes actifs de l’école, désignables même sans rôle.
+          {tx("comptesActifsEcoleDesignables")}
         </Typo>
         {designables.isPending ? <Chargement /> : null}
         {designables.isError ? (
           <MessageErreur message={messageErreur(designables.error)} />
         ) : null}
         {designables.data && candidats.length === 0 ? (
-          <Typo style="corps">Aucun compte ne correspond.</Typo>
+          <Typo style="corps">{tx("aucunCompteCorrespond")}</Typo>
         ) : null}
         {candidats.map((c) => (
           <OptionRadio
@@ -272,13 +272,13 @@ export default function JuryDeliberation() {
         <Segmente
           segments={[
             { valeur: "MEMBRE", libelle: "Membre" },
-            { valeur: "PRESIDENT", libelle: "Président" },
+            { valeur: "PRESIDENT", libelle: tx("president") },
           ]}
           valeur={qualite}
           onChange={setQualite}
         />
         <Bouton
-          libelle="Ajouter au jury"
+          libelle={tx("ajouterJury")}
           disabled={!choisi}
           onPress={ajouter}
         />

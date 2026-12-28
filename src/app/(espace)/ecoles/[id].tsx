@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Switch, View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import {
   Alerte,
@@ -76,6 +77,7 @@ function FeuilleModification({
   onFermer: () => void;
   onEnregistree: (e: EcoleCliente) => void;
 }) {
+  const t = useTranslations("espaces");
   const { appeler } = useSession();
   const couleurs = useCouleurs();
   const [nom, setNom] = useState(ecole.nom);
@@ -98,16 +100,16 @@ function FeuilleModification({
   });
   const invalide = !nom.trim() || !fuseau.trim();
   return (
-    <Feuille visible={visible} titre="Modifier l’école" onFermer={onFermer}>
+    <Feuille visible={visible} titre={t("modifierEcole")} onFermer={onFermer}>
       <Champ
-        libelle="Nom"
+        libelle={t("nom")}
         obligatoire
         value={nom}
         onChangeText={setNom}
         maxLength={150}
       />
       <Champ
-        libelle="Fuseau horaire"
+        libelle={t("fuseauHoraire")}
         obligatoire
         value={fuseau}
         onChangeText={setFuseau}
@@ -117,28 +119,28 @@ function FeuilleModification({
       <View className="flex-row items-center gap-3">
         <View className="flex-1">
           <Typo style="libelle" couleur="primaire">
-            Double authentification exigée
+            {t("doubleAuthentificationExigee")}
           </Typo>
         </View>
         <Switch
-          accessibilityLabel="Double authentification exigée"
+          accessibilityLabel={t("doubleAuthentificationExigee")}
           value={deuxFacteurs}
           onValueChange={setDeuxFacteurs}
           trackColor={{ true: couleurs["brand-blue"], false: couleurs.border }}
           thumbColor={couleurs["bg-surface"]}
         />
       </View>
-      <Typo style="petit">Le code et le sigle ne se modifient pas.</Typo>
+      <Typo style="petit">{t("codeSigleSeModifient")}</Typo>
       {enregistrement.isError ? (
         <MessageErreur message={messageErreur(enregistrement.error)} />
       ) : null}
       <Bouton
-        libelle="Enregistrer"
+        libelle={t("enregistrer")}
         disabled={invalide || Object.keys(modification).length === 0}
         chargement={enregistrement.isPending}
         onPress={() => enregistrement.mutate()}
       />
-      <Bouton libelle="Annuler" variante="secondaire" onPress={onFermer} />
+      <Bouton libelle={t("annuler")} variante="secondaire" onPress={onFermer} />
     </Feuille>
   );
 }
@@ -149,6 +151,7 @@ function FeuilleModification({
  * suspendre (motif) ou réactiver. Chaque action est journalisée par l'API.
  */
 export default function FicheEcoleEcran() {
+  const t = useTranslations("espaces");
   const { id } = useLocalSearchParams<{ id: string }>();
   const ecoleId = Number(id);
   const { appeler } = useSession();
@@ -186,9 +189,9 @@ export default function FicheEcoleEcran() {
   return (
     <Ecran
       entete={{
-        titre: e?.nom ?? "École",
+        titre: e?.nom ?? t("ecole"),
         sousTitre: e
-          ? `${e.code} · adhésion le ${dateNumerique(e.dateAdhesion)}`
+          ? t("adhesion", { code: e.code, dateNumerique: dateNumerique(e.dateAdhesion) })
           : undefined,
       }}
     >
@@ -203,34 +206,33 @@ export default function FicheEcoleEcran() {
         <>
           {e.statut === "SUSPENDUE" ? (
             <Alerte ton="avertissement">
-              École suspendue : ses comptes ne peuvent plus se connecter. Ses
-              données sont conservées.
+              {t("ecoleSuspendueSesComptes")}
             </Alerte>
           ) : null}
           <Carte>
-            <Ligne libelle="Statut">
+            <Ligne libelle={t("statut")}>
               <Pastille
                 libelle={STATUTS_ECOLE[e.statut].libelle}
                 ton={STATUTS_ECOLE[e.statut].ton}
               />
             </Ligne>
-            <Ligne libelle="Fuseau horaire">{e.fuseauHoraire}</Ligne>
-            <Ligne libelle="Double authentification">
-              {e.doubleAuthentification ? "Exigée" : "Facultative"}
+            <Ligne libelle={t("fuseauHoraire")}>{e.fuseauHoraire}</Ligne>
+            <Ligne libelle={t("doubleAuthentification")}>
+              {e.doubleAuthentification ? t("exigee") : "Facultative"}
             </Ligne>
-            <Ligne libelle="Logo">{e.logo ? "Déposé" : "Aucun"}</Ligne>
+            <Ligne libelle={t("logo")}>{e.logo ? t("depose") : "Aucun"}</Ligne>
           </Carte>
 
           <Carte>
             <Typo style="intertitre" accessibilityRole="header">
-              Administrateur initial
+              {t("administrateurInitial")}
             </Typo>
             {admin ? (
               <>
                 <Typo style="corps">
                   {admin.prenom} {admin.nom} · {admin.email}
                 </Typo>
-                <Ligne libelle="Compte">
+                <Ligne libelle={t("compte")}>
                   {statutAdmin ? (
                     <Pastille
                       libelle={statutAdmin.libelle}
@@ -240,29 +242,29 @@ export default function FicheEcoleEcran() {
                     admin.statut
                   )}
                 </Ligne>
-                <Ligne libelle="Dernière connexion">
+                <Ligne libelle={t("derniereConnexion")}>
                   {admin.derniereConnexion
                     ? instant(admin.derniereConnexion)
                     : "Jamais"}
                 </Ligne>
               </>
             ) : (
-              <Typo style="corps">Aucun compte dans l’école.</Typo>
+              <Typo style="corps">{t("aucunCompteDansEcole")}</Typo>
             )}
           </Carte>
 
           <Carte>
             <Typo style="intertitre" accessibilityRole="header">
-              Utilisation
+              {t("utilisation")}
             </Typo>
-            <Ligne libelle="Comptes">{`${u.comptes.total} (${u.comptes.actifs} actif${u.comptes.actifs > 1 ? "s" : ""})`}</Ligne>
-            <Ligne libelle="Connexions sur 30 jours">
+            <Ligne libelle={t("comptes")}>{`${u.comptes.total} (${u.comptes.actifs} actif${u.comptes.actifs > 1 ? "s" : ""})`}</Ligne>
+            <Ligne libelle={t("connexions30Jours")}>
               {u.connexions30Jours.toLocaleString("fr-FR")}
             </Ligne>
-            <Ligne libelle="Délibérations">
+            <Ligne libelle={t("deliberations")}>
               {texteDeliberations(u.deliberationsParStatut)}
             </Ligne>
-            <Ligne libelle="Documents stockés">
+            <Ligne libelle={t("documentsStockes")}>
               {volume(u.volumeDocumentsOctets)}
             </Ligne>
           </Carte>
@@ -271,19 +273,19 @@ export default function FicheEcoleEcran() {
             <MessageErreur message={messageErreur(reactivation.error)} />
           ) : null}
           <Bouton
-            libelle="Modifier l’école"
+            libelle={t("modifierEcole")}
             variante="secondaire"
             onPress={() => setFeuille("modifier")}
           />
           {e.statut === "ACTIVE" ? (
             <Bouton
-              libelle="Suspendre l’école"
+              libelle={t("suspendreEcole")}
               variante="danger"
               onPress={() => setFeuille("suspendre")}
             />
           ) : (
             <Bouton
-              libelle="Réactiver l’école"
+              libelle={t("reactiverEcole")}
               chargement={reactivation.isPending}
               onPress={() => reactivation.mutate()}
             />
@@ -299,14 +301,14 @@ export default function FicheEcoleEcran() {
           ) : null}
           <Feuille
             visible={feuille === "suspendre"}
-            titre={`Suspendre l’${e.sigle} ?`}
+            titre={t("suspendre", { sigle: e.sigle })}
             onFermer={() => setFeuille(null)}
           >
             <Typo style="corps">
-              {`Ses ${u.comptes.actifs} comptes actifs ne pourront plus se connecter et leurs sessions sont fermées. Ses données sont conservées ; vous pourrez réactiver l’école.`}
+              {t("sesComptesActifsPourront", { actifs: u.comptes.actifs })}
             </Typo>
             <Champ
-              libelle="Motif"
+              libelle={t("motif")}
               obligatoire
               value={motif}
               onChangeText={setMotif}
@@ -317,14 +319,14 @@ export default function FicheEcoleEcran() {
               <MessageErreur message={messageErreur(suspension.error)} />
             ) : null}
             <Bouton
-              libelle="Suspendre l’école"
+              libelle={t("suspendreEcole")}
               variante="danger"
               disabled={!motif.trim()}
               chargement={suspension.isPending}
               onPress={() => suspension.mutate()}
             />
             <Bouton
-              libelle="Annuler"
+              libelle={t("annuler")}
               variante="secondaire"
               onPress={() => setFeuille(null)}
             />

@@ -1,3 +1,5 @@
+import { traduire } from "@/i18n/traducteur";
+
 import type { EtatChoisi } from "./types";
 
 /**
@@ -14,19 +16,19 @@ export type ErreursDecision = Partial<Record<"etat" | "motif" | "uesExigees", st
 
 export function controlerDecision(saisie: SaisieDecision): ErreursDecision {
   const erreurs: ErreursDecision = {};
-  if (!saisie.etat) erreurs.etat = "Choisissez une décision.";
-  if (saisie.motif.trim().length === 0) erreurs.motif = "Le motif est obligatoire.";
+  if (!saisie.etat) erreurs.etat = traduire("deliberation.decision.choisissezDecision");
+  if (saisie.motif.trim().length === 0) erreurs.motif = traduire("deliberation.decision.motifObligatoire");
   if (saisie.etat === "SOUS_CONDITION" && saisie.uesExigees.length === 0) {
-    erreurs.uesExigees = "Choisissez au moins une UE exigée.";
+    erreurs.uesExigees = traduire("deliberation.decision.choisissezMoinsUeExigee");
   }
   if (saisie.etat && saisie.etat !== "SOUS_CONDITION" && saisie.uesExigees.length > 0) {
-    erreurs.uesExigees = "Les UE exigées ne valent que pour une décision « Sous condition ».";
+    erreurs.uesExigees = traduire("deliberation.decision.ueExigeesValentDecision");
   }
   return erreurs;
 }
 
 export function controlerRelevement(motif: string): string | null {
-  return motif.trim().length === 0 ? "Le motif du relèvement est obligatoire." : null;
+  return motif.trim().length === 0 ? traduire("deliberation.decision.motifRelevementObligatoire") : null;
 }
 
 /**
@@ -36,8 +38,8 @@ export function controlerRelevement(motif: string): string | null {
 export function lireNoteRelevee(saisie: string, actuelle: number | null): { note: number } | { erreur: string } {
   const texte = saisie.trim().replace(",", ".");
   const note = Number(texte);
-  if (!texte || !Number.isFinite(note)) return { erreur: "Saisissez la nouvelle note." };
-  if (note > 20) return { erreur: "La note relevée ne peut pas dépasser 20." };
-  if (actuelle !== null && note <= actuelle) return { erreur: "La note relevée doit dépasser la note actuelle." };
+  if (!texte || !Number.isFinite(note)) return { erreur: traduire("deliberation.decision.saisissezNouvelleNote") };
+  if (note > 20) return { erreur: traduire("deliberation.decision.noteReleveePeutDepasser") };
+  if (actuelle !== null && note <= actuelle) return { erreur: traduire("deliberation.decision.noteReleveeDoitDepasser") };
   return { note };
 }

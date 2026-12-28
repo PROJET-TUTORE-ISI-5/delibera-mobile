@@ -1,8 +1,11 @@
 import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import { Alerte, Bouton, Carte, Ecran, OptionRadio, Pastille, Typo, type Ton } from "@/composants/ui";
+import { LANGUES, NOMS_LANGUES } from "@/i18n/langues";
+import { useLangue } from "@/i18n/use-langue";
 import { aujourdhuiIso, dateCourte } from "@/lib/format";
 import type { Theme } from "@/lib/theme/theme";
 import { useTheme } from "@/lib/theme/use-theme";
@@ -46,30 +49,52 @@ function statutDe(statut: string | undefined): string | undefined {
   return statut && statut in STATUTS_DELIBERATION ? STATUTS_DELIBERATION[statut as StatutDeliberation].libelle : undefined;
 }
 
-const THEMES: { valeur: Theme; libelle: string; description: string }[] = [
-  { valeur: "clair", libelle: "Clair", description: "Fond blanc" },
-  { valeur: "sombre", libelle: "Sombre", description: "Fond sombre, plus reposant le soir" },
-  { valeur: "systeme", libelle: "Système", description: "Suit le réglage du téléphone" },
-];
+const THEMES: Theme[] = ["clair", "sombre", "systeme"];
 
 /** Choix du thème (fiche 0018 du site) : appliqué aussitôt, gardé sur ce téléphone. */
 function CarteApparence() {
+  const tx = useTranslations("compte");
   const [theme, choisir] = useTheme();
   return (
     <Carte className="gap-2">
-      <Typo style="intertitre">Apparence</Typo>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Thème" className="gap-2">
-        {THEMES.map((t) => (
+      <Typo style="intertitre">{tx("apparence")}</Typo>
+      <View accessibilityRole="radiogroup" accessibilityLabel={tx("theme")} className="gap-2">
+        {THEMES.map((valeur) => (
           <OptionRadio
-            key={t.valeur}
-            libelle={t.libelle}
-            description={t.description}
-            choisie={theme === t.valeur}
-            onPress={() => void choisir(t.valeur)}
+            key={valeur}
+            libelle={tx(`themes.${valeur}`)}
+            description={tx(`themes.${valeur}Detail`)}
+            choisie={theme === valeur}
+            onPress={() => void choisir(valeur)}
           />
         ))}
       </View>
-      <Typo style="petit">Gardée sur ce téléphone seulement.</Typo>
+      <Typo style="petit">{tx("gardeeTelephoneSeulement")}</Typo>
+    </Carte>
+  );
+}
+
+/**
+ * Choix de la langue de l'interface (fiche 0019 du site) : appliqué aussitôt, gardé sur ce
+ * téléphone. Chaque langue est écrite dans sa propre langue.
+ */
+function CarteLangue() {
+  const tx = useTranslations("compte");
+  const [langue, choisir] = useLangue();
+  return (
+    <Carte className="gap-2">
+      <Typo style="intertitre">{tx("langue")}</Typo>
+      <View accessibilityRole="radiogroup" accessibilityLabel={tx("langue")} className="gap-2">
+        {LANGUES.map((valeur) => (
+          <OptionRadio
+            key={valeur}
+            libelle={NOMS_LANGUES[valeur]}
+            choisie={langue === valeur}
+            onPress={() => void choisir(valeur)}
+          />
+        ))}
+      </View>
+      <Typo style="petit">{tx("langueDetail")}</Typo>
     </Carte>
   );
 }
@@ -80,6 +105,7 @@ function CarteApparence() {
  * suivante s'y ouvrira aussi.
  */
 function CarteEcoles() {
+  const tx = useTranslations("compte");
   const moi = useMoi();
   const { changerEcole } = useSession();
   const [enCours, setEnCours] = useState<number | null>(null);
@@ -100,14 +126,14 @@ function CarteEcoles() {
 
   return (
     <Carte className="gap-2">
-      <Typo style="intertitre">Mes écoles</Typo>
-      <View accessibilityRole="radiogroup" accessibilityLabel="École active" className="gap-2">
+      <Typo style="intertitre">{tx("mesEcoles")}</Typo>
+      <View accessibilityRole="radiogroup" accessibilityLabel={tx("ecoleActive")} className="gap-2">
         {ecoles.map((e) => (
           <OptionRadio
             key={e.id}
             libelle={`${e.sigle} · ${e.nom}`}
             description={
-              e.id === moi.ecole?.id ? "École ouverte" : enCours === e.id ? "Ouverture…" : "Ouvrir cette école"
+              e.id === moi.ecole?.id ? tx("ecoleOuverte") : enCours === e.id ? tx("ouverture") : tx("ouvrirEcole")
             }
             choisie={e.id === moi.ecole?.id}
             onPress={() => void choisir(e.id)}
@@ -115,13 +141,14 @@ function CarteEcoles() {
         ))}
       </View>
       {erreur ? <Alerte ton="avertissement">{erreur}</Alerte> : null}
-      <Typo style="petit">Vos rôles et vos jurys changent avec l’école ouverte.</Typo>
+      <Typo style="petit">{tx("vosRolesVosJurys")}</Typo>
     </Carte>
   );
 }
 
 /** Mon compte (maquette « Mon compte ») : identité, rôles, jurys, apparence, déconnexion. */
 export default function Compte() {
+  const tx = useTranslations("compte");
   const moi = useMoi();
   const { deconnecter } = useSession();
   const [envoi, setEnvoi] = useState(false);
@@ -142,8 +169,8 @@ export default function Compte() {
       <CarteEcoles />
 
       <Carte className="gap-1">
-        <Typo style="intertitre">Rôles</Typo>
-        {moi.roles.length === 0 ? <Typo style="corps">Aucun rôle.</Typo> : null}
+        <Typo style="intertitre">{tx("roles")}</Typo>
+        {moi.roles.length === 0 ? <Typo style="corps">{tx("aucunRole")}</Typo> : null}
         {moi.roles.map((r) => {
           const actif = !r.dateFin || r.dateFin >= jour;
           const ton: Ton = actif ? "vert" : "neutre";
@@ -151,25 +178,25 @@ export default function Compte() {
             <LigneCarte
               key={`${r.code}-${r.perimetre.id ?? "ecole"}`}
               libelle={r.libelle}
-              detail={`${r.perimetre.libelle ?? "Périmètre supprimé"} · depuis le ${dateCourte(r.dateDebut)}`}
-              pastille={<Pastille libelle={actif ? "Actif" : "Terminé"} ton={ton} />}
+              detail={tx("depuisLe", { perimetre: r.perimetre.libelle ?? tx("perimetreSupprime"), date: dateCourte(r.dateDebut) })}
+              pastille={<Pastille libelle={actif ? tx("actif") : tx("termine")} ton={ton} />}
             />
           );
         })}
         <Typo style="petit">
-          Membre et président du jury ne sont pas des rôles : ils viennent de la composition de chaque jury.
+          {tx("membrePresidentJuryRoles")}
         </Typo>
       </Carte>
 
       {moi.jurys.length > 0 ? (
         <Carte className="gap-1">
-          <Typo style="intertitre">Mes jurys</Typo>
+          <Typo style="intertitre">{tx("mesJurys")}</Typo>
           {moi.jurys.map((j) => {
             const qualite = QUALITES_JURY[j.qualite];
             return (
               <LigneCarte
                 key={j.deliberationId}
-                libelle={j.niveau && j.annee ? `${j.niveau} · ${j.annee}` : `Délibération n° ${j.deliberationId}`}
+                libelle={j.niveau && j.annee ? `${j.niveau} · ${j.annee}` : tx("deliberation", { deliberationId: j.deliberationId })}
                 detail={statutDe(j.statut) ?? "—"}
                 pastille={<Pastille libelle={qualite.libelle} ton={qualite.ton} />}
               />
@@ -179,12 +206,13 @@ export default function Compte() {
       ) : null}
 
       <CarteApparence />
+      <CarteLangue />
 
       <Alerte ton="neutre">
-        Mot de passe, application d’authentification et sessions ouvertes se gèrent sur le site web.
+        {tx("motPasseApplicationAuthentification")}
       </Alerte>
       <Bouton
-        libelle="Se déconnecter"
+        libelle={tx("seDeconnecter")}
         variante="danger"
         chargement={envoi}
         onPress={async () => {

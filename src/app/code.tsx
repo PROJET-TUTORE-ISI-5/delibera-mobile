@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import { EcranAcces, SaisieCode } from "@/composants/acces";
 import { Icone } from "@/composants/icone";
@@ -18,6 +19,7 @@ export const DELAI_RENVOI_CODE_S = 45;
  * e-mail : « Renvoyer le code » après 45 s (POST /auth/mobile/code/renvoi).
  */
 export default function Code() {
+  const t = useTranslations("auth");
   const { etat, validerCode, renvoyerCode, deconnecter } = useSession();
   const [code, setCode] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
@@ -49,7 +51,7 @@ export default function Code() {
     if (resultat.ok) {
       setCode("");
       setAttente(DELAI_RENVOI_CODE_S);
-      setInfo("Un nouveau code vient de partir.");
+      setInfo(t("nouveauCodeVientPartir"));
     } else {
       setErreur(resultat.message);
     }
@@ -61,7 +63,7 @@ export default function Code() {
   async function envoyer(valeur = code) {
     if (envoi) return;
     if (!/^\d{6}$/.test(valeur)) {
-      setErreur("Le code comporte 6 chiffres.");
+      setErreur(t("codeComporte6Chiffres"));
       return;
     }
     setEnvoi(true);
@@ -72,7 +74,7 @@ export default function Code() {
       setCode("");
       setErreur(
         resultat.tentativesRestantes !== undefined
-          ? `${resultat.message} Essais restants : ${resultat.tentativesRestantes}.`
+          ? t("essaisRestants", { message: resultat.message, tentativesRestantes: resultat.tentativesRestantes })
           : resultat.message,
       );
     }
@@ -85,12 +87,12 @@ export default function Code() {
           <Icone nom="shield" taille={24} couleur="brand-blue-deep" />
         </View>
         <Typo style="titre-ecran" accessibilityRole="header">
-          Code de vérification
+          {t("codeVerification")}
         </Typo>
         <Typo style="corps">
           {parEmail
-            ? `${nom ? `${nom}, saisissez` : "Saisissez"} le code à 6 chiffres envoyé à ${identite?.email ?? "votre adresse"}. Il est valable 5 minutes.`
-            : `${nom ? `${nom}, saisissez` : "Saisissez"} le code à 6 chiffres de votre application d’authentification.`}
+            ? t("codeParEmail", { nom: nom || "aucun", email: identite?.email ?? "aucun" })
+            : t("codeParApplication", { nom: nom || "aucun" })}
         </Typo>
       </View>
 
@@ -106,18 +108,18 @@ export default function Code() {
         />
         <Typo style="petit">
           {parEmail
-            ? "Rien reçu ? Regardez dans les courriers indésirables."
-            : "Le code change toutes les 30 secondes."}
+            ? t("rienRecuRegardezDans")
+            : t("codeChangeToutes30")}
         </Typo>
       </View>
 
       {erreur ? <MessageErreur message={erreur} /> : null}
       {info ? <Alerte ton="info">{info}</Alerte> : null}
-      <Bouton libelle="Valider" onPress={() => envoyer()} chargement={envoi} />
+      <Bouton libelle={t("valider")} onPress={() => envoyer()} chargement={envoi} />
       {parEmail ? (
         <Bouton
           libelle={
-            attente > 0 ? `Renvoyer le code (${attente} s)` : "Renvoyer le code"
+            attente > 0 ? t("renvoyerCode", { attente }) : t("renvoyerCode2")
           }
           variante="secondaire"
           disabled={attente > 0}
@@ -126,15 +128,14 @@ export default function Code() {
         />
       ) : null}
       <Bouton
-        libelle="Changer de compte"
+        libelle={t("changerCompte")}
         variante="lien"
         onPress={deconnecter}
       />
 
       {config.modeFictif ? (
         <Alerte ton="neutre">
-          Mode fictif : code {CODE_FICTIF}. Une adresse qui contient « email »
-          simule le code reçu par e-mail.
+          {t("modeFictifCode", { code: CODE_FICTIF })}
         </Alerte>
       ) : null}
     </EcranAcces>

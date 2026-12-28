@@ -13,6 +13,7 @@ import {
   type TextInputProps,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useTranslations } from "use-intl";
 
 import { useCouleurs } from "@/theme/use-couleurs";
 
@@ -168,11 +169,12 @@ export function IntituleSection({ children }: { children: ReactNode }) {
  * Remplace l'en-tête natif de la pile pour suivre la maquette sur Android et iOS.
  */
 export function EnTete({ titre, sousTitre }: { titre: string; sousTitre?: string }) {
+  const tx = useTranslations("ui");
   return (
     <View className="flex-row items-center gap-1 border-b border-border bg-bg-surface pb-3 pl-1 pr-4 pt-3.5">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Retour"
+        accessibilityLabel={tx("retour")}
         hitSlop={4}
         onPress={() => router.back()}
         className="h-11 w-11 items-center justify-center rounded-round active:bg-bg-inset"
@@ -413,9 +415,11 @@ export function ZoneTexte({
 
 /** Recherche dans une liste (composant « Search »), 44 px. */
 export function Recherche({
-  indication = "Rechercher…",
+  indication,
   ...props
 }: Omit<TextInputProps, "placeholder"> & { indication?: string }) {
+  const tx = useTranslations("ui");
+  indication ??= tx("rechercher");
   const couleurs = useCouleurs();
   return (
     <View className="h-11 flex-row items-center gap-2 rounded-row border border-border bg-bg-surface px-3">
@@ -687,17 +691,20 @@ export function Information({ children }: { children: ReactNode }) {
 }
 
 export function MessageErreur({ message, reessayer }: { message: string; reessayer?: () => void }) {
+  const tx = useTranslations("ui");
   return (
     <View className="gap-3 rounded-card bg-status-danger-soft p-3" accessibilityRole="alert">
       <Typo style="corps" couleur="rouge">
         {message}
       </Typo>
-      {reessayer ? <Bouton libelle="Réessayer" variante="secondaire" onPress={reessayer} /> : null}
+      {reessayer ? <Bouton libelle={tx("reessayer")} variante="secondaire" onPress={reessayer} /> : null}
     </View>
   );
 }
 
-export function Chargement({ message = "Chargement…" }: { message?: string }) {
+export function Chargement({ message }: { message?: string }) {
+  const tx = useTranslations("ui");
+  message ??= tx("chargement");
   const couleurs = useCouleurs();
   return (
     <View className="items-center gap-3 py-10" accessibilityLiveRegion="polite">
@@ -759,10 +766,11 @@ export function Feuille({
   onFermer: () => void;
   children: ReactNode;
 }) {
+  const tx = useTranslations("ui");
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onFermer}>
       <View className="flex-1 justify-end bg-black/40">
-        <Pressable className="flex-1" accessibilityLabel="Fermer" onPress={onFermer} />
+        <Pressable className="flex-1" accessibilityLabel={tx("fermer")} onPress={onFermer} />
         <SafeAreaView edges={["bottom"]} className="gap-3 rounded-t-card bg-bg-surface px-4 pb-4 pt-3">
           <View className="h-1 w-9 self-center rounded-round bg-border" />
           <Typo style="titre" accessibilityRole="header">

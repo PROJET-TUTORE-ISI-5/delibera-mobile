@@ -75,6 +75,18 @@ assets/icones/      icônes SVG exportées de la maquette
 - Utiliser les classes Tailwind (`bg-bg-app`, `text-fg-muted`…), jamais de couleur en dur.
 - Thème : Clair, Sombre ou Système (par défaut), choisi dans Mon compte (`src/lib/theme`, même réglage que la fiche 0018 du site). Il passe par `colorScheme.set` de NativeWind : `useCouleurs` et les classes suivent. Choix gardé sur le téléphone (SecureStore ; localStorage sur l'aperçu web).
 
+### Langue (fiche 0019 du site)
+- Français (par défaut) et anglais, choisis dans Mon compte (`src/i18n`) ; sans choix, la langue du
+  téléphone si elle est proposée. Choix gardé sur le téléphone (SecureStore ; localStorage sur
+  l'aperçu web), rien n'est envoyé à l'API. PDF officiels et e-mails restent en français.
+- Catalogues `src/messages/fr.json` (référence, typée par `global.d.ts`) et `en.json` ; un test
+  vérifie que l'anglais a les mêmes clés et les mêmes variables.
+- Dans un composant : `useTranslations("espace")` de use-intl. Tables et fonctions pures : une clé
+  (`"auth.motDePasse.criteres.CHIFFRE"`), traduite à l'affichage par `useTexte()`. Hors composant
+  (client API, session, formats) : `traduire(cle)`, dans la langue courante.
+- Formats (`src/lib/format.ts`) : fr-FR ou en-GB selon la langue courante.
+- Aucun texte d'interface en dur. Pluriels et variantes en ICU (`{n, plural, one {…} other {…}}`).
+
 ## 7. Design
 
 - Source : le fichier Figma **« Délibéra Mobile – Maquettes »** (pages Écrans et Composants). Il

@@ -1,6 +1,7 @@
 import { useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useTranslations } from "use-intl";
 
 import { useCouleurs } from "@/theme/use-couleurs";
 
@@ -107,26 +108,27 @@ export function SaisieCode({
  * et même logo que l'écran de démarrage, pour une transition sans saut.
  */
 export function EcranReprise() {
+  const t = useTranslations("auth");
   const couleurs = useCouleurs();
   return (
     <View
       className="flex-1 items-center bg-brand-blue px-6 pb-14"
       accessibilityLiveRegion="polite"
-      accessibilityLabel="Reprise de votre session"
+      accessibilityLabel={t("repriseVotreSession")}
     >
       <View className="flex-1 items-center justify-center gap-5">
         <Logo taille={76} fond="blanc" />
         <Typo style="titre-ecran" couleur="inverse">
-          Délibéra
+          {t("delibera")}
         </Typo>
         <Typo style="corps" couleur="inverse-attenue">
-          Plateforme de délibération
+          {t("plateformeDeliberation")}
         </Typo>
       </View>
       <View className="items-center gap-3">
         <ActivityIndicator color={couleurs["fg-inverse"]} />
         <Typo style="petit" couleur="inverse-attenue">
-          Reprise de votre session…
+          {t("repriseVotreSession2")}
         </Typo>
       </View>
     </View>

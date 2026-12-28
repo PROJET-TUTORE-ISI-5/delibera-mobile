@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView } from "react-native";
+import { useTranslations } from "use-intl";
 
 import { LigneDeliberation } from "@/composants/lignes";
 import {
@@ -28,6 +29,7 @@ import { useMoi, useSession } from "@/modules/securite/session";
  * partagée avec le tableau de bord ; écart noté dans docs/perimetre.md).
  */
 function Ligne({ deliberation }: { deliberation: DeliberationVue }) {
+  const t = useTranslations("seance");
   const { appeler } = useSession();
   const moi = useMoi();
   const statut = STATUTS_DELIBERATION[deliberation.statut];
@@ -45,7 +47,7 @@ function Ligne({ deliberation }: { deliberation: DeliberationVue }) {
   const meta = [
     cloturee ? undefined : deliberation.cycleLibelle,
     cloturee ? etape.charAt(0).toUpperCase() + etape.slice(1) : etape,
-    n !== undefined ? `${n} étudiant${n > 1 ? "s" : ""}` : undefined,
+    n !== undefined ? t("nEtudiants", { n }) : undefined,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -74,6 +76,7 @@ function parAnnee(liste: readonly DeliberationVue[]): [string, DeliberationVue[]
  * L'API ne renvoie que les délibérations du périmètre et des jurys de l'utilisateur.
  */
 export default function ListeDeliberations() {
+  const t = useTranslations("seance");
   const { appeler } = useSession();
   const moi = useMoi();
   const [filtre, setFiltre] = useState<FiltreDeliberations>("TOUTES");
@@ -87,8 +90,8 @@ export default function ListeDeliberations() {
 
   return (
     <Ecran bordsHaut>
-      <Titre>Délibérations</Titre>
-      <Recherche indication="Niveau, année…" value={texte} onChangeText={setTexte} />
+      <Titre>{t("deliberations")}</Titre>
+      <Recherche indication={t("niveauAnnee")} value={texte} onChangeText={setTexte} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
         {FILTRES_DELIBERATIONS.map((f) => (
           <Puce key={f.valeur} libelle={f.libelle} selectionnee={filtre === f.valeur} onPress={() => setFiltre(f.valeur)} />
@@ -97,8 +100,8 @@ export default function ListeDeliberations() {
 
       {liste ? (
         <Typo style="petit" accessibilityLiveRegion="polite">
-          {nombre} délibération{nombre > 1 ? "s" : ""}
-          {seulementSesJurys ? " · vous ne voyez que celles de vos jurys" : ""}
+          {t("nDeliberations", { n: nombre })}
+          {seulementSesJurys ? t("vousVoyezCellesVos") : ""}
         </Typo>
       ) : null}
 
@@ -106,11 +109,11 @@ export default function ListeDeliberations() {
       {requete.isError ? <MessageErreur message={messageErreur(requete.error)} reessayer={() => requete.refetch()} /> : null}
       {liste?.length === 0 ? (
         <EtatVide
-          titre="Aucune délibération"
+          titre={t("aucuneDeliberation")}
           description={
             filtre === "TOUTES" && !texte.trim()
-              ? "Vous verrez ici les délibérations de votre périmètre et celles des jurys où vous êtes désigné."
-              : "Aucune délibération ne correspond à ce filtre."
+              ? t("vousVerrezIciDeliberations")
+              : t("aucuneDeliberationCorrespondFiltre")
           }
         />
       ) : null}

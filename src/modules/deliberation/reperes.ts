@@ -1,4 +1,5 @@
-import { dateNumerique, jourMois } from "@/lib/format";
+import { traduire } from "@/i18n/traducteur";
+import { dateNumerique, jourMois, nombre } from "@/lib/format";
 import type { DesignationJury, Habilitations, QualiteJury } from "@/lib/permissions";
 
 import type { DeliberationVue, RegleFigee } from "./types";
@@ -22,13 +23,13 @@ export function seuilCommun(regles: readonly RegleFigee[]): Seuils | undefined {
   return seuils.every((s) => s.seuil === premier.seuil && s.seuilLimite === premier.seuilLimite) ? premier : undefined;
 }
 
-const nombre = (n: number) => String(n).replace(".", ",");
-
 /** « seuil 45, limite 42 » (en-tête de la maquette), ou `undefined` sans seuil commun. */
 export function texteSeuils(regles: readonly RegleFigee[]): string | undefined {
   const s = seuilCommun(regles);
   if (!s) return undefined;
-  return s.seuilLimite === null ? `seuil ${nombre(s.seuil)}` : `seuil ${nombre(s.seuil)}, limite ${nombre(s.seuilLimite)}`;
+  return s.seuilLimite === null
+    ? traduire("deliberation.reperes.seuil", { seuil: nombre(s.seuil) })
+    : traduire("deliberation.reperes.seuilLimite", { seuil: nombre(s.seuil), limite: nombre(s.seuilLimite) });
 }
 
 /** « ING1 · 2025-2026 ». */
@@ -43,8 +44,8 @@ export function qualiteDans(h: Habilitations, deliberationId: number): QualiteJu
 
 /** « Vous présidez le jury », « Vous siégez au jury », ou `undefined` hors du jury. */
 export function texteQualite(qualite: QualiteJury | null): string | undefined {
-  if (qualite === "PRESIDENT") return "Vous présidez le jury";
-  if (qualite === "MEMBRE") return "Vous siégez au jury";
+  if (qualite === "PRESIDENT") return traduire("deliberation.reperes.presidez");
+  if (qualite === "MEMBRE") return traduire("deliberation.reperes.siegez");
   return undefined;
 }
 
@@ -59,14 +60,16 @@ export function etapeDatee(d: DeliberationVue, maintenant = new Date()): string 
   switch (d.statut) {
     case "EN_SEANCE":
     case "ROUVERTE":
-      return d.dateSeance ? `séance ouverte le ${date(d.dateSeance)}` : "en séance";
+      return d.dateSeance ? traduire("deliberation.reperes.seanceOuverteLe", { date: date(d.dateSeance) }) : traduire("deliberation.reperes.enSeance");
     case "PRE_DELIBEREE":
-      return d.datePreDeliberation ? `pré-délibérée le ${date(d.datePreDeliberation)}` : "pré-délibérée";
+      return d.datePreDeliberation
+        ? traduire("deliberation.reperes.preDelibereeLe", { date: date(d.datePreDeliberation) })
+        : traduire("deliberation.reperes.preDeliberee");
     case "CLOTUREE":
-      if (d.datePublication) return `publiée le ${date(d.datePublication)}`;
-      return d.dateCloture ? `clôturée le ${date(d.dateCloture)}` : "clôturée";
+      if (d.datePublication) return traduire("deliberation.reperes.publieeLe", { date: date(d.datePublication) });
+      return d.dateCloture ? traduire("deliberation.reperes.clotureeLe", { date: date(d.dateCloture) }) : traduire("deliberation.reperes.cloturee");
     default:
-      return "en préparation";
+      return traduire("deliberation.reperes.enPreparation");
   }
 }
 
@@ -74,9 +77,10 @@ export function etapeDatee(d: DeliberationVue, maintenant = new Date()): string 
 export function sousTitreDeliberation(d: DeliberationVue): string {
   const etape =
     d.statut === "EN_SEANCE" && d.dateSeance
-      ? `En séance depuis le ${jourMois(d.dateSeance)}`
+      ? traduire("deliberation.reperes.enSeanceDepuis", { date: jourMois(d.dateSeance) })
       : d.statut === "CLOTUREE" && d.dateCloture
-        ? `Clôturée le ${jourMois(d.dateCloture)}${d.datePublication ? ` · publiée le ${jourMois(d.datePublication)}` : ""}`
+        ? traduire("deliberation.reperes.clotureeLeMaj", { date: jourMois(d.dateCloture) }) +
+          (d.datePublication ? traduire("deliberation.reperes.etPublieeLe", { date: jourMois(d.datePublication) }) : "")
         : etapeDatee(d).replace(/^./, (c) => c.toUpperCase());
   const seuils = d.statut === "CLOTUREE" ? undefined : texteSeuils(d.regles);
   return seuils ? `${etape} · ${seuils}` : etape;
@@ -96,9 +100,9 @@ export function texteDelai(d: DeliberationVue, maintenant = new Date()): { texte
   if (!d.finDelaiReclamation) return undefined;
   const fin = d.finDelaiReclamation.slice(0, 10);
   const restants = Math.round((Date.parse(fin) - Date.parse(jourIso(maintenant))) / 86_400_000);
-  if (restants < 0) return { texte: `Délai de réclamation clos depuis le ${dateNumerique(fin)}.`, ouvert: false };
-  const reste = restants === 0 ? "dernier jour" : `${restants} jour${restants > 1 ? "s" : ""} restant${restants > 1 ? "s" : ""}`;
-  return { texte: `Délai ouvert jusqu’au ${dateNumerique(fin)} · ${reste}.`, ouvert: true };
+  if (restants < 0) return { texte: traduire("deliberation.reperes.delaiClos", { date: dateNumerique(fin) }), ouvert: false };
+  const reste = restants === 0 ? traduire("deliberation.reperes.dernierJour") : traduire("deliberation.reperes.joursRestants", { n: restants });
+  return { texte: traduire("deliberation.reperes.delaiOuvert", { date: dateNumerique(fin), reste }), ouvert: true };
 }
 
 /** « 3f9a 1c07 … c21e » : début et fin d'une empreinte, lisibles à l'écran. */

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import { TitreCarte } from "@/composants/seance";
 import {
@@ -17,40 +18,48 @@ import type {
   DeliberationVue,
   EtatDecision,
 } from "@/modules/deliberation/types";
+import { nombre, pourcentage } from "@/lib/format";
 import { useSession } from "@/modules/securite/session";
 
-/** Ordre et couleur des états dans la barre de répartition (comme la maquette). */
+/** Ordre et couleur des états dans la barre de répartition (comme la maquette) ; libellés lus à l'affichage. */
 const ORDRE: { etats: EtatDecision[]; libelle: string; fond: string }[] = [
   {
     etats: ["ADMIS", "ADMIS_APRES_RATTRAPAGE"],
-    libelle: "Admis",
+    get libelle() {
+      return ETATS_DECISION.ADMIS.libelle;
+    },
     fond: "bg-badge-green",
   },
   {
     etats: ["A_DELIBERER"],
-    libelle: ETATS_DECISION.A_DELIBERER.libelle,
+    get libelle() {
+      return ETATS_DECISION.A_DELIBERER.libelle;
+    },
     fond: "bg-badge-orange",
   },
   {
     etats: ["SOUS_CONDITION"],
-    libelle: ETATS_DECISION.SOUS_CONDITION.libelle,
+    get libelle() {
+      return ETATS_DECISION.SOUS_CONDITION.libelle;
+    },
     fond: "bg-badge-orange/60",
   },
   {
     etats: ["AJOURNE"],
-    libelle: ETATS_DECISION.AJOURNE.libelle,
+    get libelle() {
+      return ETATS_DECISION.AJOURNE.libelle;
+    },
     fond: "bg-badge-red",
   },
   {
     etats: ["BLOQUE_POUR_DETTE"],
-    libelle: ETATS_DECISION.BLOQUE_POUR_DETTE.libelle,
+    get libelle() {
+      return ETATS_DECISION.BLOQUE_POUR_DETTE.libelle;
+    },
     fond: "bg-badge-violet",
   },
 ];
 
-const nombre = (n: number) => String(n).replace(".", ",");
-const pluriel = (n: number, mot: string) =>
-  `${nombre(n)} ${mot}${n > 1 ? "s" : ""}`;
 
 /**
  * Onglet « Statistiques » (maquette « Statistiques ») : taux d'admission et répartition, rattrapage,
@@ -61,6 +70,7 @@ export function OngletStatistiques({
 }: {
   deliberation: DeliberationVue;
 }) {
+  const tx = useTranslations("seance");
   const { appeler } = useSession();
   const stats = useQuery({
     queryKey: ["deliberation", deliberation.id, "statistiques"],
@@ -89,21 +99,21 @@ export function OngletStatistiques({
     <>
       {ensemble.provisoire ? (
         <Alerte ton="avertissement">
-          Chiffres provisoires : la délibération n’est pas clôturée.
+          {tx("chiffresProvisoiresDeliberationCloturee")}
         </Alerte>
       ) : null}
 
       <Carte>
-        <Typo style="petit">Taux d’admission</Typo>
+        <Typo style="petit">{tx("tauxAdmission")}</Typo>
         <Typo style="titre-ecran">
-          {l.tauxAdmission === null ? "—" : `${nombre(l.tauxAdmission)} %`}
+          {l.tauxAdmission === null ? "—" : pourcentage(l.tauxAdmission)}
         </Typo>
         <Typo style="corps">
-          {l.admis} admis sur {pluriel(l.deliberes, "délibéré")}
+          {tx("admisSurDeliberes", { admis: l.admis, deliberes: l.deliberes })}
           {apresRattrapage > 0
-            ? ` (dont ${apresRattrapage} après rattrapage)`
-            : ""}{" "}
-          · effectif {l.effectif}
+            ? tx("dontApresRattrapage", { apresRattrapage })
+            : ""}
+          {tx("effectif", { effectif: l.effectif })}
         </Typo>
         {total > 0 ? (
           <View
@@ -127,7 +137,7 @@ export function OngletStatistiques({
             key={p.libelle}
             className="flex-row items-center justify-between"
             accessible
-            accessibilityLabel={`${p.libelle} : ${p.n}`}
+            accessibilityLabel={tx("partEtat", { libelle: p.libelle, n: p.n })}
           >
             <View className="flex-row items-center gap-2">
               <View className={classes("h-2 w-2 rounded-round", p.fond)} />
@@ -143,23 +153,24 @@ export function OngletStatistiques({
       </Carte>
 
       <Carte>
-        <TitreCarte>Rattrapage</TitreCarte>
+        <TitreCarte>{tx("rattrapage")}</TitreCarte>
         <Typo style="corps">
-          {pluriel(rattrapage.etudiantsAuRattrapage, "étudiant")} au rattrapage
+          {tx("etudiantsAuRattrapage", { n: rattrapage.etudiantsAuRattrapage })}
           {rattrapage.creditsGagnesMoyenne !== null
-            ? ` · ${nombre(rattrapage.creditsGagnesMoyenne)} crédits gagnés en moyenne`
-            : ""}{" "}
-          · {rattrapage.admisGraceAuRattrapage} admis grâce au rattrapage
+            ? tx("creditsGagnesMoyenne", { nombre: nombre(rattrapage.creditsGagnesMoyenne) })
+            : ""}
+          {tx("admisGraceRattrapage", { n: rattrapage.admisGraceAuRattrapage })}
         </Typo>
       </Carte>
 
       <Carte>
-        <TitreCarte>Décisions du jury</TitreCarte>
+        <TitreCarte>{tx("decisionsJury")}</TitreCarte>
         <Typo style="corps">
-          {pluriel(l.decisionsJury, "décision")} ·{" "}
-          {pluriel(jury.modifieesAvecRelevement, "proposition")} modifiée
-          {jury.modifieesAvecRelevement > 1 ? "s" : ""} avec relèvement ·{" "}
-          {pluriel(jury.relevements, "relèvement")} de note
+          {tx("resumeJury", {
+            decisions: l.decisionsJury,
+            modifiees: jury.modifieesAvecRelevement,
+            relevements: jury.relevements,
+          })}
         </Typo>
       </Carte>
     </>

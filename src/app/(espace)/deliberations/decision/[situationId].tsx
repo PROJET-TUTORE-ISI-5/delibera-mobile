@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import { BadgeDecision } from "@/composants/badge-decision";
 import { TitreCarte } from "@/composants/seance";
@@ -20,16 +21,14 @@ import {
 import { CODES_CLIENT, ErreurApi, messageErreur } from "@/lib/api/probleme";
 import { peutSurDeliberation } from "@/lib/permissions";
 import { lireDeliberation, lireDossier, statuer } from "@/modules/deliberation/api";
+import { credits } from "@/lib/format";
 import { controlerDecision, type ErreursDecision } from "@/modules/deliberation/decision";
+import { ETATS_DECISION } from "@/modules/deliberation/libelles";
 import type { DonneesDecision, EtatChoisi } from "@/modules/deliberation/types";
 import { useMoi, useSession } from "@/modules/securite/session";
 
-/** Les trois états que le jury peut choisir, avec la description de la maquette. */
-const CHOIX: { etat: EtatChoisi; libelle: string; description: string }[] = [
-  { etat: "ADMIS", libelle: "Admis", description: "Le passage est accordé" },
-  { etat: "SOUS_CONDITION", libelle: "Sous condition", description: "Passage si les UE exigées sont validées" },
-  { etat: "AJOURNE", libelle: "Ajourné", description: "L’étudiant reprend l’année" },
-];
+/** Les trois états que le jury peut choisir ; libellé de l'état, description de la maquette (`seance.choix`). */
+const CHOIX: EtatChoisi[] = ["ADMIS", "SOUS_CONDITION", "AJOURNE"];
 
 /** Délai avant de renvoyer seule une décision gardée après une perte de connexion. */
 export const DELAI_RENVOI = 10;
@@ -41,6 +40,7 @@ export const DELAI_RENVOI = 10;
  * perdue »), la décision est gardée en mémoire et renvoyée seule après DELAI_RENVOI secondes.
  */
 export default function DecisionJury() {
+  const t = useTranslations("seance");
   const { situationId } = useLocalSearchParams<{ situationId: string }>();
   const id = Number(situationId);
   const { appeler } = useSession();
@@ -69,7 +69,7 @@ export default function DecisionJury() {
 
   const envoi = useMutation({
     mutationFn: (donnees: DonneesDecision) => {
-      if (!s) throw new Error("Dossier absent");
+      if (!s) throw new Error(t("dossierAbsent"));
       return statuer(appeler, s.propositionId, donnees);
     },
     onMutate: () => setReste(DELAI_RENVOI),
@@ -131,19 +131,18 @@ export default function DecisionJury() {
 
   return (
     <Ecran
-      entete={{ titre: "Décision du jury", sousTitre: s ? `${s.prenom} ${s.nom} · ${s.matricule}` : undefined }}
+      entete={{ titre: t("decisionJury"), sousTitre: s ? `${s.prenom} ${s.nom} · ${s.matricule}` : undefined }}
     >
       {dossier.isPending ? <Chargement /> : null}
       {dossier.isError ? <MessageErreur message={messageErreur(dossier.error)} reessayer={() => dossier.refetch()} /> : null}
       {conflit ? (
         <Alerte ton="avertissement">
-          Le dossier a été modifié par quelqu’un d’autre. Il a été rechargé ; votre motif est conservé : vérifiez
-          puis enregistrez de nouveau.
+          {t("conflitDecision")}
         </Alerte>
       ) : null}
       {d && deliberation.data && !peutStatuer ? (
         <Alerte ton="info">
-          {!ouverte ? "La séance n’est pas ouverte : dossier en lecture seule." : "Vous ne pouvez pas statuer sur ce dossier."}
+          {!ouverte ? t("seanceOuverteDossierLecture") : t("vousPouvezStatuerDossier")}
         </Alerte>
       ) : null}
 
@@ -151,14 +150,14 @@ export default function DecisionJury() {
         <>
           <Alerte ton="avertissement">
             {envoi.isPending
-              ? "Connexion perdue. Nouvel envoi de votre décision…"
-              : `Connexion perdue. Votre décision est gardée et repartira seule dans ${reste} s.`}
+              ? t("connexionPerdueNouvelEnvoi")
+              : t("connexionPerdueVotreDecision", { reste })}
           </Alerte>
           <View className="flex-row items-center gap-4">
-            <Bouton libelle="Réessayer maintenant" variante="secondaire" onPress={() => envoi.mutate(enAttente)} />
+            <Bouton libelle={t("reessayerMaintenant")} variante="secondaire" onPress={() => envoi.mutate(enAttente)} />
             <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setEnAttente(null)}>
               <Typo style="libelle" couleur="lien">
-                Modifier la saisie
+                {t("modifierSaisie")}
               </Typo>
             </Pressable>
           </View>
@@ -173,25 +172,25 @@ export default function DecisionJury() {
           importantForAccessibility={enAttente ? "no-hide-descendants" : "auto"}
         >
           <View className="flex-row items-center justify-between rounded-row border border-border bg-bg-surface px-3.5 py-2.5">
-            <Typo style="corps">Proposition</Typo>
+            <Typo style="corps">{t("proposition")}</Typo>
             <BadgeDecision etat={s.etatPropose} />
           </View>
 
           <Carte>
-            <TitreCarte obligatoire>État décidé</TitreCarte>
+            <TitreCarte obligatoire>{t("etatDecide")}</TitreCarte>
             <Typo style="petit">
-              Aucun état n’est présélectionné. Une nouvelle décision remplace la précédente ; chacune est journalisée.
+              {t("aucunEtatPreselectionne")}
             </Typo>
             <View accessibilityRole="radiogroup" className="gap-2.5">
               {CHOIX.map((c) => (
                 <OptionRadio
-                  key={c.etat}
-                  libelle={c.libelle}
-                  description={c.description}
-                  choisie={etat === c.etat}
+                  key={c}
+                  libelle={ETATS_DECISION[c].libelle}
+                  description={t(`choix.${c}`)}
+                  choisie={etat === c}
                   onPress={() => {
-                    setEtat(c.etat);
-                    if (c.etat !== "SOUS_CONDITION") setUes([]);
+                    setEtat(c);
+                    if (c !== "SOUS_CONDITION") setUes([]);
                   }}
                 />
               ))}
@@ -205,8 +204,8 @@ export default function DecisionJury() {
 
           {etat === "SOUS_CONDITION" ? (
             <Carte>
-              <TitreCarte obligatoire>UE exigées</TitreCarte>
-              <Typo style="petit">Au moins une UE pour « Sous condition ».</Typo>
+              <TitreCarte obligatoire>{t("ueExigees")}</TitreCarte>
+              <Typo style="petit">{t("moinsUeSousCondition")}</Typo>
               {uesTriees.map((u) => {
                 const rang = rangs.get(u.maquetteUeId);
                 const id = u.maquetteUeId;
@@ -214,7 +213,7 @@ export default function DecisionJury() {
                   <OptionCase
                     key={id}
                     libelle={`${u.code} ${u.libelle}`}
-                    description={rang ? `Prioritaire · rang ${rang}` : `${u.credits} crédit${u.credits > 1 ? "s" : ""}`}
+                    description={rang ? t("prioritaireRang", { rang }) : credits(u.credits)}
                     choisie={ues.includes(id)}
                     onPress={() => setUes((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]))}
                   />
@@ -229,9 +228,9 @@ export default function DecisionJury() {
           ) : null}
 
           <Carte>
-            <TitreCarte obligatoire>Motif</TitreCarte>
-            <ZoneTexte libelle="Motif" value={motif} onChangeText={setMotif} erreur={erreurs.motif} />
-            <Typo style="petit">Le motif est enregistré au journal d’audit.</Typo>
+            <TitreCarte obligatoire>{t("motif")}</TitreCarte>
+            <ZoneTexte libelle={t("motif")} value={motif} onChangeText={setMotif} erreur={erreurs.motif} />
+            <Typo style="petit">{t("motifEnregistreJournalAudit")}</Typo>
           </Carte>
 
           {message ? <MessageErreur message={message} /> : null}
@@ -240,12 +239,12 @@ export default function DecisionJury() {
       {s && peutStatuer ? (
         <>
           <Bouton
-            libelle={enAttente ? "Envoi en attente…" : "Enregistrer la décision"}
+            libelle={enAttente ? t("envoiAttente") : t("enregistrerDecision")}
             onPress={enregistrer}
             chargement={envoi.isPending && !enAttente}
             disabled={enAttente !== null}
           />
-          {enAttente ? null : <Bouton libelle="Annuler" variante="secondaire" onPress={() => router.back()} />}
+          {enAttente ? null : <Bouton libelle={t("annuler")} variante="secondaire" onPress={() => router.back()} />}
         </>
       ) : null}
     </Ecran>

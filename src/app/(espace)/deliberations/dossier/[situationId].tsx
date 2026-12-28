@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
+import { useTranslations } from "use-intl";
 
+import { traduire } from "@/i18n/traducteur";
 import { BadgeDecision } from "@/composants/badge-decision";
 import { ActionsPdf } from "@/composants/pdf";
 import {
@@ -46,7 +48,8 @@ import { useMoi, useSession } from "@/modules/securite/session";
 
 /** « +0,75 point », « +2,00 points ». */
 function points(valeur: number): string {
-  return `+${note(valeur)} point${valeur >= 2 ? "s" : ""}`;
+  // Pluriel à partir de 2 (« 1,50 point ») : `n` vaut 1 en dessous.
+  return traduire("seance.points", { valeur: note(valeur), n: valeur >= 2 ? 2 : 1 });
 }
 
 /** Choix en cours : une option calculée, ou « une autre note » (EC et note saisis). */
@@ -65,6 +68,7 @@ function Relevement({
   ecNonValides: ECVue[];
   surConflit: () => void;
 }) {
+  const tx = useTranslations("seance");
   const { appeler } = useSession();
   const client = useQueryClient();
   const [choix, setChoix] = useState<Choix | null>(null);
@@ -127,7 +131,7 @@ function Relevement({
     const ec = ecNonValides.find((e) => e.resultatEcId === ecAutre);
     const lu = lireNoteRelevee(saisieNote, ec?.noteRetenue ?? null);
     const erreurNote = !ec
-      ? "Choisissez l’EC à relever."
+      ? tx("choisissezEcRelever")
       : "erreur" in lu
         ? lu.erreur
         : undefined;
@@ -138,17 +142,16 @@ function Relevement({
 
   return (
     <Carte>
-      <TitreCarte>Options de relèvement</TitreCarte>
+      <TitreCarte>{tx("optionsRelevement")}</TitreCarte>
       <Typo style="petit">
-        Options calculées par la plateforme. Le jury peut aussi relever une
-        autre note d’EC non validé (20 au plus), avec un motif.
+        {tx("optionsCalculeesPlateformeJury")}
       </Typo>
       <View accessibilityRole="radiogroup" className="gap-2.5">
         {options.map((o) => (
           <OptionRadio
             key={o.resultatEcId}
             libelle={`${o.ec.split(" ")[0]} : ${note(o.noteActuelle)} → ${note(o.noteCible)}`}
-            description={`${points(o.pointsAjoutes)} · ${credits(o.creditsObtenus)} obtenu${o.creditsObtenus > 1 ? "s" : ""}`}
+            description={tx("pointsCredits", { points: points(o.pointsAjoutes), credits: credits(o.creditsObtenus), n: o.creditsObtenus })}
             choisie={
               choix?.type === "option" && choix.resultatEcId === o.resultatEcId
             }
@@ -160,7 +163,7 @@ function Relevement({
       </View>
       {choix?.type !== "autre" && ecNonValides.length > 0 ? (
         <Bouton
-          libelle="Relever une autre note"
+          libelle={tx("releverAutreNote")}
           variante="secondaire"
           onPress={() => choisir({ type: "autre" })}
         />
@@ -168,7 +171,7 @@ function Relevement({
       {choix?.type === "autre" ? (
         <>
           <Typo style="libelle">
-            EC à relever<Text className="text-destructive"> *</Text>
+            {tx("ecARelever")}<Text className="text-destructive"> *</Text>
           </Typo>
           <ScrollView
             horizontal
@@ -185,7 +188,7 @@ function Relevement({
             ))}
           </ScrollView>
           <Champ
-            libelle="Nouvelle note"
+            libelle={tx("nouvelleNote")}
             obligatoire
             value={saisieNote}
             onChangeText={setSaisieNote}
@@ -198,17 +201,17 @@ function Relevement({
       {choix ? (
         <>
           <Typo style="libelle">
-            Motif du relèvement<Text className="text-destructive"> *</Text>
+            {tx("motifRelevement")}<Text className="text-destructive"> *</Text>
           </Typo>
           <ZoneTexte
-            libelle="Motif du relèvement"
+            libelle={tx("motifRelevement")}
             value={motif}
             onChangeText={setMotif}
             erreur={erreurs.motif}
           />
           {erreurs.general ? <MessageErreur message={erreurs.general} /> : null}
           <Bouton
-            libelle="Relever la note"
+            libelle={tx("releverNote")}
             variante="secondaire"
             chargement={envoi.isPending}
             onPress={envoyer}
@@ -224,6 +227,7 @@ function Relevement({
  * jauge, règle appliquée, dettes, EC non validés, UE prioritaire, relèvement.
  */
 export default function DossierEtudiant() {
+  const tx = useTranslations("seance");
   const { situationId } = useLocalSearchParams<{ situationId: string }>();
   const id = Number(situationId);
   const { appeler } = useSession();
@@ -269,7 +273,7 @@ export default function DossierEtudiant() {
   return (
     <Ecran
       entete={{
-        titre: s ? `${s.prenom} ${s.nom}` : "Dossier étudiant",
+        titre: s ? `${s.prenom} ${s.nom}` : tx("dossierEtudiant"),
         sousTitre: s
           ? [s.matricule, s.filiere].filter(Boolean).join(" · ")
           : undefined,
@@ -284,8 +288,7 @@ export default function DossierEtudiant() {
       ) : null}
       {conflit ? (
         <Alerte ton="avertissement">
-          Le dossier a été modifié par quelqu’un d’autre. Il a été rechargé :
-          vérifiez puis recommencez.
+          {tx("conflitDossier")}
         </Alerte>
       ) : null}
 
@@ -301,7 +304,7 @@ export default function DossierEtudiant() {
                 {versions.map((v) => (
                   <Puce
                     key={v.situationId}
-                    libelle={`Version ${v.numero}${v.enVigueur ? " · en vigueur" : ""}`}
+                    libelle={tx("versionPuce", { numero: v.numero, enVigueur: v.enVigueur ? "oui" : "non" })}
                     selectionnee={v.situationId === s.id}
                     onPress={() => {
                       if (v.situationId !== s.id)
@@ -314,39 +317,43 @@ export default function DossierEtudiant() {
               </ScrollView>
               <Typo style="petit">
                 {d.enVigueur
-                  ? `Version ${s.version}${relevement ? ` : relèvement de ${relevement.ec.split(" ")[0]} le ${jourMois(relevement.dateRelevement)}` : ""}. Les versions précédentes restent consultables, en lecture seule.`
-                  : `Version ${s.version}, remplacée : consultable en lecture seule.`}
+                  ? tx("versionRelevement", {
+                      version: s.version,
+                      relevement: relevement ? relevement.ec.split(" ")[0] : "aucun",
+                      date: relevement ? jourMois(relevement.dateRelevement) : "",
+                    })
+                  : tx("versionRemplaceeConsultableLecture", { version: s.version })}
               </Typo>
             </>
           ) : null}
 
           <Carte>
             <View className="flex-row items-center justify-between gap-2">
-              <Typo style="petit">Proposition de la plateforme</Typo>
+              <Typo style="petit">{tx("propositionPlateforme")}</Typo>
               <BadgeDecision etat={s.etatPropose} />
             </View>
             <View className="flex-row items-center justify-between gap-2">
-              <Typo style="petit">Décision du jury</Typo>
+              <Typo style="petit">{tx("decisionJury")}</Typo>
               {s.etatDecide ? (
                 <BadgeDecision etat={s.etatDecide} />
               ) : (
                 <Typo style="corps" couleur="primaire">
-                  Non statué
+                  {tx("nonStatue")}
                 </Typo>
               )}
             </View>
             <View className="flex-row gap-6">
               <ChiffreDossier
                 valeur={String(s.creditsAnnuels)}
-                legende="crédits annuels"
+                legende={tx("creditsAnnuels")}
                 couleur={couleurDuTon(ton)}
               />
               <ChiffreDossier
                 valeur={String(s.creditsCumules)}
                 legende={
                   s.creditsReputes > 0
-                    ? `crédits cumulés, dont ${s.creditsReputes} réputés acquis`
-                    : "crédits cumulés"
+                    ? tx("creditsCumulesDontReputes", { creditsReputes: s.creditsReputes })
+                    : tx("creditsCumules")
                 }
               />
             </View>
@@ -362,34 +369,33 @@ export default function DossierEtudiant() {
           </Carte>
 
           <Carte>
-            <TitreCarte>Règle appliquée</TitreCarte>
+            <TitreCarte>{tx("regleAppliquee")}</TitreCarte>
             <Typo style="corps">
               {s.regle}
               {s.explication
                 ? ` · ${s.explication}`
-                : ` · version ${s.regleVersion}`}
+                : tx("regleVersion", { version: s.regleVersion })}
             </Typo>
             {s.incomplete ? (
               <Alerte ton="avertissement">
-                Des notes manquent dans ce dossier.
+                {tx("notesManquentDansDossier")}
               </Alerte>
             ) : null}
             {d.dettes.map((dette) => (
               <Typo key={`${dette.ec}-${dette.anneeOrigine}`} style="petit">
-                Dette antérieure : {dette.ec} ({dette.anneeOrigine}), reportée
-                cette année.
+                {tx("detteAnterieure", { ec: dette.ec, annee: dette.anneeOrigine })}
               </Typo>
             ))}
             {d.decision ? (
               <Typo style="petit">
-                Motif de la décision : {d.decision.motif}
+                {tx("motifDecision", { motif: d.decision.motif })}
               </Typo>
             ) : null}
           </Carte>
 
           {ecNonValides.length > 0 ? (
             <Carte className="gap-1">
-              <TitreCarte>EC non validés</TitreCarte>
+              <TitreCarte>{tx("ecNonValides")}</TitreCarte>
               {ecNonValides.map((ec) => (
                 <LigneSeparee
                   key={ec.resultatEcId}
@@ -408,21 +414,21 @@ export default function DossierEtudiant() {
           {d.uesPrioritaires.map((ue) => (
             <Carte key={ue.maquetteUeId}>
               <View className="flex-row items-center justify-between gap-2">
-                <TitreCarte>UE prioritaire</TitreCarte>
-                <Pastille libelle={`Rang ${ue.rang}`} ton="bleu" />
+                <TitreCarte>{tx("uePrioritaire")}</TitreCarte>
+                <Pastille libelle={tx("rang", { rang: ue.rang })} ton="bleu" />
               </View>
               <Typo style="corps">
                 <Text className="font-inter-semibold text-fg-primary">
                   {ue.ue}
-                </Text>{" "}
-                : l’UE qui rapproche le plus l’étudiant du seuil au rattrapage.
+                </Text>
+                {tx("uePrioritaireExplication")}
               </Typo>
             </Carte>
           ))}
 
           {deliberation.data && !ouverte ? (
             <Alerte ton="info">
-              La séance n’est pas ouverte : dossier en lecture seule.
+              {tx("seanceOuverteDossierLecture")}
             </Alerte>
           ) : null}
 
@@ -435,13 +441,13 @@ export default function DossierEtudiant() {
           ) : null}
           {peutStatuer ? (
             <Bouton
-              libelle="Statuer sur le dossier"
+              libelle={tx("statuerDossier")}
               onPress={() => router.push(`/deliberations/decision/${s.id}`)}
             />
           ) : null}
           <ActionsPdf
             nom={`releve-${s.matricule}-v${s.version}`}
-            libelleOuvrir="Relevé de situation (PDF)"
+            libelleOuvrir={tx("releveSituationPdf")}
             charger={() => lireReleve(appeler, s.id, s.version)}
           />
         </>

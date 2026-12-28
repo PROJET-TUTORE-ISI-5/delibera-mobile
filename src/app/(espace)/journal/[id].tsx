@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import type { ReactNode } from "react";
 import { View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import { TitreCarte } from "@/composants/seance";
 import { Carte, Chargement, Ecran, MessageErreur, Pastille, Typo } from "@/composants/ui";
@@ -37,6 +38,7 @@ function Valeur({ children }: { children: ReactNode }) {
  * motif ; valeurs avant et après champ par champ ; historique de l'objet. Lecture seule.
  */
 export default function EntreeJournal() {
+  const t = useTranslations("espaces");
   const { id } = useLocalSearchParams<{ id: string }>();
   const { appeler } = useSession();
   const detail = useQuery({ queryKey: ["journal", Number(id)], queryFn: () => lireEntree(appeler, Number(id)) });
@@ -45,36 +47,36 @@ export default function EntreeJournal() {
   const objetEntree = e ? objet(e) : null;
 
   return (
-    <Ecran entete={{ titre: e?.libelleAction ?? "Entrée du journal", sousTitre: e ? dateHeure(e.dateAction) : undefined }}>
+    <Ecran entete={{ titre: e?.libelleAction ?? t("entreeJournal"), sousTitre: e ? dateHeure(e.dateAction) : undefined }}>
       {detail.isPending ? <Chargement /> : null}
       {detail.isError ? <MessageErreur message={messageErreur(detail.error)} reessayer={() => detail.refetch()} /> : null}
 
       {detail.data && e ? (
         <>
           <Carte className="gap-0">
-            <Propriete libelle="Action">
+            <Propriete libelle={t("action")}>
               <Pastille libelle={e.libelleAction} ton={TONS_CATEGORIE[e.categorieAction]} />
             </Propriete>
-            <Propriete libelle="Auteur">
+            <Propriete libelle={t("auteur")}>
               <Valeur>{auteur(e)}</Valeur>
             </Propriete>
             {e.adresseIp ? (
-              <Propriete libelle="Adresse IP">
+              <Propriete libelle={t("adresseIp")}>
                 <Valeur>{e.adresseIp}</Valeur>
               </Propriete>
             ) : null}
             {objetEntree ? (
-              <Propriete libelle="Objet">
+              <Propriete libelle={t("objet")}>
                 <Valeur>{objetEntree}</Valeur>
               </Propriete>
             ) : null}
             {e.resume ? (
-              <Propriete libelle="Résumé">
+              <Propriete libelle={t("resume")}>
                 <Valeur>{e.resume}</Valeur>
               </Propriete>
             ) : null}
             {e.motif ? (
-              <Propriete libelle="Motif">
+              <Propriete libelle={t("motif")}>
                 <Valeur>{e.motif}</Valeur>
               </Propriete>
             ) : null}
@@ -82,17 +84,17 @@ export default function EntreeJournal() {
 
           {valeurs.length > 0 ? (
             <Carte>
-              <TitreCarte>Valeurs</TitreCarte>
+              <TitreCarte>{t("valeurs")}</TitreCarte>
               <View className="gap-2">
                 <View className="flex-row gap-2">
                   <View className="w-[72px]">
-                    <Typo style="petit">Champ</Typo>
+                    <Typo style="petit">{t("champ")}</Typo>
                   </View>
                   <Typo style="petit" className="flex-1">
-                    Avant
+                    {t("avant")}
                   </Typo>
                   <Typo style="petit" className="flex-1">
-                    Après
+                    {t("apres")}
                   </Typo>
                 </View>
                 {valeurs.map((l) => (
@@ -100,7 +102,7 @@ export default function EntreeJournal() {
                     key={l.champ}
                     className="flex-row gap-2"
                     accessible
-                    accessibilityLabel={`${l.champ} : avant ${l.avant}, après ${l.apres}`}
+                    accessibilityLabel={t("avantApres", { champ: l.champ, avant: l.avant, apres: l.apres })}
                   >
                     <View className="w-[72px]">
                       <Typo style="petit" couleur="primaire">
@@ -121,7 +123,7 @@ export default function EntreeJournal() {
 
           {detail.data.historique.length > 0 ? (
             <Carte className="gap-[14px]">
-              <TitreCarte>Historique de l’objet</TitreCarte>
+              <TitreCarte>{t("historiqueObjet")}</TitreCarte>
               {detail.data.historique.map((h) => (
                 <View key={h.id} className="flex-row items-start gap-3">
                   <View className="mt-1 h-3 w-3 rounded-round border-2 border-brand-blue" />

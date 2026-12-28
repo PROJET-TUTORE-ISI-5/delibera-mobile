@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import { Icone } from "./icone";
 import { classes, LigneListe, Typo } from "./ui";
@@ -148,13 +149,14 @@ export function EntreeJournal({
   onPress: () => void;
   surAuteur?: () => void;
 }) {
+  const t = useTranslations("ui");
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${resume}, ${auteur}, ${heure}`}
       accessibilityActions={
         surAuteur
-          ? [{ name: "auteur", label: `Actions de ${auteur}` }]
+          ? [{ name: "auteur", label: t("actions", { auteur }) }]
           : undefined
       }
       onAccessibilityAction={(e) => {

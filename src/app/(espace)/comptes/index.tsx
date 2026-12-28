@@ -6,6 +6,7 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import { Avatar } from "@/composants/avatar";
 import {
@@ -67,6 +68,7 @@ function LigneCompte({ compte }: { compte: CompteResume }) {
  * (décision 0036), nombres par état, pages de 30. La création d'un compte reste sur le site web.
  */
 export default function Comptes() {
+  const t = useTranslations("espaces");
   const { appeler } = useSession();
   const { statut: demande } = useLocalSearchParams<{ statut?: string }>();
   const [texte, setTexte] = useState("");
@@ -106,14 +108,14 @@ export default function Comptes() {
     <Ecran bordsHaut>
       <View className="gap-0.5">
         <Typo style="titre-ecran" accessibilityRole="header">
-          Comptes
+          {t("comptes")}
         </Typo>
         {total !== undefined ? (
-          <Typo style="petit">{`${total} compte${total > 1 ? "s" : ""} de l’école`}</Typo>
+          <Typo style="petit">{t("comptesEcole", { n: total })}</Typo>
         ) : null}
       </View>
       <Recherche
-        indication="Nom ou adresse e-mail"
+        indication={t("nomOuAdresseE")}
         value={texte}
         onChangeText={setTexte}
       />
@@ -123,7 +125,7 @@ export default function Comptes() {
         contentContainerClassName="gap-2"
       >
         <Puce
-          libelle="Tous"
+          libelle={t("tous")}
           selectionnee={statut === null}
           onPress={() => setStatut(null)}
         />
@@ -149,8 +151,8 @@ export default function Comptes() {
       ) : null}
       {comptes.data && liste.length === 0 ? (
         <EtatVide
-          titre="Aucun compte"
-          description="Aucun compte ne correspond à cette recherche ou à ce filtre."
+          titre={t("aucunCompte")}
+          description={t("aucunCompteCorrespondRecherche")}
         />
       ) : null}
       {liste.map((c) => (
@@ -158,7 +160,7 @@ export default function Comptes() {
       ))}
       {comptes.hasNextPage ? (
         <Bouton
-          libelle="Afficher plus"
+          libelle={t("afficherPlus")}
           variante="secondaire"
           chargement={comptes.isFetchingNextPage}
           onPress={() => comptes.fetchNextPage()}

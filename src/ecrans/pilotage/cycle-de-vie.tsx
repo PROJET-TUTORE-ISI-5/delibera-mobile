@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
+import { useTranslations } from "use-intl";
 
+import { traducteurDe, traduire } from "@/i18n/traducteur";
 import { Icone } from "@/composants/icone";
 import {
   Alerte,
@@ -40,35 +42,36 @@ type Etape = { libelle: string; detail: string };
 
 /** Les cinq étapes du cycle de vie (maquette « Délibération · actions »), datées par l'API. */
 function etapes(d: DeliberationVue, situations: number | undefined): Etape[] {
+  const t = traducteurDe("seance");
   const calcul = d.datePreDeliberation
     ? [
-        `Calcul du ${jourMois(d.datePreDeliberation)}`,
+        t("calcul", { jourMois: jourMois(d.datePreDeliberation) }),
         situations !== undefined ? `${situations} situations` : null,
       ]
         .filter(Boolean)
         .join(" · ")
-    : "Calcul des propositions par les règles";
+    : t("calculPropositionsRegles");
   const fin = texteDelai(d);
   return [
-    { libelle: "En préparation", detail: "Données importées, jury désigné" },
-    { libelle: "Pré-délibérée", detail: calcul },
+    { libelle: t("preparation"), detail: t("donneesImporteesJuryDesigne") },
+    { libelle: t("preDeliberee"), detail: calcul },
     {
-      libelle: d.statut === "ROUVERTE" ? "Rouverte" : "En séance",
+      libelle: d.statut === "ROUVERTE" ? "Rouverte" : t("seance2"),
       detail: d.dateSeance
-        ? `Ouverte le ${jourMois(d.dateSeance)}`
-        : "Ouverte par le gestionnaire ou le président",
+        ? t("ouverte", { jourMois: jourMois(d.dateSeance) })
+        : t("ouverteGestionnaireOuPresident"),
     },
     {
-      libelle: "Clôturée",
+      libelle: t("clotureeQ2"),
       detail: d.dateCloture
-        ? `Clôturée le ${jourMois(d.dateCloture)}`
-        : "Validation par le président du jury",
+        ? t("cloturee2", { jourMois: jourMois(d.dateCloture) })
+        : t("validationPresidentJury"),
     },
     {
-      libelle: "Publiée",
+      libelle: t("publiee"),
       detail: d.datePublication
-        ? `Publiée le ${jourMois(d.datePublication)}${fin ? ` · ${fin.texte.replace(/\.$/, "")}` : ""}`
-        : "Ouvre le délai de réclamation",
+        ? t("publieeLeFin", { date: jourMois(d.datePublication), fin: fin ? fin.texte.replace(/\.$/, "") : "aucun" })
+        : t("ouvreDelaiReclamation"),
     },
   ];
 }
@@ -118,12 +121,13 @@ function CycleDeVie({
   d: DeliberationVue;
   situations?: number;
 }) {
+  const t = useTranslations("seance");
   const courante = etapeCourante(d);
   const publiee = Boolean(d.datePublication);
   return (
     <Carte>
       <Typo style="titre" accessibilityRole="header">
-        Cycle de vie
+        {t("cycleVie")}
       </Typo>
       {etapes(d, situations).map((e, i) => {
         const faite = i < courante || (publiee && i === courante);
@@ -133,7 +137,7 @@ function CycleDeVie({
             key={e.libelle}
             className="flex-row gap-3"
             accessible
-            accessibilityLabel={`${e.libelle}, ${faite ? "fait" : enCours ? "en cours" : "à venir"} : ${e.detail}`}
+            accessibilityLabel={`${e.libelle}, ${faite ? "fait" : enCours ? "en cours" : t("venir")} : ${e.detail}`}
           >
             <View className="pt-0.5">
               <Jalon faite={faite} courante={enCours} />
@@ -162,13 +166,14 @@ export function juryComplet(d: DeliberationVue): boolean {
 }
 
 function CarteJury({ d, voir }: { d: DeliberationVue; voir: () => void }) {
+  const t = useTranslations("seance");
   const presidents = d.jury.filter((m) => m.qualite === "PRESIDENT").length;
   const membres = d.jury.length - presidents;
   const complet = juryComplet(d);
   const detail =
     d.jury.length === 0
-      ? "Pas encore constitué"
-      : `${presidents} président, ${membres} membre${membres > 1 ? "s" : ""}`;
+      ? t("encoreConstitue")
+      : traduire("deliberation.jurys.composition", { presidents, membres });
   return (
     <LigneListe
       libelle={`Jury ${complet ? "complet" : "incomplet"}, ${detail}`}
@@ -176,10 +181,10 @@ function CarteJury({ d, voir }: { d: DeliberationVue; voir: () => void }) {
     >
       <View className="flex-row items-center justify-between gap-2">
         <Typo style="libelle" couleur="primaire">
-          {complet ? "Jury complet" : "Jury incomplet"}
+          {complet ? t("juryComplet") : t("juryIncomplet")}
         </Typo>
         <Pastille
-          libelle={complet ? "Prêt" : "À compléter"}
+          libelle={complet ? t("pret") : t("completer")}
           ton={complet ? "vert" : "orange"}
         />
       </View>
@@ -207,6 +212,7 @@ export function OngletCycleDeVie({
   deliberation: DeliberationVue;
   voirJury: () => void;
 }) {
+  const t = useTranslations("seance");
   const { appeler } = useSession();
   const moi = useMoi();
   const client = useQueryClient();
@@ -266,16 +272,18 @@ export function OngletCycleDeVie({
 
       {r && r.lignes.length > 0 ? (
         <LigneListe
-          libelle={`Résultats de rattrapage : ${compter(r, "A_SAISIR")} à saisir, ${compter(r, "SIGNALEE")} signalées`}
+          libelle={t("resultatsRattrapageResume", { aSaisir: compter(r, "A_SAISIR"), signalees: compter(r, "SIGNALEE") })}
           onPress={() => router.push(`/deliberations/rattrapage/${d.id}`)}
         >
           <Typo style="libelle" couleur="primaire">
-            Résultats de rattrapage
+            {t("resultatsRattrapage")}
           </Typo>
           <Typo style="petit">
-            {compter(r, "A_SAISIR")} à saisir · {compter(r, "SIGNALEE")}{" "}
-            signalée{compter(r, "SIGNALEE") > 1 ? "s" : ""} · {r.lignes.length}{" "}
-            attendue{r.lignes.length > 1 ? "s" : ""}
+            {t("rattrapageCompteurs", {
+              aSaisir: compter(r, "A_SAISIR"),
+              signalees: compter(r, "SIGNALEE"),
+              attendues: r.lignes.length,
+            })}
           </Typo>
         </LigneListe>
       ) : null}
@@ -283,27 +291,26 @@ export function OngletCycleDeVie({
       {aRelancer ? (
         <Alerte ton="avertissement">
           {r.notesApresCalcul === 1
-            ? "1 note de rattrapage saisie après le calcul : relancez la pré-délibération avant la séance."
-            : `${r.notesApresCalcul} notes de rattrapage saisies après le calcul : relancez la pré-délibération avant la séance.`}
+            ? t("t1NoteRattrapageSaisie")
+            : t("notesRattrapageSaisiesApres", { notesApresCalcul: r.notesApresCalcul })}
         </Alerte>
       ) : null}
       {d.statut === "PRE_DELIBEREE" && !juryComplet(d) ? (
         <Alerte ton="neutre">
-          Complétez le jury avant d’ouvrir la séance (site web ou administrateur
-          d’école).
+          {t("completezJuryAvantOuvrir")}
         </Alerte>
       ) : null}
       {calcul.data ? (
         <Alerte ton="info">
-          {`Pré-délibération lancée : ${calcul.data.situations} situation${calcul.data.situations > 1 ? "s" : ""} calculée${calcul.data.situations > 1 ? "s" : ""}.`}
+          {t("preDeliberationLancee", { n: calcul.data.situations })}
           {calcul.data.sansRegle.length > 0
-            ? ` ${calcul.data.sansRegle.length} étudiant(s) sans règle applicable : voir le site web.`
+            ? t("etudiantSansRegleApplicable", { length: calcul.data.sansRegle.length })
             : ""}
         </Alerte>
       ) : null}
       {publiee.isSuccess ? (
         <Alerte ton="info">
-          Résultats publiés : le délai de réclamation est ouvert.
+          {t("resultatsPubliesDelaiReclamation")}
         </Alerte>
       ) : null}
       {erreur ? <MessageErreur message={messageErreur(erreur)} /> : null}
@@ -312,8 +319,8 @@ export function OngletCycleDeVie({
         <Bouton
           libelle={
             d.datePreDeliberation
-              ? "Relancer la pré-délibération"
-              : "Lancer la pré-délibération"
+              ? t("relancerPreDeliberation")
+              : t("lancerPreDeliberation")
           }
           variante={d.datePreDeliberation ? "secondaire" : "primaire"}
           chargement={calcul.isPending}
@@ -321,17 +328,17 @@ export function OngletCycleDeVie({
         />
       ) : null}
       {droits.ouvrir && d.statut === "PRE_DELIBEREE" ? (
-        <Bouton libelle="Ouvrir la séance" onPress={() => setOuverture(true)} />
+        <Bouton libelle={t("ouvrirSeance")} onPress={() => setOuverture(true)} />
       ) : null}
       {droits.publier && d.statut === "CLOTUREE" && !d.datePublication ? (
         <Bouton
-          libelle="Publier les résultats"
+          libelle={t("publierResultats")}
           onPress={() => setPublication(true)}
         />
       ) : null}
       {droits.reclamation && d.datePublication ? (
         <Bouton
-          libelle="Nouvelle réclamation"
+          libelle={t("nouvelleReclamation")}
           variante="secondaire"
           onPress={() =>
             router.push(
@@ -343,20 +350,19 @@ export function OngletCycleDeVie({
 
       <Feuille
         visible={ouverture}
-        titre={`Ouvrir la séance d’${niveau} ?`}
+        titre={t("ouvrirSeanceQ2", { niveau })}
         onFermer={() => setOuverture(false)}
       >
         <Typo style="corps">
-          Le jury pourra statuer sur les dossiers. Le rattrapage ne se saisit
-          plus une fois la séance ouverte.
+          {t("juryPourraStatuerDossiers")}
         </Typo>
         <Bouton
-          libelle="Ouvrir la séance"
+          libelle={t("ouvrirSeance")}
           chargement={seance.isPending}
           onPress={() => seance.mutate()}
         />
         <Bouton
-          libelle="Annuler"
+          libelle={t("annuler")}
           variante="secondaire"
           onPress={() => setOuverture(false)}
         />
@@ -364,34 +370,33 @@ export function OngletCycleDeVie({
 
       <Feuille
         visible={publication}
-        titre={`Publier les résultats d’${niveau} ?`}
+        titre={t("publierResultatsQ2", { niveau })}
         onFermer={() => setPublication(false)}
       >
         <Typo style="corps">
-          Les résultats deviennent officiels et le délai de réclamation commence
-          aujourd’hui.
+          {t("resultatsDeviennentOfficielsDelai")}
         </Typo>
         <Detail
-          libelle="Clôturée le"
+          libelle={t("cloturee")}
           valeur={d.dateCloture ? dateNumerique(d.dateCloture) : "—"}
         />
         <Detail
-          libelle="PV signé"
-          valeur={pvSigne ? `${pvSigne.numero} · v${pvSigne.version}` : "Aucun"}
+          libelle={t("pvSigne")}
+          valeur={pvSigne ? t("pvNumeroVersion", { numero: pvSigne.numero, version: pvSigne.version }) : t("aucun")}
         />
         {d.delaiReclamationJours ? (
           <Detail
-            libelle="Délai de réclamation"
+            libelle={t("delaiReclamation")}
             valeur={`${d.delaiReclamationJours} jours`}
           />
         ) : null}
         <Bouton
-          libelle="Publier les résultats"
+          libelle={t("publierResultats")}
           chargement={publiee.isPending}
           onPress={() => publiee.mutate()}
         />
         <Bouton
-          libelle="Annuler"
+          libelle={t("annuler")}
           variante="secondaire"
           onPress={() => setPublication(false)}
         />

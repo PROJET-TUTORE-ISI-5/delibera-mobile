@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import { Icone } from "@/composants/icone";
 import {
@@ -81,6 +82,7 @@ export function FeuilleFiltres({
   onFermer: () => void;
   onAppliquer: (c: CriteresJournal) => void;
 }) {
+  const t = useTranslations("espaces");
   const { appeler } = useSession();
   const [du, setDu] = useState(criteres.du ? dateNumerique(criteres.du) : "");
   const [au, setAu] = useState(criteres.au ? dateNumerique(criteres.au) : "");
@@ -96,12 +98,12 @@ export function FeuilleFiltres({
 
   const duIso = du.trim() ? lireDateSaisie(du) : undefined;
   const auIso = au.trim() ? lireDateSaisie(au) : undefined;
-  const erreurDu = duIso === null ? "Date attendue : jj/mm/aaaa." : undefined;
+  const erreurDu = duIso === null ? t("dateAttendueJjMm") : undefined;
   const erreurAu =
     auIso === null
-      ? "Date attendue : jj/mm/aaaa."
+      ? t("dateAttendueJjMm")
       : duIso && auIso && duIso > auIso
-        ? "« Au » précède « Du »."
+        ? t("precede")
         : undefined;
   const proposees = (actions.data ?? []).filter(
     (a) => !categorie || a.categorie === categorie,
@@ -126,7 +128,7 @@ export function FeuilleFiltres({
   }
 
   return (
-    <Feuille visible={visible} titre="Filtres" onFermer={onFermer}>
+    <Feuille visible={visible} titre={t("filtres")} onFermer={onFermer}>
       <ScrollView
         style={{ maxHeight: 520 }}
         contentContainerClassName="gap-3"
@@ -135,10 +137,10 @@ export function FeuilleFiltres({
         <View className="flex-row gap-2">
           <View className="flex-1">
             <Champ
-              libelle="Du"
+              libelle={t("du")}
               value={du}
               onChangeText={setDu}
-              placeholder="jj/mm/aaaa"
+              placeholder={t("jjMmAaaa")}
               keyboardType="numbers-and-punctuation"
               erreur={erreurDu}
               maxLength={10}
@@ -146,17 +148,17 @@ export function FeuilleFiltres({
           </View>
           <View className="flex-1">
             <Champ
-              libelle="Au"
+              libelle={t("au")}
               value={au}
               onChangeText={setAu}
-              placeholder="jj/mm/aaaa"
+              placeholder={t("jjMmAaaa")}
               keyboardType="numbers-and-punctuation"
               erreur={erreurAu}
               maxLength={10}
             />
           </View>
         </View>
-        <Typo style="libelle">Catégorie</Typo>
+        <Typo style="libelle">{t("categorie")}</Typo>
         <View className="flex-row flex-wrap gap-2">
           {FILTRES_CATEGORIE.map((f) => (
             <Puce
@@ -168,8 +170,8 @@ export function FeuilleFiltres({
           ))}
         </View>
         <Selecteur
-          libelle="Action"
-          valeur={actionChoisie?.libelle ?? "Toutes les actions"}
+          libelle={t("action")}
+          valeur={actionChoisie?.libelle ?? t("toutesActions")}
           ouvert={liste === "action"}
           basculer={() => setListe(liste === "action" ? null : "action")}
         />
@@ -177,7 +179,7 @@ export function FeuilleFiltres({
           <View className="gap-2">
             {actions.isPending ? <Chargement /> : null}
             <OptionRadio
-              libelle="Toutes les actions"
+              libelle={t("toutesActions")}
               choisie={!action}
               onPress={() => {
                 setAction(undefined);
@@ -199,7 +201,7 @@ export function FeuilleFiltres({
         ) : null}
         {deliberations.length > 0 ? (
           <Selecteur
-            libelle="Délibération"
+            libelle={t("deliberation")}
             valeur={deliberation ? libelleDeliberation(deliberation) : "Toutes"}
             ouvert={liste === "deliberation"}
             basculer={() =>
@@ -210,7 +212,7 @@ export function FeuilleFiltres({
         {liste === "deliberation" ? (
           <View className="gap-2">
             <OptionRadio
-              libelle="Toutes"
+              libelle={t("toutes")}
               choisie={!deliberationId}
               onPress={() => {
                 setDeliberationId(undefined);
@@ -231,16 +233,16 @@ export function FeuilleFiltres({
           </View>
         ) : null}
         <Typo style="petit">
-          Pour filtrer par auteur, touchez son nom dans une entrée.
+          {t("filtrerAuteurTouchezSon")}
         </Typo>
       </ScrollView>
       <View className="flex-row gap-2">
         <View className="flex-1">
-          <Bouton libelle="Effacer" variante="secondaire" onPress={effacer} />
+          <Bouton libelle={t("effacer")} variante="secondaire" onPress={effacer} />
         </View>
         <View className="flex-1">
           <Bouton
-            libelle="Appliquer"
+            libelle={t("appliquer")}
             disabled={Boolean(erreurDu || erreurAu)}
             onPress={() =>
               onAppliquer({
@@ -278,14 +280,15 @@ export function FeuilleExport({
   onFermer: () => void;
   onExporter: () => void;
 }) {
+  const t = useTranslations("espaces");
   return (
     <Feuille
       visible={visible}
-      titre={`Exporter ${nombre} entrée${nombre > 1 ? "s" : ""} ?`}
+      titre={t("exporterEntrees", { n: nombre })}
       onFermer={onFermer}
     >
       <Typo style="corps">
-        Classeur XLSX du résultat filtré : {description}.
+        {t("classeurXlsx", { description })}
       </Typo>
       <View className="flex-row items-center gap-2.5 rounded-row bg-bg-inset px-3 py-2.5">
         <Icone nom="download" taille={18} couleur="fg-secondary" />
@@ -296,16 +299,16 @@ export function FeuilleExport({
         </View>
       </View>
       <Alerte ton="neutre">
-        L’export est lui-même inscrit au journal (« Journal exporté »).
+        {t("exportLuiMemeInscrit")}
       </Alerte>
       {erreur ? <Alerte ton="avertissement">{erreur}</Alerte> : null}
       <Bouton
-        libelle="Exporter"
+        libelle={t("exporter")}
         chargement={enCours}
         disabled={nombre === 0}
         onPress={onExporter}
       />
-      <Bouton libelle="Annuler" variante="secondaire" onPress={onFermer} />
+      <Bouton libelle={t("annuler")} variante="secondaire" onPress={onFermer} />
     </Feuille>
   );
 }

@@ -3,6 +3,7 @@ import { ErreurApi } from "@/lib/api/probleme";
 import { config } from "@/lib/config";
 
 import { evaluerMotDePasse } from "./mot-de-passe";
+import { traduire } from "@/i18n/traducteur";
 
 /**
  * CU18 – Mot de passe oublié (maquette « 1 bis · Mot de passe oublié »). Routes publiques de
@@ -77,5 +78,5 @@ const lienInvalide = () =>
   new ErreurApi({
     status: 401,
     code: "LIEN_INVALIDE",
-    detail: "Ce lien n'est plus valable. Demandez-en un nouveau.",
+    detail: traduire("erreursApi.lienInvalide"),
   });

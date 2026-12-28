@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import {
   Alerte,
@@ -19,6 +20,7 @@ import { useSession } from "@/modules/securite/session";
  * ancien, en lecture seule. Le téléversement et le contrôle des colonnes restent sur le site web.
  */
 export default function Imports() {
+  const t = useTranslations("espaces");
   const { appeler } = useSession();
   const imports = useQuery({
     queryKey: ["imports"],
@@ -29,13 +31,12 @@ export default function Imports() {
     <Ecran bordsHaut>
       <View className="gap-0.5">
         <Typo style="titre-ecran" accessibilityRole="header">
-          Imports
+          {t("imports")}
         </Typo>
-        <Typo style="petit">Historique des fichiers importés</Typo>
+        <Typo style="petit">{t("historiqueFichiersImportes")}</Typo>
       </View>
       <Alerte ton="neutre">
-        Le téléversement d’un fichier et le contrôle des colonnes se font sur le
-        site web.
+        {t("televersementFichierControleColonnes")}
       </Alerte>
       {imports.isPending ? <Chargement /> : null}
       {imports.isError ? (
@@ -46,8 +47,8 @@ export default function Imports() {
       ) : null}
       {imports.data?.length === 0 ? (
         <EtatVide
-          titre="Aucun import"
-          description="Aucun fichier importé pour l’instant."
+          titre={t("aucunImport")}
+          description={t("aucunFichierImporteInstant")}
         />
       ) : null}
       {imports.data?.map((i) => (

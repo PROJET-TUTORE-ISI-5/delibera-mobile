@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/react-native";
 
 import Accueil from "@/app/(espace)/accueil";
 import ListeDeliberations from "@/app/(espace)/deliberations";
+import { choisirLangue } from "@/i18n/langue";
 import { MOI_FICTIF, rendre } from "@/test/rendu";
 
 jest.mock("@/modules/securite/session", () => ({
@@ -100,5 +101,19 @@ describe("Délibérations", () => {
       "ing3",
     );
     expect(screen.getByText("1 délibération")).toBeOnTheScreen();
+  });
+
+  it("s'affiche en anglais quand la langue choisie est l'anglais", async () => {
+    await choisirLangue("en");
+    try {
+      await rendre(<ListeDeliberations />);
+      expect(await screen.findByText("4 deliberations")).toBeOnTheScreen();
+      expect(screen.getAllByText("You chair the jury")).toHaveLength(2);
+      expect(await screen.findByText(/^Published on 19\/12(\/2026)? · 12 students$/)).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole("button", { name: "Closed" }));
+      expect(screen.getByText("2 deliberations")).toBeOnTheScreen();
+    } finally {
+      await choisirLangue("fr");
+    }
   });
 });

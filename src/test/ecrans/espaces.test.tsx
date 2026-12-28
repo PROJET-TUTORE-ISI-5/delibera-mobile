@@ -87,6 +87,23 @@ describe("Compte", () => {
     expect(screen.getByRole("radio", { name: /^Sombre/ })).toBeChecked();
   });
 
+  it("passe l'interface en anglais depuis la carte Langue, puis revient au français", async () => {
+    session.useSession.mockReturnValue({ appeler: jest.fn(), deconnecter: jest.fn() });
+    const stockage = jest.requireMock("expo-secure-store") as { setItemAsync: jest.Mock };
+    await rendre(<Compte />);
+
+    expect(screen.getByRole("radio", { name: "Français" })).toBeChecked();
+    await fireEvent.press(screen.getByRole("radio", { name: "English" }));
+
+    expect(stockage.setItemAsync).toHaveBeenCalledWith("delibera.langue", "en");
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeOnTheScreen();
+    expect(screen.getByText("Appearance")).toBeOnTheScreen();
+    expect(screen.getByText("Active")).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole("radio", { name: "Français" }));
+    expect(screen.getByRole("button", { name: "Se déconnecter" })).toBeOnTheScreen();
+  });
+
   it("n'affiche pas « Mes écoles » pour un compte d'une seule école", async () => {
     session.useSession.mockReturnValue({ appeler: jest.fn(), deconnecter: jest.fn() });
     await rendre(<Compte />);
@@ -154,6 +171,24 @@ describe("Journal d'audit", () => {
       du: undefined,
       au: undefined,
     });
+  });
+
+  it("s'affiche en anglais : titre, puces de filtre et état vide", async () => {
+    const { choisirLangue } = jest.requireActual("@/i18n/langue") as typeof import("@/i18n/langue");
+    await choisirLangue("en");
+    try {
+      session.useSession.mockReturnValue({ appeler: jest.fn() });
+      routeur.useLocalSearchParams.mockReturnValue({ categorie: "SECURITE", du: "2026-12-16", au: "2026-12-23" });
+      audit.lireJournal.mockResolvedValue(PAGE_VIDE);
+      await rendre(<Journal />);
+
+      expect(await screen.findByText("No entry matches this filter.")).toBeOnTheScreen();
+      expect(screen.getByText("Audit log")).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Remove the filter 16/12 → 23/12" })).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: /^Remove the filter Security/ })).toBeOnTheScreen();
+    } finally {
+      await choisirLangue("fr");
+    }
   });
 
   it("regroupe les entrées sous l'intitulé de leur semaine", async () => {

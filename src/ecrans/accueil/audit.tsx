@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
+import { useTranslations } from "use-intl";
 
+import { traduire } from "@/i18n/traducteur";
 import { Icone, type NomIcone } from "@/composants/icone";
 import { IntituleSection, Typo } from "@/composants/ui";
 import { aujourdhuiIso, heure } from "@/lib/format";
@@ -31,11 +33,11 @@ const SURVEILLEES: {
   icone: NomIcone;
   titre: (n: number) => string;
 }[] = [
-  { action: "REFUS_ACCES", icone: "alert", titre: (n) => `${n} refus d’accès` },
+  { action: "REFUS_ACCES", icone: "alert", titre: (n) => traduire("espaces.refusAcces", { n }) },
   {
     action: "CONNEXION_ECHOUEE",
     icone: "key",
-    titre: (n) => `${n} échec${n > 1 ? "s" : ""} de connexion`,
+    titre: (n) => traduire("espaces.echecsConnexion", { n }),
   },
 ];
 
@@ -50,6 +52,7 @@ function useJour() {
  * les refus d'accès et échecs de connexion du jour. Chaque bloc ouvre le journal filtré.
  */
 export function ActiviteDuJour() {
+  const t = useTranslations("espaces");
   const { appeler, jour } = useJour();
   const nombres = useQuery({
     queryKey: ["journal", "accueil", jour, "categories"],
@@ -82,13 +85,13 @@ export function ActiviteDuJour() {
 
   return (
     <>
-      <IntituleSection>{`Aujourd’hui · ${total} entrée${total > 1 ? "s" : ""}`}</IntituleSection>
+      <IntituleSection>{t("aujourdhuiEntrees", { n: total })}</IntituleSection>
       <View className="flex-row flex-wrap gap-2">
         {CATEGORIES.map((c) => (
           <Pressable
             key={c}
             accessibilityRole="button"
-            accessibilityLabel={`${LIBELLES_CATEGORIE[c]} : ${nombres.data[c]} aujourd’hui`}
+            accessibilityLabel={t("categorieAujourdhui", { libelle: LIBELLES_CATEGORIE[c], n: nombres.data[c] })}
             onPress={() =>
               router.push(`/journal?categorie=${c}&du=${jour}&au=${jour}`)
             }
@@ -106,7 +109,7 @@ export function ActiviteDuJour() {
       </View>
       {alertes.length > 0 ? (
         <View className="gap-2">
-          <IntituleSection>À surveiller</IntituleSection>
+          <IntituleSection>{t("surveiller")}</IntituleSection>
           {alertes.map((s) => {
             const n = s.page!.totalElements;
             const derniere = s.page!.content[0];

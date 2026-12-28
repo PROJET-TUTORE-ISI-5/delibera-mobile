@@ -2,7 +2,9 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import { AppState, Pressable, View } from "react-native";
+import { useTranslations } from "use-intl";
 
+import { traduire } from "@/i18n/traducteur";
 import { Icone } from "@/composants/icone";
 import { LogoEcole } from "@/composants/logo-ecole";
 
@@ -43,11 +45,12 @@ import { STATUTS_IMPORT, TYPES_DONNEES } from "@/modules/importation/libelles";
 import { useMoi, useSession } from "@/modules/securite/session";
 
 function etudiants(n: number): string {
-  return `${n} étudiant${n > 1 ? "s" : ""}`;
+  return traduire("espaces.nEtudiants", { n });
 }
 
 /** Carte « Séance en cours » : cas critiques, non statués et tranchés, puis reprise. */
 function SeanceEnCours({ deliberation }: { deliberation: DeliberationVue }) {
+  const tx = useTranslations("espaces");
   const { appeler } = useSession();
   const moi = useMoi();
   const situations = useQuery({
@@ -57,10 +60,10 @@ function SeanceEnCours({ deliberation }: { deliberation: DeliberationVue }) {
   // Dénombrement des dossiers renvoyés par l'API (aucun calcul de crédits ni d'état ici).
   const lignes = situations.data ?? [];
   const chiffres = [
-    { libelle: "Cas critiques", nombre: lignes.filter(estCasCritique).length },
-    { libelle: "Non statués", nombre: lignes.filter(estNonStatue).length },
+    { libelle: tx("casCritiques"), nombre: lignes.filter(estCasCritique).length },
+    { libelle: tx("nonStatues"), nombre: lignes.filter(estNonStatue).length },
     {
-      libelle: "Tranchés",
+      libelle: tx("tranches"),
       nombre: lignes.filter((l) => !estNonStatue(l)).length,
     },
   ];
@@ -76,7 +79,7 @@ function SeanceEnCours({ deliberation }: { deliberation: DeliberationVue }) {
     <Carte accent>
       <View className="flex-row items-center justify-between">
         <Typo style="legende-forte" couleur="bleu">
-          SÉANCE EN COURS
+          {tx("seanceEnCours")}
         </Typo>
         <Pastille libelle={statut.libelle} ton={statut.ton} />
       </View>
@@ -100,7 +103,7 @@ function SeanceEnCours({ deliberation }: { deliberation: DeliberationVue }) {
         </View>
       ) : null}
       <Bouton
-        libelle="Reprendre la séance"
+        libelle={tx("reprendreSeance")}
         onPress={() => router.push(`/deliberations/${deliberation.id}`)}
       />
     </Carte>
@@ -113,6 +116,7 @@ function AutreDeliberation({
 }: {
   deliberation: DeliberationVue;
 }) {
+  const tx = useTranslations("espaces");
   const { appeler } = useSession();
   const moi = useMoi();
   const situations = useQuery({
@@ -129,7 +133,7 @@ function AutreDeliberation({
   const detail = [
     texteQualite(qualite),
     situations.data ? etudiants(situations.data.length) : undefined,
-    designation ? `désigné(e) le ${dateNumerique(designation)}` : undefined,
+    designation ? tx("designeE", { dateNumerique: dateNumerique(designation) }) : undefined,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -154,6 +158,7 @@ function AutreDeliberation({
  * la clôture) et PV prêt à signer, pour les jurys qu'il préside.
  */
 function useTachesPresident(presidees: DeliberationVue[]): Tache[] {
+  const tx = useTranslations("espaces");
   const { appeler } = useSession();
   const apresCloture = presidees.filter((d) => d.statut === "CLOTUREE");
   const avecPv = presidees.filter(
@@ -176,9 +181,9 @@ function useTachesPresident(presidees: DeliberationVue[]): Tache[] {
     ...apresCloture.flatMap((d, i) =>
       (reclamations[i]?.data ?? []).filter(demandeEnAttente).map((r) => ({
         cle: `rec-${r.id}`,
-        titre: "Réouverture demandée",
-        detail: `${libelleDeliberation(d)} · réclamation ${r.numero}`,
-        action: "Examiner",
+        titre: tx("reouvertureDemandee"),
+        detail: tx("reclamation", { libelleDeliberation: libelleDeliberation(d), numero: r.numero }),
+        action: tx("actions.examiner"),
         alerte: true,
         icone: "info" as const,
         ouvrir: () => router.push(cheminReclamation(r)),
@@ -190,9 +195,9 @@ function useTachesPresident(presidees: DeliberationVue[]): Tache[] {
       return [
         {
           cle: `pv-${dernier.id}`,
-          titre: "PV prêt à signer",
-          detail: `${libelleDeliberation(d)} · version ${dernier.version}, générée en séance`,
-          action: "Signer",
+          titre: tx("pvPretSigner"),
+          detail: tx("versionGenereeSeance", { libelleDeliberation: libelleDeliberation(d), version: dernier.version }),
+          action: tx("actions.signer"),
           alerte: false,
           icone: "shield" as const,
           ouvrir: () =>
@@ -209,6 +214,7 @@ function useTachesPresident(presidees: DeliberationVue[]): Tache[] {
  * Les nombres sont ceux des lignes renvoyées par l'API.
  */
 function useTachesGestion(liste: DeliberationVue[]): Tache[] {
+  const tx = useTranslations("espaces");
   const { appeler } = useSession();
   const moi = useMoi();
   const avantSeance = liste.filter(
@@ -239,9 +245,9 @@ function useTachesGestion(liste: DeliberationVue[]): Tache[] {
       ) {
         taches.push({
           cle: `calcul-${d.id}`,
-          titre: "Relancer la pré-délibération",
-          detail: `${niveau(d)} · ${r.notesApresCalcul} note${r.notesApresCalcul > 1 ? "s" : ""} de rattrapage saisie${r.notesApresCalcul > 1 ? "s" : ""} après le calcul`,
-          action: "Relancer",
+          titre: tx("relancerPreDeliberation"),
+          detail: tx("notesApresCalcul", { niveau: niveau(d), n: r.notesApresCalcul }),
+          action: tx("actions.relancer"),
           alerte: true,
           icone: "alert",
           ouvrir: () => router.push(`/deliberations/${d.id}?onglet=cycle`),
@@ -250,9 +256,9 @@ function useTachesGestion(liste: DeliberationVue[]): Tache[] {
       if (c.aSaisir > 0 && r.modifiable) {
         taches.push({
           cle: `saisie-${d.id}`,
-          titre: "Saisir le rattrapage",
-          detail: `${niveau(d)} · ${c.aSaisir} note${c.aSaisir > 1 ? "s" : ""} à saisir sur ${c.attendues} attendue${c.attendues > 1 ? "s" : ""}`,
-          action: "Saisir",
+          titre: tx("saisirRattrapage"),
+          detail: tx("notesASaisir", { niveau: niveau(d), aSaisir: c.aSaisir, attendues: c.attendues }),
+          action: tx("actions.saisir"),
           alerte: false,
           icone: "pencil",
           ouvrir: () => router.push(`/deliberations/rattrapage/${d.id}`),
@@ -262,9 +268,9 @@ function useTachesGestion(liste: DeliberationVue[]): Tache[] {
         taches.push({
           cle: `signalees-${d.id}`,
           titre:
-            signalees > 1 ? `${signalees} notes signalées` : "1 note signalée",
-          detail: `${niveau(d)} · rattrapage sur des EC déjà validés`,
-          action: "Examiner",
+            signalees > 1 ? tx("notesSignalees", { signalees }) : tx("t1NoteSignalee"),
+          detail: tx("rattrapageEcDejaValides", { niveau: niveau(d) }),
+          action: tx("actions.examiner"),
           alerte: false,
           icone: "info",
           ouvrir: () =>
@@ -278,9 +284,12 @@ function useTachesGestion(liste: DeliberationVue[]): Tache[] {
           .filter((d) => d.statut === "CLOTUREE" && !d.datePublication)
           .map((d) => ({
             cle: `publication-${d.id}`,
-            titre: "Publier les résultats",
-            detail: `${niveau(d)} · clôturée${d.dateCloture ? ` le ${dateNumerique(d.dateCloture).slice(0, 5)}` : ""}`,
-            action: "Publier",
+            titre: tx("publierResultats"),
+            detail: tx("clotureeLe", {
+              niveau: niveau(d),
+              date: d.dateCloture ? dateNumerique(d.dateCloture).slice(0, 5) : "aucun",
+            }),
+            action: tx("actions.publier"),
             alerte: false,
             icone: "shield" as const,
             ouvrir: () => router.push(`/deliberations/${d.id}?onglet=cycle`),
@@ -291,11 +300,12 @@ function useTachesGestion(liste: DeliberationVue[]): Tache[] {
 
 /** Bloc « À faire » (maquettes « Accueil » et « Accueil · gestionnaire »). */
 function AFaire({ taches }: { taches: Tache[] }) {
+  const tx = useTranslations("espaces");
   if (taches.length === 0) return null;
   return (
     <View className="gap-2">
       <Typo style="section" accessibilityRole="header">
-        À faire · {taches.length}
+        {tx("aFaire", { n: taches.length })}
       </Typo>
       {taches.map((t) => (
         <View
@@ -375,6 +385,7 @@ function Cloche() {
 
 /** Carte « Derniers imports » (maquette « Accueil · gestionnaire ») : les deux plus récents. */
 function DerniersImports() {
+  const tx = useTranslations("espaces");
   const { appeler } = useSession();
   const imports = useQuery({
     queryKey: ["imports"],
@@ -386,7 +397,7 @@ function DerniersImports() {
     <Carte>
       <View className="flex-row items-center justify-between">
         <Typo style="intertitre" accessibilityRole="header">
-          Derniers imports
+          {tx("derniersImports")}
         </Typo>
         <Pressable
           accessibilityRole="link"
@@ -394,7 +405,7 @@ function DerniersImports() {
           onPress={() => router.push("/imports")}
         >
           <Typo style="libelle" couleur="lien">
-            Tout voir
+            {tx("toutVoir")}
           </Typo>
         </Pressable>
       </View>
@@ -428,6 +439,7 @@ function DerniersImports() {
  * cours, autres délibérations de l'utilisateur. Pas de cloche : les notifications ne sont pas encore dans l'API.
  */
 export default function Accueil() {
+  const tx = useTranslations("espaces");
   const { appeler } = useSession();
   const moi = useMoi();
   const espaces = espacesVisibles(moi);
@@ -468,7 +480,7 @@ export default function Accueil() {
     return (
       <Ecran bordsHaut>
         <Typo style="titre-ecran" accessibilityRole="header">
-          Console de la plateforme
+          {tx("consolePlateforme")}
         </Typo>
         <ConsolePlateforme />
       </Ecran>
@@ -480,14 +492,14 @@ export default function Accueil() {
         {moi.ecole ? <LogoEcole sigle={moi.ecole.sigle} /> : null}
         <View className="flex-1 gap-0.5">
           <Typo style="libelle" couleur="primaire">
-            {moi.ecole?.nom ?? "Plateforme Délibéra"}
+            {moi.ecole?.nom ?? tx("plateformeDelibera")}
           </Typo>
           {administration ? (
-            <Typo style="petit">Administration de l’école</Typo>
+            <Typo style="petit">{tx("administrationEcole")}</Typo>
           ) : audit ? (
-            <Typo style="petit">Audit</Typo>
+            <Typo style="petit">{tx("audit")}</Typo>
           ) : annee ? (
-            <Typo style="petit">Année {annee}</Typo>
+            <Typo style="petit">{tx("annee", { annee })}</Typo>
           ) : null}
         </View>
         {moi.ecole ? <Cloche /> : null}
@@ -510,22 +522,21 @@ export default function Accueil() {
       !enCours &&
       autres.length === 0 ? (
         <Carte>
-          <Typo style="intertitre">Délibérations</Typo>
+          <Typo style="intertitre">{tx("deliberations")}</Typo>
           <Typo style="corps">
-            Aucune séance en cours ni à venir dans votre périmètre.
+            {tx("aucuneSeanceCoursNi")}
           </Typo>
         </Carte>
       ) : null}
 
       {!Object.values(espaces).some(Boolean) && moi.jurys.length === 0 ? (
         <Alerte ton="neutre">
-          Aucun espace n’est ouvert à votre compte sur mobile. Utilisez le site
-          web de Délibéra.
+          {tx("aucunEspaceOuvertVotre")}
         </Alerte>
       ) : null}
       {config.modeFictif ? (
         <Alerte ton="info">
-          Mode fictif : aucune donnée réelle, aucun appel à l’API.
+          {tx("modeFictifAucuneDonnee")}
         </Alerte>
       ) : null}
     </Ecran>

@@ -1,12 +1,14 @@
 import type { Ton } from "@/composants/ui";
+import { avecLibelles } from "@/i18n/libelles";
+import { traduire } from "@/i18n/traducteur";
+import { locale, nombre } from "@/lib/format";
 
 import type { EcoleCliente, StatutEcole } from "./types";
 
-export const STATUTS_ECOLE: Record<StatutEcole, { libelle: string; ton: Ton }> =
-  {
-    ACTIVE: { libelle: "Active", ton: "vert" },
-    SUSPENDUE: { libelle: "Suspendue", ton: "rouge" },
-  };
+export const STATUTS_ECOLE = avecLibelles<StatutEcole, { ton: Ton }>("plateforme.statuts", {
+  ACTIVE: { ton: "vert" },
+  SUSPENDUE: { ton: "rouge" },
+});
 
 /** « SJI-001 · 51 comptes · 2FA exigée » (maquette « Écoles clientes »). */
 export function resumeEcole(
@@ -15,8 +17,8 @@ export function resumeEcole(
   const n = e.comptes.total;
   return [
     e.code,
-    `${n} compte${n > 1 ? "s" : ""}`,
-    e.doubleAuthentification ? "2FA exigée" : null,
+    traduire("plateforme.comptes", { n }),
+    e.doubleAuthentification ? traduire("plateforme.deuxFAExigee") : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -25,38 +27,28 @@ export function resumeEcole(
 /** « 48 Mo », « 820 Ko », « 0 o ». */
 export function volume(octets: number): string {
   if (octets >= 1024 * 1024)
-    return `${Math.round(octets / (1024 * 1024)).toLocaleString("fr-FR")} Mo`;
-  if (octets >= 1024)
-    return `${Math.round(octets / 1024).toLocaleString("fr-FR")} Ko`;
-  return `${octets} o`;
+    return traduire("plateforme.volume.mo", { n: nombre(Math.round(octets / (1024 * 1024))) });
+  if (octets >= 1024) return traduire("plateforme.volume.ko", { n: nombre(Math.round(octets / 1024)) });
+  return traduire("plateforme.volume.o", { n: octets });
 }
 
-const STATUTS_DELIBERATION: Record<string, [string, string]> = {
-  EN_PREPARATION: ["en préparation", "en préparation"],
-  PRE_DELIBEREE: ["pré-délibérée", "pré-délibérées"],
-  EN_SEANCE: ["en séance", "en séance"],
-  ROUVERTE: ["rouverte", "rouvertes"],
-  CLOTUREE: ["clôturée", "clôturées"],
-};
+/** Statuts dont le compte a un libellé au catalogue (`plateforme.deliberations.*`). */
+const STATUTS_DELIBERATION = new Set(["EN_PREPARATION", "PRE_DELIBEREE", "EN_SEANCE", "ROUVERTE", "CLOTUREE"]);
 
 /** « 2 en séance · 3 pré-délibérées », ou « Aucune ». */
 export function texteDeliberations(parStatut: Record<string, number>): string {
   const parties = Object.entries(parStatut)
     .filter(([, n]) => n > 0)
-    .map(([s, n]) => {
-      const [un, plusieurs] = STATUTS_DELIBERATION[s] ?? [
-        s.toLowerCase(),
-        s.toLowerCase(),
-      ];
-      return `${n} ${n > 1 ? plusieurs : un}`;
-    });
-  return parties.length > 0 ? parties.join(" · ") : "Aucune";
+    .map(([s, n]) =>
+      STATUTS_DELIBERATION.has(s) ? traduire(`plateforme.deliberations.${s}`, { n }) : `${n} ${s.toLowerCase()}`,
+    );
+  return parties.length > 0 ? parties.join(" · ") : traduire("plateforme.aucune");
 }
 
 /** « déc. » depuis « 2026-12 ». */
 export function moisCourt(mois: string): string {
   const [a, m] = mois.split("-").map(Number);
-  return new Intl.DateTimeFormat("fr-FR", { month: "short" }).format(
+  return new Intl.DateTimeFormat(locale(), { month: "short" }).format(
     new Date(a!, m! - 1, 1),
   );
 }
@@ -64,7 +56,7 @@ export function moisCourt(mois: string): string {
 /** « Décembre » depuis « 2026-12 ». */
 export function moisLong(mois: string): string {
   const [a, m] = mois.split("-").map(Number);
-  const texte = new Intl.DateTimeFormat("fr-FR", { month: "long" }).format(
+  const texte = new Intl.DateTimeFormat(locale(), { month: "long" }).format(
     new Date(a!, m! - 1, 1),
   );
   return texte.charAt(0).toUpperCase() + texte.slice(1);

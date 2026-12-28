@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
+import { useTranslations } from "use-intl";
 
+import { traducteurDe } from "@/i18n/traducteur";
 import {
   Alerte,
   Bouton,
@@ -55,40 +57,47 @@ function Ligne({
 
 /** « Niveau ING2 · Cycle ingénieur · depuis le 01/09/2025, sans fin ». */
 function periode(a: AffectationVue): string {
+  const t = traducteurDe("espaces");
   const ou =
     a.typePerimetre === "ECOLE"
-      ? "Toute l’école"
-      : `${a.typePerimetre === "CYCLE" ? "Cycle" : "Niveau"} ${a.perimetreLibelle ?? "supprimé"}`;
-  const fin = a.dateFin ? `jusqu’au ${dateNumerique(a.dateFin)}` : "sans fin";
-  return `${ou} · depuis le ${dateNumerique(a.dateDebut)}, ${fin}`;
+      ? t("touteEcole")
+      : t(a.typePerimetre === "CYCLE" ? "perimetreCycle" : "perimetreNiveau", {
+          libelle: a.perimetreLibelle ?? t("supprime"),
+        });
+  const fin = a.dateFin ? t("jusqu", { dateNumerique: dateNumerique(a.dateFin) }) : t("sansFin");
+  return t("periodeAffectation", { ou, date: dateNumerique(a.dateDebut), fin });
 }
 
 function alerteCompte(
   f: FicheCompte,
 ): { ton: "avertissement" | "neutre"; texte: string } | null {
+  const t = traducteurDe("espaces");
   switch (f.statut) {
     case "VERROUILLE":
       return {
         ton: "avertissement",
-        texte: `Verrouillé${f.verrouilleJusqua ? ` jusqu’à ${heure(f.verrouilleJusqua)}` : ""} après ${f.nbEchecs} échec${f.nbEchecs > 1 ? "s" : ""} de connexion.`,
+        texte: t("verrouilleApres", {
+          jusqua: f.verrouilleJusqua ? heure(f.verrouilleJusqua) : "aucun",
+          n: f.nbEchecs,
+        }),
       };
     case "EN_ATTENTE_ACTIVATION":
       return {
         ton: "neutre",
         texte:
-          "Le compte attend son activation : le lien envoyé par e-mail vaut 72 h.",
+          t("compteAttendSonActivation"),
       };
     case "DESACTIVE":
       return {
         ton: "neutre",
         texte:
-          "Compte désactivé : connexion impossible. Ses rôles et ses jurys sont conservés.",
+          t("compteDesactiveConnexionImpossible"),
       };
     case "INVITATION_ENVOYEE":
       return {
         ton: "neutre",
         texte:
-          "Compte d’une autre école invité ici : ses rôles prendront effet quand la personne aura accepté le lien reçu par e-mail (7 jours). Le retrait se fait sur le site web.",
+          t("compteAutreEcoleInvite"),
       };
     default:
       return null;
@@ -109,6 +118,7 @@ type Confirmation = {
  * d'activation, désactiver ou réactiver. Chaque action est journalisée par l'API.
  */
 export default function FicheCompteEcran() {
+  const t = useTranslations("espaces");
   const { id } = useLocalSearchParams<{ id: string }>();
   const compteId = Number(id);
   const { appeler } = useSession();
@@ -141,8 +151,8 @@ export default function FicheCompteEcran() {
   const sessions = f?.sessionsOuvertes ?? 0;
   const lesSessions =
     sessions === 0
-      ? "Ses sessions sont fermées"
-      : `Ses ${sessions} session${sessions > 1 ? "s" : ""} sont fermées`;
+      ? t("sesSessionsFermees")
+      : t("sessionsFermees", { n: sessions });
 
   return (
     <Ecran entete={{ titre: nom, sousTitre: f?.email }}>
@@ -157,31 +167,31 @@ export default function FicheCompteEcran() {
         <>
           {alerte ? <Alerte ton={alerte.ton}>{alerte.texte}</Alerte> : null}
           <Carte>
-            <Ligne libelle="Statut">
+            <Ligne libelle={t("statut")}>
               <Pastille
                 libelle={STATUTS_COMPTE[f.statut].libelle}
                 ton={STATUTS_COMPTE[f.statut].ton}
               />
             </Ligne>
-            <Ligne libelle="Dernière connexion">
+            <Ligne libelle={t("derniereConnexion")}>
               {f.derniereConnexion ? dateHeure(f.derniereConnexion) : "Jamais"}
             </Ligne>
-            <Ligne libelle="Sessions ouvertes">
+            <Ligne libelle={t("sessionsOuvertes")}>
               {String(f.sessionsOuvertes)}
             </Ligne>
-            <Ligne libelle="Double authentification">
+            <Ligne libelle={t("doubleAuthentification")}>
               {f.totpEnregistreLe
-                ? `Application du ${jourMois(f.totpEnregistreLe)}`
-                : "Code par e-mail"}
+                ? t("application", { jourMois: jourMois(f.totpEnregistreLe) })
+                : t("codeEMail")}
             </Ligne>
           </Carte>
 
           <Carte>
             <Typo style="intertitre" accessibilityRole="header">
-              Rôles
+              {t("roles")}
             </Typo>
             {roles.length === 0 ? (
-              <Typo style="corps">Aucun rôle en cours.</Typo>
+              <Typo style="corps">{t("aucunRoleCours")}</Typo>
             ) : null}
             {roles.map((a) => (
               <View key={a.id} className="gap-0.5">
@@ -196,7 +206,7 @@ export default function FicheCompteEcran() {
           {f.jurys.length > 0 ? (
             <Carte>
               <Typo style="intertitre" accessibilityRole="header">
-                Jurys
+                {t("jurys")}
               </Typo>
               {f.jurys.map((j) => {
                 const statut =
@@ -225,7 +235,7 @@ export default function FicheCompteEcran() {
           ) : null}
           {lien.isSuccess ? (
             <Alerte ton="info">
-              Lien d’activation renvoyé à {f.email} (valable 72 h).
+              {t("lienActivationRenvoye", { email: f.email })}
             </Alerte>
           ) : null}
           {lien.isError ? (
@@ -234,7 +244,7 @@ export default function FicheCompteEcran() {
 
           {f.statut === "VERROUILLE" ? (
             <Bouton
-              libelle="Déverrouiller le compte"
+              libelle={t("deverrouillerCompte")}
               chargement={action.isPending}
               onPress={() => action.mutate("deverrouillage")}
             />
@@ -244,8 +254,8 @@ export default function FicheCompteEcran() {
             <Bouton
               libelle={
                 f.statut === "INVITATION_ENVOYEE"
-                  ? "Renvoyer l’invitation"
-                  : "Renvoyer le lien d’activation"
+                  ? t("renvoyerInvitation")
+                  : t("renvoyerLienActivation")
               }
               chargement={lien.isPending}
               onPress={() => lien.mutate()}
@@ -253,21 +263,21 @@ export default function FicheCompteEcran() {
           ) : null}
           {f.totpEnregistreLe && f.statut !== "DESACTIVE" ? (
             <Bouton
-              libelle="Réinitialiser la double authentification"
+              libelle={t("reinitialiserDoubleAuthentification")}
               variante="secondaire"
               onPress={() =>
                 setConfirmation({
                   action: "reinitialisation-double-authentification",
-                  titre: "Réinitialiser la double authentification ?",
-                  texte: `${lesSessions}. À sa prochaine connexion, ${nom} enregistrera de nouveau son application d’authentification.`,
-                  bouton: "Réinitialiser",
+                  titre: t("reinitialiserDoubleAuthentificationQ2"),
+                  texte: t("saProchaineConnexionEnregistrera", { lesSessions, nom }),
+                  bouton: t("reinitialiser"),
                 })
               }
             />
           ) : null}
           {aUneDesPermissions(moi, ["AUDIT_CONSULTER"]) ? (
             <Bouton
-              libelle="Voir le journal du compte"
+              libelle={t("voirJournalCompte")}
               variante="lien"
               onPress={() =>
                 router.push(
@@ -278,21 +288,21 @@ export default function FicheCompteEcran() {
           ) : null}
           {f.statut === "DESACTIVE" ? (
             <Bouton
-              libelle="Réactiver le compte"
+              libelle={t("reactiverCompte")}
               variante="secondaire"
               chargement={action.isPending}
               onPress={() => action.mutate("reactivation")}
             />
           ) : f.id !== moi.id && f.statut !== "INVITATION_ENVOYEE" ? (
             <Bouton
-              libelle="Désactiver le compte"
+              libelle={t("desactiverCompte")}
               variante="danger"
               onPress={() =>
                 setConfirmation({
                   action: "desactivation",
-                  titre: `Désactiver le compte de ${nom} ?`,
-                  texte: `${lesSessions} et la connexion devient impossible. Les rôles et les désignations de jury sont conservés ; vous pourrez réactiver le compte.`,
-                  bouton: "Désactiver le compte",
+                  titre: t("desactiverCompteQ2", { nom }),
+                  texte: t("connexionDevientImpossibleRoles", { lesSessions }),
+                  bouton: t("desactiverCompte2"),
                   danger: true,
                 })
               }
@@ -314,7 +324,7 @@ export default function FicheCompteEcran() {
           onPress={() => confirmation && action.mutate(confirmation.action)}
         />
         <Bouton
-          libelle="Annuler"
+          libelle={t("annuler")}
           variante="secondaire"
           onPress={() => setConfirmation(null)}
         />

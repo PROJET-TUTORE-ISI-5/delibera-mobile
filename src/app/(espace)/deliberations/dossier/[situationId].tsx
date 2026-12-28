@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useTranslations } from "use-intl";
 
+import { traduire } from "@/i18n/traducteur";
 import { BadgeDecision } from "@/composants/badge-decision";
 import { ActionsPdf } from "@/composants/pdf";
 import {
@@ -47,7 +48,8 @@ import { useMoi, useSession } from "@/modules/securite/session";
 
 /** « +0,75 point », « +2,00 points ». */
 function points(valeur: number): string {
-  return `+${note(valeur)} point${valeur >= 2 ? "s" : ""}`;
+  // Pluriel à partir de 2 (« 1,50 point ») : `n` vaut 1 en dessous.
+  return traduire("seance.points", { valeur: note(valeur), n: valeur >= 2 ? 2 : 1 });
 }
 
 /** Choix en cours : une option calculée, ou « une autre note » (EC et note saisis). */
@@ -149,7 +151,7 @@ function Relevement({
           <OptionRadio
             key={o.resultatEcId}
             libelle={`${o.ec.split(" ")[0]} : ${note(o.noteActuelle)} → ${note(o.noteCible)}`}
-            description={`${points(o.pointsAjoutes)} · ${credits(o.creditsObtenus)} obtenu${o.creditsObtenus > 1 ? "s" : ""}`}
+            description={tx("pointsCredits", { points: points(o.pointsAjoutes), credits: credits(o.creditsObtenus), n: o.creditsObtenus })}
             choisie={
               choix?.type === "option" && choix.resultatEcId === o.resultatEcId
             }
@@ -302,7 +304,7 @@ export default function DossierEtudiant() {
                 {versions.map((v) => (
                   <Puce
                     key={v.situationId}
-                    libelle={`Version ${v.numero}${v.enVigueur ? " · en vigueur" : ""}`}
+                    libelle={tx("versionPuce", { numero: v.numero, enVigueur: v.enVigueur ? "oui" : "non" })}
                     selectionnee={v.situationId === s.id}
                     onPress={() => {
                       if (v.situationId !== s.id)
@@ -372,7 +374,7 @@ export default function DossierEtudiant() {
               {s.regle}
               {s.explication
                 ? ` · ${s.explication}`
-                : ` · version ${s.regleVersion}`}
+                : tx("regleVersion", { version: s.regleVersion })}
             </Typo>
             {s.incomplete ? (
               <Alerte ton="avertissement">

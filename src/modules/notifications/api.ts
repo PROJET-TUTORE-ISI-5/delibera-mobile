@@ -1,3 +1,5 @@
+import { traduire } from "@/i18n/traducteur";
+import { locale } from "@/lib/format";
 import type { AppelAuthentifie } from "@/lib/api/client";
 import { config } from "@/lib/config";
 
@@ -72,10 +74,10 @@ export function dateRelative(
   const date = new Date(creeLe);
   if (Number.isNaN(date.getTime())) return "";
   const minutes = Math.floor((maintenant.getTime() - date.getTime()) / 60_000);
-  if (minutes < 1) return "à l’instant";
-  if (minutes < 60) return `il y a ${minutes} min`;
+  if (minutes < 1) return traduire("notifications.instant");
+  if (minutes < 60) return traduire("notifications.minutes", { n: minutes });
   const heures = Math.floor(minutes / 60);
-  if (heures < 24) return `il y a ${heures} h`;
-  if (heures < 48) return "hier";
-  return date.toLocaleDateString("fr-FR");
+  if (heures < 24) return traduire("notifications.heures", { n: heures });
+  if (heures < 48) return traduire("notifications.hier");
+  return date.toLocaleDateString(locale());
 }

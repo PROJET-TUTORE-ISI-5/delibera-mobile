@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import {
   Bouton,
@@ -27,6 +28,8 @@ import { useSession } from "@/modules/securite/session";
  * conservées 15 jours. Toucher une notification la marque lue et ouvre la délibération.
  */
 export default function Notifications() {
+  const t = useTranslations("espaces");
+  const tc = useTranslations("ui");
   const { appeler } = useSession();
   const client = useQueryClient();
   const notifications = useQuery({
@@ -54,7 +57,7 @@ export default function Notifications() {
 
   return (
     <Ecran
-      entete={{ titre: "Notifications", sousTitre: "Conservées 15 jours" }}
+      entete={{ titre: tc("onglets.notifications"), sousTitre: t("conservees15Jours") }}
     >
       {notifications.isPending ? <Chargement /> : null}
       {notifications.isError ? (
@@ -65,7 +68,7 @@ export default function Notifications() {
       ) : null}
       {nonLues > 0 ? (
         <Bouton
-          libelle="Tout marquer comme lu"
+          libelle={t("toutMarquerCommeLu")}
           variante="secondaire"
           chargement={toutes.isPending}
           onPress={() => toutes.mutate()}
@@ -73,8 +76,8 @@ export default function Notifications() {
       ) : null}
       {notifications.data?.length === 0 ? (
         <EtatVide
-          titre="Aucune notification"
-          description="Vous serez prévenu ici des jurys, des réclamations et des publications."
+          titre={t("aucuneNotification")}
+          description={t("vousSerezPrevenuIci")}
         />
       ) : null}
       {notifications.data?.map((n) => (

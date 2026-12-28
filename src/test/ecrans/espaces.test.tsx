@@ -173,6 +173,24 @@ describe("Journal d'audit", () => {
     });
   });
 
+  it("s'affiche en anglais : titre, puces de filtre et état vide", async () => {
+    const { choisirLangue } = jest.requireActual("@/i18n/langue") as typeof import("@/i18n/langue");
+    await choisirLangue("en");
+    try {
+      session.useSession.mockReturnValue({ appeler: jest.fn() });
+      routeur.useLocalSearchParams.mockReturnValue({ categorie: "SECURITE", du: "2026-12-16", au: "2026-12-23" });
+      audit.lireJournal.mockResolvedValue(PAGE_VIDE);
+      await rendre(<Journal />);
+
+      expect(await screen.findByText("No entry matches this filter.")).toBeOnTheScreen();
+      expect(screen.getByText("Audit log")).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Remove the filter 16/12 → 23/12" })).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: /^Remove the filter Security/ })).toBeOnTheScreen();
+    } finally {
+      await choisirLangue("fr");
+    }
+  });
+
   it("regroupe les entrées sous l'intitulé de leur semaine", async () => {
     session.useSession.mockReturnValue({ appeler: jest.fn() });
     const maintenant = new Date().toISOString();

@@ -382,7 +382,7 @@ export function OngletCycleDeVie({
         />
         <Detail
           libelle={t("pvSigne")}
-          valeur={pvSigne ? `${pvSigne.numero} · v${pvSigne.version}` : "Aucun"}
+          valeur={pvSigne ? t("pvNumeroVersion", { numero: pvSigne.numero, version: pvSigne.version }) : t("aucun")}
         />
         {d.delaiReclamationJours ? (
           <Detail

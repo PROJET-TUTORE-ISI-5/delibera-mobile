@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import {
   Alerte,
@@ -49,6 +50,7 @@ function Chiffre({
  * seulement : aucune donnée académique (BNF13).
  */
 export function ConsolePlateforme() {
+  const tx = useTranslations("espaces");
   const { appeler } = useSession();
   const utilisation = useQuery({
     queryKey: ["plateforme", "utilisation"],
@@ -83,25 +85,25 @@ export function ConsolePlateforme() {
         {actives + suspendues > 1 ? "s" : ""}
       </Typo>
       <Alerte ton="neutre">
-        Aucune donnée académique : la console ne montre que des volumes.
+        {tx("aucuneDonneeAcademiqueConsole")}
       </Alerte>
       <View className="flex-row flex-wrap gap-2">
         <Chiffre
           valeur={actives}
-          libelle={actives > 1 ? "Écoles actives" : "École active"}
+          libelle={actives > 1 ? tx("ecolesActives") : tx("ecoleActive")}
           onPress={() => router.push("/ecoles")}
         />
         <Chiffre
           valeur={suspendues}
-          libelle={suspendues > 1 ? "Écoles suspendues" : "École suspendue"}
+          libelle={suspendues > 1 ? tx("ecolesSuspendues") : tx("ecoleSuspendue")}
           alerte={suspendues > 0}
           onPress={() => router.push("/ecoles")}
         />
-        <Chiffre valeur={comptes} libelle="Comptes" />
+        <Chiffre valeur={comptes} libelle={tx("comptes")} />
         <Chiffre
           valeur={enCours}
           libelle={
-            enCours > 1 ? "Délibérations en cours" : "Délibération en cours"
+            enCours > 1 ? tx("deliberationsCours") : tx("deliberationCours")
           }
         />
       </View>

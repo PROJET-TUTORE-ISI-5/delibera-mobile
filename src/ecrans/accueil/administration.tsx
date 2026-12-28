@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
+import { useTranslations } from "use-intl";
 
 import { Icone, type NomIcone } from "@/composants/icone";
 import { Typo } from "@/composants/ui";
@@ -23,13 +24,6 @@ export type Tache = {
   ouvrir: () => void;
 };
 
-const COMPTEURS: Record<(typeof ORDRE_STATUTS)[number], string> = {
-  ACTIF: "Actifs",
-  EN_ATTENTE_ACTIVATION: "En attente",
-  VERROUILLE: "Verrouillés",
-  DESACTIVE: "Désactivés",
-};
-
 /** Nombres de comptes par état (maquette « Accueil · administrateur d'école ») ; ouvre la liste filtrée. */
 export function CompteursComptes() {
   const { appeler } = useSession();
@@ -42,7 +36,8 @@ export function CompteursComptes() {
     <View className="flex-row gap-2">
       {ORDRE_STATUTS.map((s) => {
         const n = nombres.data[s];
-        const libelle = n === 1 ? STATUTS_COMPTE[s].libelle : COMPTEURS[s];
+        // Au pluriel, le libellé du filtre (« Verrouillés »), comme la maquette.
+        const libelle = n === 1 ? STATUTS_COMPTE[s].libelle : STATUTS_COMPTE[s].filtre;
         return (
           <Pressable
             key={s}
@@ -72,6 +67,7 @@ export function CompteursComptes() {
  * constituer et comptes inactifs dans un jury (JURY_CONSTITUER).
  */
 export function useTachesAdmin(deliberations: DeliberationVue[]): Tache[] {
+  const t = useTranslations("espaces");
   const { appeler } = useSession();
   const moi = useMoi();
   const comptes = aUneDesPermissions(moi, ["UTILISATEUR_GERER"]);
@@ -90,15 +86,17 @@ export function useTachesAdmin(deliberations: DeliberationVue[]): Tache[] {
   const niveaux = (liste: DeliberationVue[]) => {
     const noms = liste.map((d) => d.niveauCode);
     const annees = [...new Set(liste.map((d) => d.anneeCode))].join(", ");
-    return `${noms.length > 1 ? `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}` : noms[0]} · ${annees}`;
+    const enumeration =
+      noms.length > 1 ? t("listeEt", { debut: noms.slice(0, -1).join(", "), fin: noms[noms.length - 1]! }) : noms[0];
+    return `${enumeration} · ${annees}`;
   };
 
   return [
     ...(verrouilles.data?.content ?? []).map((c) => ({
       cle: `verrou-${c.id}`,
-      titre: "Compte verrouillé",
-      detail: `${c.prenom} ${c.nom} · trop d’échecs de connexion`,
-      action: "Débloquer",
+      titre: t("compteVerrouille"),
+      detail: t("tropEchecsConnexion", { prenom: c.prenom, nom: c.nom }),
+      action: t("debloquer"),
       alerte: true,
       icone: "key" as const,
       ouvrir: () => router.push(`/comptes/${c.id}`),
@@ -109,10 +107,10 @@ export function useTachesAdmin(deliberations: DeliberationVue[]): Tache[] {
             cle: "jurys-a-constituer",
             titre:
               aConstituer.length > 1
-                ? `${aConstituer.length} jurys à constituer`
-                : "1 jury à constituer",
+                ? t("jurysConstituer", { length: aConstituer.length })
+                : t("t1JuryConstituer"),
             detail: niveaux(aConstituer),
-            action: "Constituer",
+            action: t("actionConstituer"),
             alerte: false,
             icone: "gavel" as const,
             ouvrir: () =>
@@ -126,9 +124,9 @@ export function useTachesAdmin(deliberations: DeliberationVue[]): Tache[] {
       const n = d.jury.filter((m) => !m.compteActif).length;
       return {
         cle: `jury-inactif-${d.id}`,
-        titre: "Compte inactif dans un jury",
-        detail: `${libelleDeliberation(d)} · ${n} membre${n > 1 ? "s" : ""} désactivé${n > 1 ? "s" : ""}`,
-        action: "Corriger",
+        titre: t("compteInactifDansJury"),
+        detail: t("membresDesactives", { deliberation: libelleDeliberation(d), n }),
+        action: t("actions.corriger"),
         alerte: false,
         icone: "alert" as const,
         ouvrir: () => router.push(`/jurys/${d.id}`),
@@ -139,19 +137,20 @@ export function useTachesAdmin(deliberations: DeliberationVue[]): Tache[] {
 
 /** Carte « Paramètres de l'école » (PARAM_GERER). */
 export function CarteParametres() {
+  const t = useTranslations("espaces");
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Paramètres de l’école : logo, nom, sigle, double authentification"
+      accessibilityLabel={t("parametresEcoleLogoNom")}
       onPress={() => router.push("/parametres-ecole")}
       className="flex-row items-center gap-3 rounded-card border border-border bg-bg-surface p-4 active:bg-bg-inset"
     >
       <Icone nom="building" taille={22} couleur="badge-blue" />
       <View className="flex-1 gap-0.5">
         <Typo style="libelle" couleur="primaire">
-          Paramètres de l’école
+          {t("parametresEcole")}
         </Typo>
-        <Typo style="petit">Logo, nom, sigle, double authentification</Typo>
+        <Typo style="petit">{t("logoNomSigleDouble")}</Typo>
       </View>
       <Icone nom="chevron" taille={20} couleur="fg-quaternary" />
     </Pressable>

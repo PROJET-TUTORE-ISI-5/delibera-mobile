@@ -542,7 +542,39 @@
     "regleVersion": " · version {version}",
     "membresNombre": "Members · {n}",
     "aucun": "None",
-    "pvNumeroVersion": "{numero} · v{version}"
+    "pvNumeroVersion": "{numero} · v{version}",
+    "controles": {
+      "titres": {
+        "OUVERTURE_SEANCE": "Ready to open the session?",
+        "CLOTURE": "Ready to close?",
+        "PUBLICATION": "Ready to publish?"
+      },
+      "pret": "Ready",
+      "pasPret": "Not ready yet",
+      "avertissement": "To check, not blocking",
+      "libelles": {
+        "PRE_DELIBERATION_ABSENTE": "Pre-deliberation run",
+        "JURY_NON_CONSTITUE": "Jury formed, with its chair",
+        "NOTES_SIGNALEES": "No flagged resit mark pending",
+        "DOSSIERS_EN_ATTENTE": "Every case to deliberate has a decision",
+        "INSCRITS_SANS_SITUATION": "Every enrolled student has a result",
+        "JURY_INACTIF": "Every jury member has an active account",
+        "DECISIONS_ECARTEES": "Decisions match the computed proposal",
+        "RELEVEMENTS_NOMBREUX": "No more than 3 mark adjustments per student",
+        "PV_NON_SIGNE": "Minutes signed by the chair after closing"
+      },
+      "aides": {
+        "PRE_DELIBERATION_ABSENTE": "Run the pre-deliberation.",
+        "JURY_NON_CONSTITUE": "Form the jury before opening the session.",
+        "NOTES_SIGNALEES": "Confirm or exclude them in “Resit results”: once the session is open, they can no longer be handled.",
+        "DOSSIERS_EN_ATTENTE": "The jury must decide on each one.",
+        "INSCRITS_SANS_SITUATION": "Run the pre-deliberation again.",
+        "JURY_INACTIF": "An account is deactivated or no longer belongs to the school: replace this member in the jury.",
+        "DECISIONS_ECARTEES": "Some jury decisions differ from the computed proposal.",
+        "RELEVEMENTS_NOMBREUX": "Some students have more than 3 mark adjustments.",
+        "PV_NON_SIGNE": "Generate the minutes after closing, then have the chair sign them."
+      }
+    }
   },
   "comptes": {
     "statuts": {

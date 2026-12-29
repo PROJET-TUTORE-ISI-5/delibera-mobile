@@ -126,7 +126,8 @@
     "modeFictifCode": "Demo mode: code {code}. An address containing “email” simulates the code received by email.",
     "piedConnexion": "Deliberation platform · v{version}",
     "premiereConnexion": "First sign-in: activate your account with the link received by email, on the Délibéra website.",
-    "modeFictifConnexion": "Demo mode: jury@…, gestion@…, admin@…, audit@… or plateforme@… for a profile, any other address for jury, management and audit; any password; verification code {code}."
+    "modeFictifConnexion": "Demo mode: jury@…, gestion@…, admin@…, audit@… or plateforme@… for a profile, any other address for jury, management and audit; any password; verification code {code}.",
+    "espaceEtudiant": "I am a student"
   },
   "ui": {
     "retour": "Back",
@@ -935,5 +936,84 @@
     "minutes": "{n} min ago",
     "heures": "{n} h ago",
     "hier": "yesterday"
+  },
+  "etudiant": {
+    "acces": {
+      "connexionTitre": "Student space",
+      "connexionIntroduction": "See your published results, your transcript and your complaints.",
+      "ecole": "School code",
+      "ecoleAide": "It is printed on the sheet your school gave you.",
+      "matricule": "Student ID",
+      "motDePasse": "Password",
+      "seConnecter": "Sign in",
+      "jAiUnCode": "I received an activation code",
+      "oubli": "Forgot your password? Ask your school for a new activation code.",
+      "espacePersonnel": "I am a staff member",
+      "sessionExpiree": "Your session has expired. Sign in again.",
+      "champsRequis": "Fill in every field.",
+      "activationTitre": "Activate my space",
+      "activationIntroduction": "Enter the code your school gave you, then choose your password. The code works only once.",
+      "code": "Activation code",
+      "activer": "Activate and sign in",
+      "dejaActive": "I already have a password",
+      "modeFictif": "Demo mode: code {code}, any school and student ID."
+    },
+    "onglets": {
+      "resultats": "Results",
+      "dettes": "Retakes",
+      "reclamations": "Complaints",
+      "profil": "Profile",
+      "reclamation": "Complaint"
+    },
+    "resultats": {
+      "titre": "My results",
+      "aucuneAnnee": "No enrolment recorded.",
+      "nonPublie": "This year’s results are not published yet.",
+      "enRevision": "This year’s results are being revised after a complaint.",
+      "moyenne": "Average",
+      "creditsAnnee": "Credits this year",
+      "creditsCumules": "Total credits",
+      "releve": "Open the transcript",
+      "reclamer": "File a complaint",
+      "delai": "Until {date}",
+      "delaiPasse": "The complaint period is over."
+    },
+    "reclamation": {
+      "titre": "New complaint",
+      "description": "Staff handle it like a complaint filed at the desk; follow its status in the Complaints tab.",
+      "ec": "Course concerned",
+      "toutLeResultat": "The year’s result",
+      "objet": "Subject",
+      "motif": "Reason",
+      "deposer": "File",
+      "champsRequis": "Fill in the subject and the reason.",
+      "impossible": "This year can no longer be the subject of a complaint."
+    },
+    "dettes": {
+      "titre": "Courses to retake",
+      "aucune": "Nothing to retake",
+      "aucuneDetail": "You have no course to retake.",
+      "resume": "{nombre} course(s) · {credits} credits to retake",
+      "credits": "{credits} cr."
+    },
+    "reclamations": {
+      "titre": "Complaints",
+      "aucune": "No complaint",
+      "aucuneDetail": "From Results, you can file one during the period after publication.",
+      "deposeeLe": "Filed on {date}",
+      "issue": "Outcome:",
+      "statuts": {
+        "RECUE": "Received",
+        "EN_INSTRUCTION": "Under review",
+        "ACCEPTEE": "Accepted",
+        "REJETEE": "Rejected"
+      }
+    },
+    "profil": {
+      "matricule": "Student ID",
+      "ecole": "School",
+      "oubli": "Forgot your password: your school gives you a new activation code.",
+      "deconnexion": "Sign out"
+    }
   }
 }

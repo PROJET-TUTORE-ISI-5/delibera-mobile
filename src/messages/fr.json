@@ -126,7 +126,8 @@
     "modeFictifCode": "Mode fictif : code {code}. Une adresse qui contient « email » simule le code reçu par e-mail.",
     "piedConnexion": "Plateforme de délibération · v{version}",
     "premiereConnexion": "Première connexion : activez votre compte avec le lien reçu par e-mail, sur le site web de Délibéra.",
-    "modeFictifConnexion": "Mode fictif : jury@…, gestion@…, admin@…, audit@… ou plateforme@… pour un profil, toute autre adresse pour jury, gestion et audit ; mot de passe quelconque ; code de vérification {code}."
+    "modeFictifConnexion": "Mode fictif : jury@…, gestion@…, admin@…, audit@… ou plateforme@… pour un profil, toute autre adresse pour jury, gestion et audit ; mot de passe quelconque ; code de vérification {code}.",
+    "espaceEtudiant": "Je suis étudiant"
   },
   "ui": {
     "retour": "Retour",
@@ -935,5 +936,84 @@
     "minutes": "il y a {n} min",
     "heures": "il y a {n} h",
     "hier": "hier"
+  },
+  "etudiant": {
+    "acces": {
+      "connexionTitre": "Espace étudiant",
+      "connexionIntroduction": "Consultez vos résultats publiés, votre relevé de notes et vos réclamations.",
+      "ecole": "Code de l’école",
+      "ecoleAide": "Il figure sur la feuille remise par votre école.",
+      "matricule": "Matricule",
+      "motDePasse": "Mot de passe",
+      "seConnecter": "Se connecter",
+      "jAiUnCode": "J’ai reçu un code d’activation",
+      "oubli": "Mot de passe oublié ? Demandez un nouveau code d’activation à votre école.",
+      "espacePersonnel": "Je fais partie du personnel",
+      "sessionExpiree": "Votre session a expiré. Reconnectez-vous.",
+      "champsRequis": "Remplissez tous les champs.",
+      "activationTitre": "Activer mon espace",
+      "activationIntroduction": "Saisissez le code remis par votre école, puis choisissez votre mot de passe. Le code ne sert qu’une fois.",
+      "code": "Code d’activation",
+      "activer": "Activer et me connecter",
+      "dejaActive": "J’ai déjà un mot de passe",
+      "modeFictif": "Mode fictif : code {code}, école et matricule quelconques."
+    },
+    "onglets": {
+      "resultats": "Résultats",
+      "dettes": "Dettes",
+      "reclamations": "Réclamations",
+      "profil": "Profil",
+      "reclamation": "Réclamation"
+    },
+    "resultats": {
+      "titre": "Mes résultats",
+      "aucuneAnnee": "Aucune inscription enregistrée.",
+      "nonPublie": "Les résultats de cette année ne sont pas encore publiés.",
+      "enRevision": "Les résultats de cette année sont en cours de révision après une réclamation.",
+      "moyenne": "Moyenne",
+      "creditsAnnee": "Crédits de l’année",
+      "creditsCumules": "Crédits cumulés",
+      "releve": "Ouvrir le relevé de notes",
+      "reclamer": "Déposer une réclamation",
+      "delai": "Jusqu’au {date}",
+      "delaiPasse": "Le délai de réclamation est passé."
+    },
+    "reclamation": {
+      "titre": "Nouvelle réclamation",
+      "description": "Le gestionnaire l’instruit comme une réclamation déposée au guichet ; vous suivez son statut dans l’onglet Réclamations.",
+      "ec": "EC concerné",
+      "toutLeResultat": "Le résultat de l’année",
+      "objet": "Objet",
+      "motif": "Motif",
+      "deposer": "Déposer",
+      "champsRequis": "Complétez l’objet et le motif.",
+      "impossible": "Cette année ne peut plus faire l’objet d’une réclamation."
+    },
+    "dettes": {
+      "titre": "Dettes à reprendre",
+      "aucune": "Aucune dette",
+      "aucuneDetail": "Vous n’avez aucun EC à reprendre.",
+      "resume": "{nombre} EC · {credits} crédits à reprendre",
+      "credits": "{credits} cr."
+    },
+    "reclamations": {
+      "titre": "Réclamations",
+      "aucune": "Aucune réclamation",
+      "aucuneDetail": "Depuis Résultats, vous pouvez réclamer pendant le délai qui suit la publication.",
+      "deposeeLe": "Déposée le {date}",
+      "issue": "Issue :",
+      "statuts": {
+        "RECUE": "Reçue",
+        "EN_INSTRUCTION": "En instruction",
+        "ACCEPTEE": "Acceptée",
+        "REJETEE": "Rejetée"
+      }
+    },
+    "profil": {
+      "matricule": "Matricule",
+      "ecole": "École",
+      "oubli": "Mot de passe oublié : votre école vous remet un nouveau code d’activation.",
+      "deconnexion": "Se déconnecter"
+    }
   }
 }

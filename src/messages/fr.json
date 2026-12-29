@@ -862,7 +862,19 @@
       "suspendues": "Suspendues"
     },
     "compteNumero": "compte n° {id}",
-    "listeEt": "{debut} et {fin}"
+    "listeEt": "{debut} et {fin}",
+    "administrateursEcole": "Administrateurs de l’école",
+    "administrateursDescription": "Tant qu’un administrateur n’a pas rejoint l’école, vous pouvez corriger son adresse ou lui renvoyer son lien.",
+    "inviterAdministrateur": "Inviter un administrateur",
+    "inviterAdministrateurDetail": "Il reçoit le rôle « Administrateur d’école ». Une adresse nouvelle reçoit un lien d’activation (72 h) ; l’adresse d’un compte d’une autre école, une invitation (7 jours).",
+    "remplacerAdministrateur": "Remplacer l’administrateur",
+    "remplacerAdministrateurDetail": "Pour une adresse erronée ou un lien jamais ouvert. L’ancien lien ne vaut plus.",
+    "remplacer": "Remplacer",
+    "renvoyerLien": "Renvoyer le lien",
+    "inviter": "Inviter",
+    "lienRenvoye": "Lien renvoyé à {email}.",
+    "remplacerNom": "Remplacer {nom}",
+    "renvoyerLienNom": "Renvoyer le lien à {nom}"
   },
   "notifications": {
     "instant": "à l’instant",

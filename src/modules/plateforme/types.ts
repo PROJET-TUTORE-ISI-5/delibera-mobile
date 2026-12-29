@@ -30,19 +30,34 @@ export type EcoleCliente = {
 /** Page de Spring Data, sérialisée à plat. */
 export type PageEcoles = { content: EcoleCliente[]; totalElements: number };
 
+/** Administrateur de l'école vu dans la fiche (décision 0045 de l'API). */
+export type AdministrateurEcole = {
+  id: number;
+  prenom: string;
+  nom: string;
+  email: string;
+  /** ACTIF, EN_ATTENTE_ACTIVATION, INVITATION_ENVOYEE, VERROUILLE ou DESACTIVE. */
+  statut: string;
+  derniereConnexion: string | null;
+  applicationEnregistree: boolean;
+  /** N'a pas encore rejoint l'école : il peut être remplacé et son lien renvoyé. */
+  enAttente: boolean;
+};
+
+/** POST et PUT /ecoles/{id}/administrateurs. */
+export type IdentiteAdministrateur = {
+  prenom: string;
+  nom: string;
+  email: string;
+};
+
 /** GET /ecoles/{id}/fiche. */
 export type FicheEcole = {
   ecole: EcoleCliente;
-  /** Nul si l'école n'a encore aucun compte. */
-  administrateur: {
-    id: number;
-    prenom: string;
-    nom: string;
-    email: string;
-    statut: string;
-    derniereConnexion: string | null;
-    applicationEnregistree: boolean;
-  } | null;
+  /** Le plus ancien des administrateurs ; nul s'il n'y en a aucun. */
+  administrateur: AdministrateurEcole | null;
+  /** Du plus ancien au plus récent ; absent d'une API d'avant la décision 0045. */
+  administrateurs?: AdministrateurEcole[];
   utilisation: {
     comptes: ComptesEcole;
     connexions30Jours: number;

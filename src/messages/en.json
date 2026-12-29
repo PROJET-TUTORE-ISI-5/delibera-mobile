@@ -862,7 +862,19 @@
       "suspendues": "Suspended"
     },
     "compteNumero": "account no. {id}",
-    "listeEt": "{debut} and {fin}"
+    "listeEt": "{debut} and {fin}",
+    "administrateursEcole": "School administrators",
+    "administrateursDescription": "Until an administrator has joined the school, you can correct their address or resend their link.",
+    "inviterAdministrateur": "Invite an administrator",
+    "inviterAdministrateurDetail": "They receive the “School administrator” role. A new address receives an activation link (72 hours); the address of an account from another school, an invitation (7 days).",
+    "remplacerAdministrateur": "Replace the administrator",
+    "remplacerAdministrateurDetail": "For a wrong address or a link that was never opened. The old link stops working.",
+    "remplacer": "Replace",
+    "renvoyerLien": "Resend link",
+    "inviter": "Invite",
+    "lienRenvoye": "Link resent to {email}.",
+    "remplacerNom": "Replace {nom}",
+    "renvoyerLienNom": "Resend the link to {nom}"
   },
   "notifications": {
     "instant": "just now",

@@ -574,6 +574,28 @@
         "RELEVEMENTS_NOMBREUX": "Des étudiants ont plus de 3 relèvements de notes.",
         "PV_NON_SIGNE": "Générez le PV après la clôture, puis faites-le signer par le président."
       }
+    },
+    "comparaison": {
+      "titre": "Comparaison avec {annee}",
+      "ligne": "{maintenant} % · {avant} % · {ecart} pt",
+      "effectifs": "Cette année · année précédente · écart, sur {maintenant} et {avant} situations."
+    },
+    "simulation": {
+      "ouvrir": "Simuler des seuils",
+      "titre": "Simuler des seuils",
+      "description": "Changez un seuil pour voir les propositions qui changeraient. Rien n’est enregistré.",
+      "regle": "Règle {code} v{version}",
+      "valeur": "Seuil",
+      "seuilLimite": "Seuil limite",
+      "nombreAttendu": "Saisissez des nombres (seuil limite : vide pour aucun).",
+      "aucunChangement": "Modifiez au moins un seuil avant de simuler.",
+      "effet": "Propositions : actuelles → simulées",
+      "avantApres": "{avant} → {apres}",
+      "aucunEtudiant": "Aucun étudiant ne change de proposition.",
+      "changement": "{nom} : {avant} → {apres}",
+      "rienEnregistre": "Rien n’a été enregistré ; les décisions du jury ne changent pas.",
+      "simuler": "Simuler",
+      "fermer": "Fermer"
     }
   },
   "comptes": {

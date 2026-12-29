@@ -59,6 +59,19 @@ describe("Séance · onglets du président", () => {
     expect(screen.getByRole("button", { name: "Valider et clôturer" })).toBeDisabled();
   });
 
+  it("synthèse : compare à l'année précédente et simule un seuil (décision 0047)", async () => {
+    routeur.useLocalSearchParams.mockReturnValue({ id: "1", onglet: "synthese" });
+    await rendre(<TableauDeBord />);
+    expect(await screen.findByText("Comparaison avec 2025-2026")).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Simuler des seuils" }));
+    const seuil = await screen.findByLabelText("Seuil");
+    await fireEvent.changeText(seuil, "1000");
+    await fireEvent.press(screen.getByRole("button", { name: "Simuler" }));
+    expect(await screen.findByText("Propositions : actuelles → simulées")).toBeOnTheScreen();
+    expect(screen.getByText("Rien n’a été enregistré ; les décisions du jury ne changent pas.")).toBeOnTheScreen();
+  });
+
   it("procès-verbaux : aperçu, puis signature confirmée", async () => {
     routeur.useLocalSearchParams.mockReturnValue({ id: "1", onglet: "proces-verbaux" });
     await rendre(<TableauDeBord />);

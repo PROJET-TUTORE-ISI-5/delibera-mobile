@@ -5,14 +5,19 @@ import {
   creerFictive,
   ecolesFictives,
   ficheFictive,
+  inviterAdministrateurFictif,
   modifierFictive,
   reactiverFictive,
+  remplacerAdministrateurFictif,
+  renvoyerLienAdministrateurFictif,
   suspendreFictive,
   utilisationFictive,
 } from "./fictif";
 import type {
+  AdministrateurEcole,
   EcoleCliente,
   FicheEcole,
+  IdentiteAdministrateur,
   ModificationEcole,
   NouvelleEcole,
   PageEcoles,
@@ -90,4 +95,54 @@ export function reactiverEcole(
   return appeler<EcoleCliente>(`/ecoles/${id}/reactivation`, {
     methode: "POST",
   });
+}
+
+// --- Administrateurs de l'école (décision 0045) ---
+
+/**
+ * POST /ecoles/{id}/administrateurs : un administrateur de plus, à tout moment. Adresse libre :
+ * lien d'activation (72 h) ; compte d'une autre école : invitation (7 jours).
+ */
+export function inviterAdministrateur(
+  appeler: AppelAuthentifie,
+  ecoleId: number,
+  a: IdentiteAdministrateur,
+): Promise<AdministrateurEcole> {
+  if (config.modeFictif) return inviterAdministrateurFictif(ecoleId, a);
+  return appeler<AdministrateurEcole>(`/ecoles/${ecoleId}/administrateurs`, {
+    methode: "POST",
+    corps: a,
+  });
+}
+
+/**
+ * PUT /ecoles/{id}/administrateurs/{utilisateurId} : remplace un administrateur qui n'a pas encore
+ * rejoint l'école (mauvaise adresse, lien jamais ouvert) ; l'ancien lien ne vaut plus.
+ */
+export function remplacerAdministrateur(
+  appeler: AppelAuthentifie,
+  ecoleId: number,
+  utilisateurId: number,
+  a: IdentiteAdministrateur,
+): Promise<AdministrateurEcole> {
+  if (config.modeFictif)
+    return remplacerAdministrateurFictif(ecoleId, utilisateurId, a);
+  return appeler<AdministrateurEcole>(
+    `/ecoles/${ecoleId}/administrateurs/${utilisateurId}`,
+    { methode: "PUT", corps: a },
+  );
+}
+
+/** POST /ecoles/{id}/administrateurs/{utilisateurId}/lien : lien d'activation ou d'invitation. */
+export function renvoyerLienAdministrateur(
+  appeler: AppelAuthentifie,
+  ecoleId: number,
+  utilisateurId: number,
+): Promise<AdministrateurEcole> {
+  if (config.modeFictif)
+    return renvoyerLienAdministrateurFictif(ecoleId, utilisateurId);
+  return appeler<AdministrateurEcole>(
+    `/ecoles/${ecoleId}/administrateurs/${utilisateurId}/lien`,
+    { methode: "POST" },
+  );
 }

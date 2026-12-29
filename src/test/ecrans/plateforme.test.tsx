@@ -129,6 +129,57 @@ describe("Écoles", () => {
     );
   });
 
+  it("invite un administrateur, corrige son adresse et lui renvoie son lien (0045)", async () => {
+    routeur.useLocalSearchParams.mockReturnValue({ id: "1" });
+    await rendre(<FicheEcoleEcran />);
+    expect(
+      await screen.findByText("Paul Ekane · paul.ekane@sji.test"),
+    ).toBeOnTheScreen();
+    // Administrateur actif : ni remplacement ni renvoi
+    expect(
+      screen.queryByRole("button", { name: "Remplacer Paul Ekane" }),
+    ).toBeNull();
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Inviter un administrateur" }),
+    );
+    const inviter = () => screen.getByRole("button", { name: "Inviter" });
+    expect(inviter()).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText("Prénom"), "Awa");
+    await fireEvent.changeText(
+      screen.getByLabelText("Nom de l’administrateur"),
+      "Ndongo",
+    );
+    await fireEvent.changeText(
+      screen.getByLabelText("Adresse e-mail"),
+      "awa@sjj.test",
+    );
+    await fireEvent.press(inviter());
+    expect(
+      await screen.findByText("Awa Ndongo · awa@sjj.test"),
+    ).toBeOnTheScreen();
+
+    // Mauvaise adresse : on la corrige tant que le compte n'est pas activé
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Remplacer Awa Ndongo" }),
+    );
+    await fireEvent.changeText(
+      screen.getByLabelText("Adresse e-mail"),
+      "awa@sji.test",
+    );
+    await fireEvent.press(screen.getByRole("button", { name: "Remplacer" }));
+    expect(
+      await screen.findByText("Awa Ndongo · awa@sji.test"),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Renvoyer le lien à Awa Ndongo" }),
+    );
+    expect(
+      await screen.findByText("Lien renvoyé à awa@sji.test."),
+    ).toBeOnTheScreen();
+  });
+
   it("crée une école après contrôle des champs", async () => {
     await rendre(<NouvelleEcoleEcran />);
     await fireEvent.press(

@@ -21,9 +21,12 @@ import { aujourdhuiIso, dateNumerique, heure } from "@/lib/format";
 import { STATUTS_COMPTE } from "@/modules/comptes/libelles";
 import type { StatutCompte } from "@/modules/comptes/types";
 import {
+  inviterAdministrateur,
   lireFicheEcole,
   modifierEcole,
   reactiverEcole,
+  remplacerAdministrateur,
+  renvoyerLienAdministrateur,
   suspendreEcole,
 } from "@/modules/plateforme/api";
 import {
@@ -32,6 +35,7 @@ import {
   volume,
 } from "@/modules/plateforme/libelles";
 import type {
+  AdministrateurEcole,
   EcoleCliente,
   ModificationEcole,
 } from "@/modules/plateforme/types";
@@ -145,9 +149,197 @@ function FeuilleModification({
   );
 }
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Décision 0045 – « Inviter un administrateur » ou « Remplacer l'administrateur » (en attente
+ * seulement). L'API décide : adresse libre (lien d'activation) ou compte d'une autre école
+ * (invitation).
+ */
+function FeuilleAdministrateur({
+  ecoleId,
+  remplace,
+  onFermer,
+  onEnvoye,
+}: {
+  ecoleId: number;
+  remplace?: AdministrateurEcole;
+  onFermer: () => void;
+  onEnvoye: () => void;
+}) {
+  const t = useTranslations("espaces");
+  const { appeler } = useSession();
+  const [prenom, setPrenom] = useState(remplace?.prenom ?? "");
+  const [nom, setNom] = useState(remplace?.nom ?? "");
+  const [email, setEmail] = useState(remplace?.email ?? "");
+  const identite = {
+    prenom: prenom.trim(),
+    nom: nom.trim(),
+    email: email.trim().toLowerCase(),
+  };
+  const envoi = useMutation({
+    mutationFn: () =>
+      remplace
+        ? remplacerAdministrateur(appeler, ecoleId, remplace.id, identite)
+        : inviterAdministrateur(appeler, ecoleId, identite),
+    onSuccess: onEnvoye,
+  });
+  const invalide =
+    !identite.prenom || !identite.nom || !EMAIL.test(identite.email);
+  return (
+    <Feuille
+      visible
+      titre={
+        remplace ? t("remplacerAdministrateur") : t("inviterAdministrateur")
+      }
+      onFermer={onFermer}
+    >
+      <Typo style="corps">
+        {remplace
+          ? t("remplacerAdministrateurDetail")
+          : t("inviterAdministrateurDetail")}
+      </Typo>
+      <Champ
+        libelle={t("prenom")}
+        obligatoire
+        value={prenom}
+        onChangeText={setPrenom}
+        maxLength={100}
+      />
+      <Champ
+        libelle={t("nomAdministrateur")}
+        obligatoire
+        value={nom}
+        onChangeText={setNom}
+        maxLength={100}
+      />
+      <Champ
+        libelle={t("adresseEMail")}
+        obligatoire
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        keyboardType="email-address"
+        maxLength={254}
+      />
+      {envoi.isError ? (
+        <MessageErreur message={messageErreur(envoi.error)} />
+      ) : null}
+      <Bouton
+        libelle={remplace ? t("remplacer") : t("inviter")}
+        disabled={invalide}
+        chargement={envoi.isPending}
+        onPress={() => envoi.mutate()}
+      />
+      <Bouton libelle={t("annuler")} variante="secondaire" onPress={onFermer} />
+    </Feuille>
+  );
+}
+
+/**
+ * Décision 0045 – administrateurs de l'école : en inviter un de plus à tout moment ; remplacer ou
+ * relancer celui qui n'a pas encore rejoint l'école (mauvaise adresse, lien jamais ouvert).
+ */
+function CarteAdministrateurs({
+  ecoleId,
+  administrateurs,
+  onChange,
+}: {
+  ecoleId: number;
+  administrateurs: AdministrateurEcole[];
+  onChange: () => void;
+}) {
+  const t = useTranslations("espaces");
+  const { appeler } = useSession();
+  const [feuille, setFeuille] = useState<{
+    remplace?: AdministrateurEcole;
+  } | null>(null);
+  const [renvoye, setRenvoye] = useState<string | null>(null);
+  const renvoi = useMutation({
+    mutationFn: (a: AdministrateurEcole) =>
+      renvoyerLienAdministrateur(appeler, ecoleId, a.id),
+    onSuccess: (a) => setRenvoye(a.email),
+  });
+  return (
+    <Carte>
+      <Typo style="intertitre" accessibilityRole="header">
+        {t("administrateursEcole")}
+      </Typo>
+      <Typo style="petit">{t("administrateursDescription")}</Typo>
+      {administrateurs.length === 0 ? (
+        <Typo style="corps">{t("aucunCompteDansEcole")}</Typo>
+      ) : null}
+      {administrateurs.map((a) => {
+        const statut = STATUTS_COMPTE[a.statut as StatutCompte];
+        const nomComplet = `${a.prenom} ${a.nom}`;
+        return (
+          <View key={a.id} className="gap-2 border-t border-border pt-3">
+            <Typo style="corps">
+              {nomComplet} · {a.email}
+            </Typo>
+            <Ligne libelle={t("compte")}>
+              {statut ? (
+                <Pastille libelle={statut.libelle} ton={statut.ton} />
+              ) : (
+                a.statut
+              )}
+            </Ligne>
+            {a.enAttente ? (
+              <>
+                <Bouton
+                  libelle={t("remplacer")}
+                  accessibilityLabel={t("remplacerNom", { nom: nomComplet })}
+                  variante="secondaire"
+                  onPress={() => setFeuille({ remplace: a })}
+                />
+                <Bouton
+                  libelle={t("renvoyerLien")}
+                  accessibilityLabel={t("renvoyerLienNom", { nom: nomComplet })}
+                  variante="secondaire"
+                  chargement={renvoi.isPending && renvoi.variables?.id === a.id}
+                  onPress={() => {
+                    setRenvoye(null);
+                    renvoi.mutate(a);
+                  }}
+                />
+              </>
+            ) : (
+              <Ligne libelle={t("derniereConnexion")}>
+                {a.derniereConnexion ? instant(a.derniereConnexion) : "Jamais"}
+              </Ligne>
+            )}
+          </View>
+        );
+      })}
+      {renvoye ? (
+        <Alerte ton="info">{t("lienRenvoye", { email: renvoye })}</Alerte>
+      ) : null}
+      {renvoi.isError ? (
+        <MessageErreur message={messageErreur(renvoi.error)} />
+      ) : null}
+      <Bouton
+        libelle={t("inviterAdministrateur")}
+        variante="secondaire"
+        onPress={() => setFeuille({})}
+      />
+      {feuille ? (
+        <FeuilleAdministrateur
+          ecoleId={ecoleId}
+          remplace={feuille.remplace}
+          onFermer={() => setFeuille(null)}
+          onEnvoye={() => {
+            setFeuille(null);
+            onChange();
+          }}
+        />
+      ) : null}
+    </Carte>
+  );
+}
+
 /**
  * Fiche d'une école (maquettes « Fiche d'une école » et « École · suspension », ECOLE_GERER) :
- * statut et réglages, administrateur initial, utilisation (volumes seulement, BNF13) ; modifier,
+ * statut et réglages, administrateurs (décision 0045), utilisation (volumes seulement, BNF13) ; modifier,
  * suspendre (motif) ou réactiver. Chaque action est journalisée par l'API.
  */
 export default function FicheEcoleEcran() {
@@ -180,18 +372,20 @@ export default function FicheEcoleEcran() {
 
   const f = fiche.data;
   const e = f?.ecole;
-  const admin = f?.administrateur;
+  // Une API d'avant la décision 0045 ne renvoie que l'administrateur initial.
+  const administrateurs =
+    f?.administrateurs ?? (f?.administrateur ? [f.administrateur] : []);
   const u = f?.utilisation;
-  const statutAdmin = admin
-    ? STATUTS_COMPTE[admin.statut as StatutCompte]
-    : undefined;
 
   return (
     <Ecran
       entete={{
         titre: e?.nom ?? t("ecole"),
         sousTitre: e
-          ? t("adhesion", { code: e.code, dateNumerique: dateNumerique(e.dateAdhesion) })
+          ? t("adhesion", {
+              code: e.code,
+              dateNumerique: dateNumerique(e.dateAdhesion),
+            })
           : undefined,
       }}
     >
@@ -205,9 +399,7 @@ export default function FicheEcoleEcran() {
       {e && u ? (
         <>
           {e.statut === "SUSPENDUE" ? (
-            <Alerte ton="avertissement">
-              {t("ecoleSuspendueSesComptes")}
-            </Alerte>
+            <Alerte ton="avertissement">{t("ecoleSuspendueSesComptes")}</Alerte>
           ) : null}
           <Carte>
             <Ligne libelle={t("statut")}>
@@ -223,41 +415,21 @@ export default function FicheEcoleEcran() {
             <Ligne libelle={t("logo")}>{e.logo ? t("depose") : "Aucun"}</Ligne>
           </Carte>
 
-          <Carte>
-            <Typo style="intertitre" accessibilityRole="header">
-              {t("administrateurInitial")}
-            </Typo>
-            {admin ? (
-              <>
-                <Typo style="corps">
-                  {admin.prenom} {admin.nom} · {admin.email}
-                </Typo>
-                <Ligne libelle={t("compte")}>
-                  {statutAdmin ? (
-                    <Pastille
-                      libelle={statutAdmin.libelle}
-                      ton={statutAdmin.ton}
-                    />
-                  ) : (
-                    admin.statut
-                  )}
-                </Ligne>
-                <Ligne libelle={t("derniereConnexion")}>
-                  {admin.derniereConnexion
-                    ? instant(admin.derniereConnexion)
-                    : "Jamais"}
-                </Ligne>
-              </>
-            ) : (
-              <Typo style="corps">{t("aucunCompteDansEcole")}</Typo>
-            )}
-          </Carte>
+          <CarteAdministrateurs
+            ecoleId={ecoleId}
+            administrateurs={administrateurs}
+            onChange={() =>
+              client.invalidateQueries({ queryKey: ["plateforme"] })
+            }
+          />
 
           <Carte>
             <Typo style="intertitre" accessibilityRole="header">
               {t("utilisation")}
             </Typo>
-            <Ligne libelle={t("comptes")}>{`${u.comptes.total} (${u.comptes.actifs} actif${u.comptes.actifs > 1 ? "s" : ""})`}</Ligne>
+            <Ligne
+              libelle={t("comptes")}
+            >{`${u.comptes.total} (${u.comptes.actifs} actif${u.comptes.actifs > 1 ? "s" : ""})`}</Ligne>
             <Ligne libelle={t("connexions30Jours")}>
               {u.connexions30Jours.toLocaleString("fr-FR")}
             </Ligne>

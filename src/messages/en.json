@@ -574,6 +574,28 @@
         "RELEVEMENTS_NOMBREUX": "Some students have more than 3 mark adjustments.",
         "PV_NON_SIGNE": "Generate the minutes after closing, then have the chair sign them."
       }
+    },
+    "comparaison": {
+      "titre": "Comparison with {annee}",
+      "ligne": "{maintenant}% · {avant}% · {ecart} pt",
+      "effectifs": "This year · previous year · gap, out of {maintenant} and {avant} results."
+    },
+    "simulation": {
+      "ouvrir": "Simulate thresholds",
+      "titre": "Simulate thresholds",
+      "description": "Change a threshold to see which proposals would change. Nothing is saved.",
+      "regle": "Rule {code} v{version}",
+      "valeur": "Threshold",
+      "seuilLimite": "Limit threshold",
+      "nombreAttendu": "Enter numbers (limit threshold: empty for none).",
+      "aucunChangement": "Change at least one threshold before simulating.",
+      "effet": "Proposals: current → simulated",
+      "avantApres": "{avant} → {apres}",
+      "aucunEtudiant": "No student's proposal changes.",
+      "changement": "{nom}: {avant} → {apres}",
+      "rienEnregistre": "Nothing was saved; jury decisions do not change.",
+      "simuler": "Simulate",
+      "fermer": "Close"
     }
   },
   "comptes": {

@@ -26,9 +26,11 @@ import {
   syntheseFictive,
   validerFictif,
 } from "./fictif";
+import { controlesFictifs } from "./fictif-controles";
 import { FILTRES_DELIBERATIONS, type FiltreDeliberations } from "./libelles";
 import { libelleDeliberation } from "./reperes";
 import type {
+  ControlesDeliberation,
   CompteDesignable,
   DeliberationVue,
   DonneesDecision,
@@ -138,6 +140,15 @@ export function lireSynthese(
 ): Promise<SyntheseDeliberation> {
   if (config.modeFictif) return syntheseFictive(id);
   return appeler<SyntheseDeliberation>(`/deliberations/${id}/synthese`);
+}
+
+/** GET /deliberations/{id}/controles : « Prêt à clôturer ? » (décision 0046). */
+export function lireControles(
+  appeler: AppelAuthentifie,
+  id: number,
+): Promise<ControlesDeliberation> {
+  if (config.modeFictif) return controlesFictifs(id);
+  return appeler<ControlesDeliberation>(`/deliberations/${id}/controles`);
 }
 
 /** POST /deliberations/{id}/validation : valide et clôture (président du jury, DELIB_VALIDER). */

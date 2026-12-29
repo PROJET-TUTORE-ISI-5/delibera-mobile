@@ -37,6 +37,7 @@ import type {
 } from "@/modules/deliberation/types";
 import { lireProcesVerbaux } from "@/modules/documents/api";
 import { useMoi, useSession } from "@/modules/securite/session";
+import { CarteControles } from "@/ecrans/seance/controles";
 
 type Etape = { libelle: string; detail: string };
 
@@ -268,6 +269,7 @@ export function OngletCycleDeVie({
   return (
     <>
       <CycleDeVie d={d} situations={situations.data?.length} />
+      <CarteControles deliberationId={d.id} />
       <CarteJury d={d} voir={voirJury} />
 
       {r && r.lignes.length > 0 ? (

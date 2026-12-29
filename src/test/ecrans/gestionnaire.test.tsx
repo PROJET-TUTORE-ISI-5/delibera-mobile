@@ -122,6 +122,19 @@ describe("Délibération · cycle de vie", () => {
     ).toBeOnTheScreen();
   });
 
+  it("montre les contrôles avant l'ouverture de la séance (décision 0046)", async () => {
+    routeur.useLocalSearchParams.mockReturnValue({ id: "2" });
+    await rendre(<TableauDeBord />);
+    expect(
+      await screen.findByRole("header", { name: "Prêt à ouvrir la séance ?" }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Pas encore prêt")).toBeOnTheScreen();
+    expect(
+      screen.getByText("Aucune note de rattrapage signalée en attente (1)"),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Pré-délibération lancée")).toBeOnTheScreen();
+  });
+
   it("publie une délibération clôturée après confirmation", async () => {
     routeur.useLocalSearchParams.mockReturnValue({ id: "4" });
     await rendre(<TableauDeBord />);

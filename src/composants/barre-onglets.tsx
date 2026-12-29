@@ -14,6 +14,11 @@ const ICONES: Record<string, NomIcone> = {
   ecoles: "building",
   journal: "history",
   compte: "user",
+  // Espace étudiant (src/app/etudiant, décision 0048 de l'API).
+  index: "chart",
+  dettes: "history",
+  reclamations: "mail",
+  profil: "user",
 };
 
 /**

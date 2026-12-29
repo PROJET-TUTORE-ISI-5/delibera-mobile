@@ -1,8 +1,10 @@
 import { ErreurApi } from "@/lib/api/probleme";
 
 import type {
+  AdministrateurEcole,
   EcoleCliente,
   FicheEcole,
+  IdentiteAdministrateur,
   ModificationEcole,
   NouvelleEcole,
   PageEcoles,
@@ -93,35 +95,138 @@ let ECOLES: EcoleCliente[] = [
   ),
 ];
 
-const ADMINS: Record<number, FicheEcole["administrateur"]> = {
-  1: {
-    id: 101,
-    prenom: "Paul",
-    nom: "Ekane",
-    email: "paul.ekane@sji.test",
-    statut: "ACTIF",
-    derniereConnexion: "2026-12-23T10:40:00Z",
-    applicationEnregistree: true,
-  },
-  2: {
-    id: 201,
-    prenom: "Rose",
-    nom: "Ekotto",
-    email: "rose.ekotto@ipl.test",
-    statut: "ACTIF",
-    derniereConnexion: "2026-12-23T10:40:00Z",
-    applicationEnregistree: true,
-  },
-  4: {
-    id: 401,
-    prenom: "Luc",
-    nom: "Abena",
-    email: "luc.abena@esg.test",
-    statut: "DESACTIVE",
-    derniereConnexion: "2026-11-02T08:15:00Z",
-    applicationEnregistree: false,
-  },
+const ADMINS: Record<number, AdministrateurEcole[]> = {
+  1: [
+    {
+      id: 101,
+      prenom: "Paul",
+      nom: "Ekane",
+      email: "paul.ekane@sji.test",
+      statut: "ACTIF",
+      derniereConnexion: "2026-12-23T10:40:00Z",
+      applicationEnregistree: true,
+      enAttente: false,
+    },
+  ],
+  2: [
+    {
+      id: 201,
+      prenom: "Rose",
+      nom: "Ekotto",
+      email: "rose.ekotto@ipl.test",
+      statut: "ACTIF",
+      derniereConnexion: "2026-12-23T10:40:00Z",
+      applicationEnregistree: true,
+      enAttente: false,
+    },
+  ],
+  4: [
+    {
+      id: 401,
+      prenom: "Luc",
+      nom: "Abena",
+      email: "luc.abena@esg.test",
+      statut: "DESACTIVE",
+      derniereConnexion: "2026-11-02T08:15:00Z",
+      applicationEnregistree: false,
+      enAttente: false,
+    },
+  ],
 };
+
+const enAttente = (
+  id: number,
+  a: IdentiteAdministrateur,
+): AdministrateurEcole => ({
+  id,
+  prenom: a.prenom.trim(),
+  nom: a.nom.trim(),
+  email: a.email.trim().toLowerCase(),
+  statut: "EN_ATTENTE_ACTIVATION",
+  derniereConnexion: null,
+  applicationEnregistree: false,
+  enAttente: true,
+});
+
+const adressePrise = (email: string, sauf?: number) =>
+  Object.values(ADMINS)
+    .flat()
+    .some((a) => a.email === email.trim().toLowerCase() && a.id !== sauf);
+
+function administrateurFictif(
+  ecoleId: number,
+  id: number,
+): AdministrateurEcole {
+  trouver(ecoleId);
+  const a = (ADMINS[ecoleId] ?? []).find((x) => x.id === id);
+  if (!a) throw new ErreurApi({ status: 404, code: "RESSOURCE_INTROUVABLE" });
+  if (!a.enAttente)
+    throw new ErreurApi({
+      status: 409,
+      code: "ADMINISTRATEUR_DEJA_ACTIF",
+      detail: "Cet administrateur a déjà rejoint l’école.",
+    });
+  return a;
+}
+
+/** Décision 0045 : un administrateur de plus, en attente de son lien. */
+export async function inviterAdministrateurFictif(
+  ecoleId: number,
+  a: IdentiteAdministrateur,
+): Promise<AdministrateurEcole> {
+  await attendre(250);
+  const e = trouver(ecoleId);
+  if (adressePrise(a.email))
+    throw new ErreurApi({
+      status: 409,
+      code: "COMPTE_DEJA_DANS_L_ECOLE",
+      detail: "Ce compte est déjà dans l’école.",
+    });
+  const nouveau = enAttente(
+    ecoleId * 100 + (ADMINS[ecoleId]?.length ?? 0) + 1,
+    a,
+  );
+  ADMINS[ecoleId] = [...(ADMINS[ecoleId] ?? []), nouveau];
+  remplacer({
+    ...e,
+    comptes: comptes(
+      e.comptes.actifs,
+      e.comptes.enAttenteActivation + 1,
+      e.comptes.desactives,
+    ),
+  });
+  return nouveau;
+}
+
+/** Décision 0045 : corrige un administrateur qui n'a pas encore rejoint l'école. */
+export async function remplacerAdministrateurFictif(
+  ecoleId: number,
+  id: number,
+  a: IdentiteAdministrateur,
+): Promise<AdministrateurEcole> {
+  await attendre(250);
+  administrateurFictif(ecoleId, id);
+  if (adressePrise(a.email, id))
+    throw new ErreurApi({
+      status: 409,
+      code: "COMPTE_DEJA_DANS_L_ECOLE",
+      detail: "Ce compte est déjà dans l’école.",
+    });
+  const corrige = enAttente(id, a);
+  ADMINS[ecoleId] = (ADMINS[ecoleId] ?? []).map((x) =>
+    x.id === id ? corrige : x,
+  );
+  return corrige;
+}
+
+/** Décision 0045 : renvoie le lien d'un administrateur en attente. */
+export async function renvoyerLienAdministrateurFictif(
+  ecoleId: number,
+  id: number,
+): Promise<AdministrateurEcole> {
+  await attendre(250);
+  return administrateurFictif(ecoleId, id);
+}
 
 let suivant = 6;
 
@@ -146,7 +251,8 @@ export async function ficheFictive(id: number): Promise<FicheEcole> {
   const e = trouver(id);
   return {
     ecole: e,
-    administrateur: ADMINS[id] ?? null,
+    administrateur: ADMINS[id]?.[0] ?? null,
+    administrateurs: ADMINS[id] ?? [],
     utilisation: {
       comptes: e.comptes,
       connexions30Jours: e.statut === "ACTIVE" ? e.comptes.actifs * 21 : 0,
@@ -217,15 +323,7 @@ export async function creerFictive(n: NouvelleEcole): Promise<EcoleCliente> {
     logo: false,
   };
   ECOLES = [...ECOLES, creee];
-  ADMINS[creee.id] = {
-    id: creee.id * 100 + 1,
-    prenom: n.administrateur.prenom,
-    nom: n.administrateur.nom,
-    email: n.administrateur.email,
-    statut: "EN_ATTENTE_ACTIVATION",
-    derniereConnexion: null,
-    applicationEnregistree: false,
-  };
+  ADMINS[creee.id] = [enAttente(creee.id * 100 + 1, n.administrateur)];
   return creee;
 }
 

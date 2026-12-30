@@ -18,6 +18,7 @@ import {
   lireJetonRenouvellement,
 } from "@/lib/session/stockage";
 import { unSeulAppel } from "@/lib/session/un-seul-appel";
+import { retirerALaDeconnexion } from "@/modules/push/deconnexion";
 
 import * as auth from "./api";
 import type {
@@ -266,6 +267,8 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
   }, [etat, traiter]);
 
   const deconnecter = useCallback(async () => {
+    // Tant que la session est valable : la personne suivante ne reçoit pas ses push.
+    await retirerALaDeconnexion(appeler);
     const jeton = await lireJetonRenouvellement();
     if (jeton) {
       try {
@@ -275,7 +278,7 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
       }
     }
     await perdreSession();
-  }, [perdreSession]);
+  }, [appeler, perdreSession]);
 
   const changerEcole = useCallback(
     async (

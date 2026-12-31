@@ -3,6 +3,7 @@ import { useTranslations } from "use-intl";
 
 import { BarreOnglets } from "@/composants/barre-onglets";
 import { ongletsDeLaBarre, type NomOnglet } from "@/lib/permissions";
+import { usePushAuDemarrage } from "@/modules/push/use-push";
 import { useSession } from "@/modules/securite/session";
 
 /** Onglets centraux dont la route existe (maquette mobile v2) ; titres dans `ui.onglets`. */
@@ -14,10 +15,19 @@ const CENTRAUX: NomOnglet[] = ["deliberations", "imports", "comptes", "jurys", "
  * requête (A8). Barre maison (BarreOnglets) pour un rendu identique sur Android et iOS.
  */
 export default function EspaceLayout() {
-  const t = useTranslations("ui");
   const { etat } = useSession();
 
   // Gardé par la mise en page racine ; null le temps que le routeur quitte l'espace (déconnexion).
+  if (etat.statut !== "connecte") return null;
+
+  return <Onglets />;
+}
+
+/** Barre d'onglets du compte connecté ; branche aussi les notifications push (décision 0051). */
+function Onglets() {
+  const t = useTranslations("ui");
+  const { etat } = useSession();
+  usePushAuDemarrage();
   if (etat.statut !== "connecte") return null;
 
   const barre = ongletsDeLaBarre(etat.moi);

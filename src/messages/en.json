@@ -37,7 +37,19 @@
       "systemeDetail": "Follows the phone’s setting"
     },
     "langue": "Language",
-    "langueDetail": "Kept on this phone. Minutes and emails remain in French."
+    "langueDetail": "Kept on this phone. Minutes and emails remain in French.",
+    "push": {
+      "titre": "Push notifications",
+      "recevoir": "Receive notifications on this phone",
+      "actives": "On: each new notification arrives, even when the app is closed.",
+      "coupees": "Off: notifications stay in the bell.",
+      "enCours": "One moment…",
+      "indisponible": "Push notifications are not available on this device.",
+      "refusees": "Délibéra notifications are blocked in the phone settings.",
+      "reglages": "Open settings",
+      "echec": "The setting could not be saved. Try again.",
+      "detail": "Setting specific to this phone and your account. It is removed at sign-out and restored at the next sign-in."
+    }
   },
   "auth": {
     "delibera": "Délibéra",

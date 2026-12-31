@@ -37,7 +37,19 @@
       "systemeDetail": "Suit le réglage du téléphone"
     },
     "langue": "Langue",
-    "langueDetail": "Gardée sur ce téléphone. Les procès-verbaux et les e-mails restent en français."
+    "langueDetail": "Gardée sur ce téléphone. Les procès-verbaux et les e-mails restent en français.",
+    "push": {
+      "titre": "Notifications push",
+      "recevoir": "Recevoir les notifications sur ce téléphone",
+      "actives": "Activées : chaque nouvelle notification arrive, même application fermée.",
+      "coupees": "Coupées : les notifications restent dans la cloche.",
+      "enCours": "Un instant…",
+      "indisponible": "Les notifications push ne sont pas disponibles sur cet appareil.",
+      "refusees": "Les notifications de Délibéra sont refusées dans les réglages du téléphone.",
+      "reglages": "Ouvrir les réglages",
+      "echec": "Le réglage n’a pas pu être enregistré. Réessayez.",
+      "detail": "Réglage propre à ce téléphone et à votre compte. Il est retiré à la déconnexion et repris à la connexion suivante."
+    }
   },
   "auth": {
     "delibera": "Délibéra",

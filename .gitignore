@@ -44,3 +44,6 @@ example
 
 # configuration locale
 .env
+
+# Configuration Firebase (FCM) : secret EAS GOOGLE_SERVICES_JSON, jamais dans le dépôt public
+google-services.json

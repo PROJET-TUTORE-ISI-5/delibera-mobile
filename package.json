@@ -8,6 +8,7 @@
     "@formatjs/intl-pluralrules": "^8.0.0",
     "@tanstack/react-query": "^5.108.7",
     "expo": "~58.1.2",
+    "expo-build-properties": "~58.0.12",
     "expo-constants": "~58.0.16",
     "expo-device": "~58.0.5",
     "expo-document-picker": "~58.0.5",

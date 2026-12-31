@@ -593,7 +593,7 @@ export function OptionCase(props: PropsOption) {
 const TONS = {
   vert: { fond: "bg-status-success-soft", texte: "text-badge-green", point: "bg-badge-green" },
   orange: { fond: "bg-status-warning-soft", texte: "text-badge-orange", point: "bg-badge-orange" },
-  rouge: { fond: "bg-status-danger-soft", texte: "rouge", point: "bg-badge-red" },
+  rouge: { fond: "bg-status-danger-soft", texte: "text-badge-red", point: "bg-badge-red" },
   bleu: { fond: "bg-brand-blue-soft", texte: "text-badge-blue", point: "bg-badge-blue" },
   neutre: { fond: "bg-bg-inset", texte: "text-badge-neutral", point: "bg-badge-neutral" },
   // Absent du kit mobile, repris de Délibéra UI (Badge « violet ») pour Bloqué pour dette.

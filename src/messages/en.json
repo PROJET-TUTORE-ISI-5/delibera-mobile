@@ -37,7 +37,19 @@
       "systemeDetail": "Follows the phone’s setting"
     },
     "langue": "Language",
-    "langueDetail": "Kept on this phone. Minutes and emails remain in French."
+    "langueDetail": "Kept on this phone. Minutes and emails remain in French.",
+    "push": {
+      "titre": "Push notifications",
+      "recevoir": "Receive notifications on this phone",
+      "actives": "On: each new notification arrives, even when the app is closed.",
+      "coupees": "Off: notifications stay in the bell.",
+      "enCours": "One moment…",
+      "indisponible": "Push notifications are not available on this device.",
+      "refusees": "Délibéra notifications are blocked in the phone settings.",
+      "reglages": "Open settings",
+      "echec": "The setting could not be saved. Try again.",
+      "detail": "Setting specific to this phone and your account. It is removed at sign-out and restored at the next sign-in."
+    }
   },
   "auth": {
     "delibera": "Délibéra",
@@ -126,7 +138,8 @@
     "modeFictifCode": "Demo mode: code {code}. An address containing “email” simulates the code received by email.",
     "piedConnexion": "Deliberation platform · v{version}",
     "premiereConnexion": "First sign-in: activate your account with the link received by email, on the Délibéra website.",
-    "modeFictifConnexion": "Demo mode: jury@…, gestion@…, admin@…, audit@… or plateforme@… for a profile, any other address for jury, management and audit; any password; verification code {code}."
+    "modeFictifConnexion": "Demo mode: jury@…, gestion@…, admin@…, audit@… or plateforme@… for a profile, any other address for jury, management and audit; any password; verification code {code}.",
+    "espaceEtudiant": "I am a student"
   },
   "ui": {
     "retour": "Back",
@@ -542,7 +555,61 @@
     "regleVersion": " · version {version}",
     "membresNombre": "Members · {n}",
     "aucun": "None",
-    "pvNumeroVersion": "{numero} · v{version}"
+    "pvNumeroVersion": "{numero} · v{version}",
+    "controles": {
+      "titres": {
+        "OUVERTURE_SEANCE": "Ready to open the session?",
+        "CLOTURE": "Ready to close?",
+        "PUBLICATION": "Ready to publish?"
+      },
+      "pret": "Ready",
+      "pasPret": "Not ready yet",
+      "avertissement": "To check, not blocking",
+      "libelles": {
+        "PRE_DELIBERATION_ABSENTE": "Pre-deliberation run",
+        "JURY_NON_CONSTITUE": "Jury formed, with its chair",
+        "NOTES_SIGNALEES": "No flagged resit mark pending",
+        "DOSSIERS_EN_ATTENTE": "Every case to deliberate has a decision",
+        "INSCRITS_SANS_SITUATION": "Every enrolled student has a result",
+        "JURY_INACTIF": "Every jury member has an active account",
+        "DECISIONS_ECARTEES": "Decisions match the computed proposal",
+        "RELEVEMENTS_NOMBREUX": "No more than 3 mark adjustments per student",
+        "PV_NON_SIGNE": "Minutes signed by the chair after closing"
+      },
+      "aides": {
+        "PRE_DELIBERATION_ABSENTE": "Run the pre-deliberation.",
+        "JURY_NON_CONSTITUE": "Form the jury before opening the session.",
+        "NOTES_SIGNALEES": "Confirm or exclude them in “Resit results”: once the session is open, they can no longer be handled.",
+        "DOSSIERS_EN_ATTENTE": "The jury must decide on each one.",
+        "INSCRITS_SANS_SITUATION": "Run the pre-deliberation again.",
+        "JURY_INACTIF": "An account is deactivated or no longer belongs to the school: replace this member in the jury.",
+        "DECISIONS_ECARTEES": "Some jury decisions differ from the computed proposal.",
+        "RELEVEMENTS_NOMBREUX": "Some students have more than 3 mark adjustments.",
+        "PV_NON_SIGNE": "Generate the minutes after closing, then have the chair sign them."
+      }
+    },
+    "comparaison": {
+      "titre": "Comparison with {annee}",
+      "ligne": "{maintenant}% · {avant}% · {ecart} pt",
+      "effectifs": "This year · previous year · gap, out of {maintenant} and {avant} results."
+    },
+    "simulation": {
+      "ouvrir": "Simulate thresholds",
+      "titre": "Simulate thresholds",
+      "description": "Change a threshold to see which proposals would change. Nothing is saved.",
+      "regle": "Rule {code} v{version}",
+      "valeur": "Threshold",
+      "seuilLimite": "Limit threshold",
+      "nombreAttendu": "Enter numbers (limit threshold: empty for none).",
+      "aucunChangement": "Change at least one threshold before simulating.",
+      "effet": "Proposals: current → simulated",
+      "avantApres": "{avant} → {apres}",
+      "aucunEtudiant": "No student's proposal changes.",
+      "changement": "{nom}: {avant} → {apres}",
+      "rienEnregistre": "Nothing was saved; jury decisions do not change.",
+      "simuler": "Simulate",
+      "fermer": "Close"
+    }
   },
   "comptes": {
     "statuts": {
@@ -881,5 +948,84 @@
     "minutes": "{n} min ago",
     "heures": "{n} h ago",
     "hier": "yesterday"
+  },
+  "etudiant": {
+    "acces": {
+      "connexionTitre": "Student space",
+      "connexionIntroduction": "See your published results, your transcript and your complaints.",
+      "ecole": "School code",
+      "ecoleAide": "It is printed on the sheet your school gave you.",
+      "matricule": "Student ID",
+      "motDePasse": "Password",
+      "seConnecter": "Sign in",
+      "jAiUnCode": "I received an activation code",
+      "oubli": "Forgot your password? Ask your school for a new activation code.",
+      "espacePersonnel": "I am a staff member",
+      "sessionExpiree": "Your session has expired. Sign in again.",
+      "champsRequis": "Fill in every field.",
+      "activationTitre": "Activate my space",
+      "activationIntroduction": "Enter the code your school gave you, then choose your password. The code works only once.",
+      "code": "Activation code",
+      "activer": "Activate and sign in",
+      "dejaActive": "I already have a password",
+      "modeFictif": "Demo mode: code {code}, any school and student ID."
+    },
+    "onglets": {
+      "resultats": "Results",
+      "dettes": "Retakes",
+      "reclamations": "Complaints",
+      "profil": "Profile",
+      "reclamation": "Complaint"
+    },
+    "resultats": {
+      "titre": "My results",
+      "aucuneAnnee": "No enrolment recorded.",
+      "nonPublie": "This year’s results are not published yet.",
+      "enRevision": "This year’s results are being revised after a complaint.",
+      "moyenne": "Average",
+      "creditsAnnee": "Credits this year",
+      "creditsCumules": "Total credits",
+      "releve": "Open the transcript",
+      "reclamer": "File a complaint",
+      "delai": "Until {date}",
+      "delaiPasse": "The complaint period is over."
+    },
+    "reclamation": {
+      "titre": "New complaint",
+      "description": "Staff handle it like a complaint filed at the desk; follow its status in the Complaints tab.",
+      "ec": "Course concerned",
+      "toutLeResultat": "The year’s result",
+      "objet": "Subject",
+      "motif": "Reason",
+      "deposer": "File",
+      "champsRequis": "Fill in the subject and the reason.",
+      "impossible": "This year can no longer be the subject of a complaint."
+    },
+    "dettes": {
+      "titre": "Courses to retake",
+      "aucune": "Nothing to retake",
+      "aucuneDetail": "You have no course to retake.",
+      "resume": "{nombre} course(s) · {credits} credits to retake",
+      "credits": "{credits} cr."
+    },
+    "reclamations": {
+      "titre": "Complaints",
+      "aucune": "No complaint",
+      "aucuneDetail": "From Results, you can file one during the period after publication.",
+      "deposeeLe": "Filed on {date}",
+      "issue": "Outcome:",
+      "statuts": {
+        "RECUE": "Received",
+        "EN_INSTRUCTION": "Under review",
+        "ACCEPTEE": "Accepted",
+        "REJETEE": "Rejected"
+      }
+    },
+    "profil": {
+      "matricule": "Student ID",
+      "ecole": "School",
+      "oubli": "Forgot your password: your school gives you a new activation code.",
+      "deconnexion": "Sign out"
+    }
   }
 }

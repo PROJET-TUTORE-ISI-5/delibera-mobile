@@ -104,6 +104,13 @@ export default function Connexion() {
         {t("premiereConnexion")}
       </Alerte>
 
+      {/* Espace étudiant (décision 0048 de l'API) : session à part, par matricule. */}
+      <Bouton
+        libelle={t("espaceEtudiant")}
+        variante="secondaire"
+        onPress={() => router.push("/etudiant-connexion")}
+      />
+
       {config.modeFictif ? (
         <Alerte ton="neutre">
           {t("modeFictifConnexion", { code: CODE_FICTIF })}

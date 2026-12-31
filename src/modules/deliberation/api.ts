@@ -26,9 +26,14 @@ import {
   syntheseFictive,
   validerFictif,
 } from "./fictif";
+import { controlesFictifs } from "./fictif-controles";
+import { simulationFictive } from "./fictif-simulation";
 import { FILTRES_DELIBERATIONS, type FiltreDeliberations } from "./libelles";
 import { libelleDeliberation } from "./reperes";
 import type {
+  ControlesDeliberation,
+  SeuilSimule,
+  SimulationDeliberation,
   CompteDesignable,
   DeliberationVue,
   DonneesDecision,
@@ -138,6 +143,37 @@ export function lireSynthese(
 ): Promise<SyntheseDeliberation> {
   if (config.modeFictif) return syntheseFictive(id);
   return appeler<SyntheseDeliberation>(`/deliberations/${id}/synthese`);
+}
+
+/** GET /deliberations/{id}/controles : « Prêt à clôturer ? » (décision 0046). */
+export function lireControles(
+  appeler: AppelAuthentifie,
+  id: number,
+): Promise<ControlesDeliberation> {
+  if (config.modeFictif) return controlesFictifs(id);
+  return appeler<ControlesDeliberation>(`/deliberations/${id}/controles`);
+}
+
+/** GET /deliberations/{id}/simulation : règles figées et propositions actuelles (0047). */
+export function lireSimulation(
+  appeler: AppelAuthentifie,
+  id: number,
+): Promise<SimulationDeliberation> {
+  if (config.modeFictif) return simulationFictive(id);
+  return appeler<SimulationDeliberation>(`/deliberations/${id}/simulation`);
+}
+
+/** POST /deliberations/{id}/simulation : réévalue avec ces seuils, sans rien enregistrer. */
+export function simulerSeuils(
+  appeler: AppelAuthentifie,
+  id: number,
+  seuils: SeuilSimule[],
+): Promise<SimulationDeliberation> {
+  if (config.modeFictif) return simulationFictive(id, seuils);
+  return appeler<SimulationDeliberation>(`/deliberations/${id}/simulation`, {
+    methode: "POST",
+    corps: { seuils },
+  });
 }
 
 /** POST /deliberations/{id}/validation : valide et clôture (président du jury, DELIB_VALIDER). */

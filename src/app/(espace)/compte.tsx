@@ -1,9 +1,9 @@
 import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { Linking, View } from "react-native";
 import { useTranslations } from "use-intl";
 
-import { Alerte, Bouton, Carte, Ecran, OptionRadio, Pastille, Typo, type Ton } from "@/composants/ui";
+import { Alerte, Bouton, Carte, Ecran, OptionCase, OptionRadio, Pastille, Typo, type Ton } from "@/composants/ui";
 import { LANGUES, NOMS_LANGUES } from "@/i18n/langues";
 import { useLangue } from "@/i18n/use-langue";
 import { aujourdhuiIso, dateCourte } from "@/lib/format";
@@ -11,6 +11,7 @@ import type { Theme } from "@/lib/theme/theme";
 import { useTheme } from "@/lib/theme/use-theme";
 import { QUALITES_JURY, STATUTS_DELIBERATION } from "@/modules/deliberation/libelles";
 import type { StatutDeliberation } from "@/modules/deliberation/types";
+import { usePush } from "@/modules/push/use-push";
 import { useMoi, useSession } from "@/modules/securite/session";
 
 /** Ligne d'une carte de la maquette : trait au-dessus, libellé, détail et pastille à droite. */
@@ -50,6 +51,40 @@ function statutDe(statut: string | undefined): string | undefined {
 }
 
 const THEMES: Theme[] = ["clair", "sombre", "systeme"];
+
+/**
+ * Notifications push sur ce téléphone (décision 0051 de l'API) : au choix de chacun. Les
+ * nouvelles notifications de la cloche arrivent même application fermée.
+ */
+function CartePush() {
+  const tx = useTranslations("compte.push");
+  const push = usePush();
+  return (
+    <Carte className="gap-2">
+      <Typo style="intertitre">{tx("titre")}</Typo>
+      {push.disponible ? (
+        <OptionCase
+          libelle={tx("recevoir")}
+          description={push.enCours ? tx("enCours") : push.actif ? tx("actives") : tx("coupees")}
+          choisie={push.actif}
+          onPress={() => {
+            if (!push.enCours) void push.basculer(!push.actif);
+          }}
+        />
+      ) : (
+        <Typo style="corps">{tx("indisponible")}</Typo>
+      )}
+      {push.permission === "refusee" && !push.actif ? (
+        <Alerte ton="avertissement">{tx("refusees")}</Alerte>
+      ) : null}
+      {push.permission === "refusee" && !push.actif ? (
+        <Bouton variante="secondaire" libelle={tx("reglages")} onPress={() => void Linking.openSettings()} />
+      ) : null}
+      {push.erreur ? <Alerte ton="avertissement">{push.erreur}</Alerte> : null}
+      <Typo style="petit">{tx("detail")}</Typo>
+    </Carte>
+  );
+}
 
 /** Choix du thème (fiche 0018 du site) : appliqué aussitôt, gardé sur ce téléphone. */
 function CarteApparence() {
@@ -205,6 +240,7 @@ export default function Compte() {
         </Carte>
       ) : null}
 
+      <CartePush />
       <CarteApparence />
       <CarteLangue />
 

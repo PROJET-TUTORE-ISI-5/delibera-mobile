@@ -17,6 +17,8 @@ import {
 } from "@/composants/ui";
 import { messageErreur } from "@/lib/api/probleme";
 import { lireSynthese, validerDeliberation } from "@/modules/deliberation/api";
+import { CarteControles } from "./controles";
+import { CarteComparaison, SimulationSeuils } from "./simulation";
 import { ETATS_DECISION } from "@/modules/deliberation/libelles";
 import { libelleDeliberation } from "@/modules/deliberation/reperes";
 import type {
@@ -92,6 +94,7 @@ export function OngletSynthese({
 
   return (
     <>
+      <CarteControles deliberationId={deliberation.id} />
       <View className="flex-row gap-2">
         <Chiffre valeur={s.inscrits} legende={t("inscrits")} />
         <Chiffre valeur={s.situations} legende={t("situations")} />
@@ -118,6 +121,11 @@ export function OngletSynthese({
             {t("inscritSansSituation", { noms: noms(s.sansSituation) })}
           </Typo>
         </View>
+      ) : null}
+
+      <CarteComparaison synthese={s} />
+      {deliberation.statut === "EN_SEANCE" || deliberation.statut === "ROUVERTE" ? (
+        <SimulationSeuils deliberationId={deliberation.id} />
       ) : null}
 
       <Carte>

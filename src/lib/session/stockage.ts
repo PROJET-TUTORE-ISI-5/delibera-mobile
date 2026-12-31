@@ -36,3 +36,31 @@ export async function effacerJetonRenouvellement(): Promise<void> {
   }
   await SecureStore.deleteItemAsync(CLE, OPTIONS);
 }
+
+/**
+ * Jeton de renouvellement de l'espace étudiant (décision 0048 de l'API) : même stockage sûr, clé
+ * distincte. Les deux sessions ne se mêlent jamais.
+ */
+const CLE_ETUDIANT = "delibera.etudiant.jetonRenouvellement";
+let memoireWebEtudiant: string | null = null;
+
+export async function lireJetonEtudiant(): Promise<string | null> {
+  if (Platform.OS === "web") return memoireWebEtudiant;
+  return SecureStore.getItemAsync(CLE_ETUDIANT, OPTIONS);
+}
+
+export async function enregistrerJetonEtudiant(jeton: string): Promise<void> {
+  if (Platform.OS === "web") {
+    memoireWebEtudiant = jeton;
+    return;
+  }
+  await SecureStore.setItemAsync(CLE_ETUDIANT, jeton, OPTIONS);
+}
+
+export async function effacerJetonEtudiant(): Promise<void> {
+  if (Platform.OS === "web") {
+    memoireWebEtudiant = null;
+    return;
+  }
+  await SecureStore.deleteItemAsync(CLE_ETUDIANT, OPTIONS);
+}

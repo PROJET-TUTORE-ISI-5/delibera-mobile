@@ -17,6 +17,7 @@ import { EcranReprise } from "@/composants/acces";
 import { FournisseurLangue } from "@/i18n/fournisseur";
 import { useLangueChargee } from "@/i18n/use-langue";
 import { useThemeCharge } from "@/lib/theme/use-theme";
+import { FournisseurSessionEtudiant, useSessionEtudiant } from "@/modules/portail/session";
 import { FournisseurSession, useSession } from "@/modules/securite/session";
 
 SplashScreen.preventAutoHideAsync();
@@ -31,6 +32,10 @@ const DELAI_REPRISE_LENTE = 1500;
  */
 function Navigation() {
   const { etat } = useSession();
+  // Espace étudiant (décision 0048 de l'API) : session à part, ouverte seulement hors session du
+  // personnel.
+  const { etat: etatEtudiant } = useSessionEtudiant();
+  const etudiant = etatEtudiant.statut === "connecte";
   // Inter, police de la maquette : seules les quatre graisses utilisées sont embarquées.
   const [policesChargees, erreurPolices] = useFonts({
     Inter_400Regular,
@@ -45,7 +50,7 @@ function Navigation() {
   // Langue choisie dans Mon compte (sinon celle du téléphone) : lue avant le premier écran.
   const langueChargee = useLangueChargee();
   const theme = themeCharge && langueChargee;
-  const reprise = etat.statut === "chargement";
+  const reprise = etat.statut === "chargement" || etatEtudiant.statut === "chargement";
   const pret = polices && theme && !reprise;
   // Reprise lente : au-delà de DELAI_REPRISE_LENTE, l'écran système cède la place à EcranReprise.
   const [lente, setLente] = useState(false);
@@ -74,9 +79,14 @@ function Navigation() {
       <Stack.Protected guard={etat.statut === "etape"}>
         <Stack.Screen name="code" />
       </Stack.Protected>
-      <Stack.Protected guard={etat.statut === "deconnecte"}>
+      <Stack.Protected guard={etat.statut === "deconnecte" && etudiant}>
+        <Stack.Screen name="etudiant" />
+      </Stack.Protected>
+      <Stack.Protected guard={etat.statut === "deconnecte" && !etudiant}>
         <Stack.Screen name="connexion" />
         <Stack.Screen name="mot-de-passe-oublie" />
+        <Stack.Screen name="etudiant-connexion" />
+        <Stack.Screen name="etudiant-activation" />
       </Stack.Protected>
       {/* Lien de l'e-mail (delibera://reinitialisation?jeton=…) : ouvert quel que soit l'état. */}
       <Stack.Screen name="reinitialisation" />
@@ -98,10 +108,12 @@ export default function RacineLayout() {
     <QueryClientProvider client={client}>
       <FournisseurLangue>
         <FournisseurSession>
-          <ThemeProvider value={schema === "dark" ? DarkTheme : DefaultTheme}>
-            <StatusBar style="auto" />
-            <Navigation />
-          </ThemeProvider>
+          <FournisseurSessionEtudiant>
+            <ThemeProvider value={schema === "dark" ? DarkTheme : DefaultTheme}>
+              <StatusBar style="auto" />
+              <Navigation />
+            </ThemeProvider>
+          </FournisseurSessionEtudiant>
         </FournisseurSession>
       </FournisseurLangue>
     </QueryClientProvider>

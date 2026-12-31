@@ -42,11 +42,18 @@
       ],
       "expo-secure-store",
       "expo-sharing",
-      "expo-localization"
+      "expo-localization",
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "e125120c-3de4-4931-9e9e-139d25e03c1a"
+      }
+    },
+    "owner": "ivanngandjui22"
   }
 }

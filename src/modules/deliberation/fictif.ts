@@ -666,6 +666,20 @@ export async function syntheseFictive(
     validable:
       (d.statut === "EN_SEANCE" || d.statut === "ROUVERTE") &&
       enAttente.length === 0,
+    // N-1 fictive (décision 0047) : même effectif, un admis de plus et un ajourné de moins.
+    anneePrecedente:
+      liste.length > 0
+        ? {
+            deliberationId: 1000 + id,
+            anneeCode: "2025-2026",
+            situations: liste.length,
+            parResultat: {
+              ...parResultat,
+              ADMIS: (parResultat.ADMIS ?? 0) + 1,
+              AJOURNE: Math.max(0, (parResultat.AJOURNE ?? 0) - 1),
+            },
+          }
+        : null,
   };
 }
 

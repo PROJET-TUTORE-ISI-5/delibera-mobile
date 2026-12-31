@@ -37,7 +37,19 @@
       "systemeDetail": "Suit le réglage du téléphone"
     },
     "langue": "Langue",
-    "langueDetail": "Gardée sur ce téléphone. Les procès-verbaux et les e-mails restent en français."
+    "langueDetail": "Gardée sur ce téléphone. Les procès-verbaux et les e-mails restent en français.",
+    "push": {
+      "titre": "Notifications push",
+      "recevoir": "Recevoir les notifications sur ce téléphone",
+      "actives": "Activées : chaque nouvelle notification arrive, même application fermée.",
+      "coupees": "Coupées : les notifications restent dans la cloche.",
+      "enCours": "Un instant…",
+      "indisponible": "Les notifications push ne sont pas disponibles sur cet appareil.",
+      "refusees": "Les notifications de Délibéra sont refusées dans les réglages du téléphone.",
+      "reglages": "Ouvrir les réglages",
+      "echec": "Le réglage n’a pas pu être enregistré. Réessayez.",
+      "detail": "Réglage propre à ce téléphone et à votre compte. Il est retiré à la déconnexion et repris à la connexion suivante."
+    }
   },
   "auth": {
     "delibera": "Délibéra",
@@ -126,7 +138,8 @@
     "modeFictifCode": "Mode fictif : code {code}. Une adresse qui contient « email » simule le code reçu par e-mail.",
     "piedConnexion": "Plateforme de délibération · v{version}",
     "premiereConnexion": "Première connexion : activez votre compte avec le lien reçu par e-mail, sur le site web de Délibéra.",
-    "modeFictifConnexion": "Mode fictif : jury@…, gestion@…, admin@…, audit@… ou plateforme@… pour un profil, toute autre adresse pour jury, gestion et audit ; mot de passe quelconque ; code de vérification {code}."
+    "modeFictifConnexion": "Mode fictif : jury@…, gestion@…, admin@…, audit@… ou plateforme@… pour un profil, toute autre adresse pour jury, gestion et audit ; mot de passe quelconque ; code de vérification {code}.",
+    "espaceEtudiant": "Je suis étudiant"
   },
   "ui": {
     "retour": "Retour",
@@ -542,7 +555,61 @@
     "regleVersion": " · version {version}",
     "membresNombre": "Membres · {n}",
     "aucun": "Aucun",
-    "pvNumeroVersion": "{numero} · v{version}"
+    "pvNumeroVersion": "{numero} · v{version}",
+    "controles": {
+      "titres": {
+        "OUVERTURE_SEANCE": "Prêt à ouvrir la séance ?",
+        "CLOTURE": "Prêt à clôturer ?",
+        "PUBLICATION": "Prêt à publier ?"
+      },
+      "pret": "Prêt",
+      "pasPret": "Pas encore prêt",
+      "avertissement": "À vérifier, sans bloquer",
+      "libelles": {
+        "PRE_DELIBERATION_ABSENTE": "Pré-délibération lancée",
+        "JURY_NON_CONSTITUE": "Jury constitué, avec son président",
+        "NOTES_SIGNALEES": "Aucune note de rattrapage signalée en attente",
+        "DOSSIERS_EN_ATTENTE": "Tous les dossiers à délibérer ont une décision",
+        "INSCRITS_SANS_SITUATION": "Tous les inscrits ont une situation",
+        "JURY_INACTIF": "Tous les membres du jury ont un compte actif",
+        "DECISIONS_ECARTEES": "Décisions conformes à la proposition calculée",
+        "RELEVEMENTS_NOMBREUX": "Pas plus de 3 relèvements par étudiant",
+        "PV_NON_SIGNE": "PV signé par le président après la clôture"
+      },
+      "aides": {
+        "PRE_DELIBERATION_ABSENTE": "Lancez la pré-délibération.",
+        "JURY_NON_CONSTITUE": "Composez le jury avant d’ouvrir la séance.",
+        "NOTES_SIGNALEES": "Confirmez ou excluez-les dans « Résultats de rattrapage » : après l’ouverture de la séance, elles ne se traitent plus.",
+        "DOSSIERS_EN_ATTENTE": "Le jury doit statuer sur chacun.",
+        "INSCRITS_SANS_SITUATION": "Relancez la pré-délibération.",
+        "JURY_INACTIF": "Un compte est désactivé ou n’est plus rattaché à l’école : remplacez ce membre dans le jury.",
+        "DECISIONS_ECARTEES": "Des décisions du jury diffèrent de la proposition calculée.",
+        "RELEVEMENTS_NOMBREUX": "Des étudiants ont plus de 3 relèvements de notes.",
+        "PV_NON_SIGNE": "Générez le PV après la clôture, puis faites-le signer par le président."
+      }
+    },
+    "comparaison": {
+      "titre": "Comparaison avec {annee}",
+      "ligne": "{maintenant} % · {avant} % · {ecart} pt",
+      "effectifs": "Cette année · année précédente · écart, sur {maintenant} et {avant} situations."
+    },
+    "simulation": {
+      "ouvrir": "Simuler des seuils",
+      "titre": "Simuler des seuils",
+      "description": "Changez un seuil pour voir les propositions qui changeraient. Rien n’est enregistré.",
+      "regle": "Règle {code} v{version}",
+      "valeur": "Seuil",
+      "seuilLimite": "Seuil limite",
+      "nombreAttendu": "Saisissez des nombres (seuil limite : vide pour aucun).",
+      "aucunChangement": "Modifiez au moins un seuil avant de simuler.",
+      "effet": "Propositions : actuelles → simulées",
+      "avantApres": "{avant} → {apres}",
+      "aucunEtudiant": "Aucun étudiant ne change de proposition.",
+      "changement": "{nom} : {avant} → {apres}",
+      "rienEnregistre": "Rien n’a été enregistré ; les décisions du jury ne changent pas.",
+      "simuler": "Simuler",
+      "fermer": "Fermer"
+    }
   },
   "comptes": {
     "statuts": {
@@ -881,5 +948,84 @@
     "minutes": "il y a {n} min",
     "heures": "il y a {n} h",
     "hier": "hier"
+  },
+  "etudiant": {
+    "acces": {
+      "connexionTitre": "Espace étudiant",
+      "connexionIntroduction": "Consultez vos résultats publiés, votre relevé de notes et vos réclamations.",
+      "ecole": "Code de l’école",
+      "ecoleAide": "Il figure sur la feuille remise par votre école.",
+      "matricule": "Matricule",
+      "motDePasse": "Mot de passe",
+      "seConnecter": "Se connecter",
+      "jAiUnCode": "J’ai reçu un code d’activation",
+      "oubli": "Mot de passe oublié ? Demandez un nouveau code d’activation à votre école.",
+      "espacePersonnel": "Je fais partie du personnel",
+      "sessionExpiree": "Votre session a expiré. Reconnectez-vous.",
+      "champsRequis": "Remplissez tous les champs.",
+      "activationTitre": "Activer mon espace",
+      "activationIntroduction": "Saisissez le code remis par votre école, puis choisissez votre mot de passe. Le code ne sert qu’une fois.",
+      "code": "Code d’activation",
+      "activer": "Activer et me connecter",
+      "dejaActive": "J’ai déjà un mot de passe",
+      "modeFictif": "Mode fictif : code {code}, école et matricule quelconques."
+    },
+    "onglets": {
+      "resultats": "Résultats",
+      "dettes": "Dettes",
+      "reclamations": "Réclamations",
+      "profil": "Profil",
+      "reclamation": "Réclamation"
+    },
+    "resultats": {
+      "titre": "Mes résultats",
+      "aucuneAnnee": "Aucune inscription enregistrée.",
+      "nonPublie": "Les résultats de cette année ne sont pas encore publiés.",
+      "enRevision": "Les résultats de cette année sont en cours de révision après une réclamation.",
+      "moyenne": "Moyenne",
+      "creditsAnnee": "Crédits de l’année",
+      "creditsCumules": "Crédits cumulés",
+      "releve": "Ouvrir le relevé de notes",
+      "reclamer": "Déposer une réclamation",
+      "delai": "Jusqu’au {date}",
+      "delaiPasse": "Le délai de réclamation est passé."
+    },
+    "reclamation": {
+      "titre": "Nouvelle réclamation",
+      "description": "Le gestionnaire l’instruit comme une réclamation déposée au guichet ; vous suivez son statut dans l’onglet Réclamations.",
+      "ec": "EC concerné",
+      "toutLeResultat": "Le résultat de l’année",
+      "objet": "Objet",
+      "motif": "Motif",
+      "deposer": "Déposer",
+      "champsRequis": "Complétez l’objet et le motif.",
+      "impossible": "Cette année ne peut plus faire l’objet d’une réclamation."
+    },
+    "dettes": {
+      "titre": "Dettes à reprendre",
+      "aucune": "Aucune dette",
+      "aucuneDetail": "Vous n’avez aucun EC à reprendre.",
+      "resume": "{nombre} EC · {credits} crédits à reprendre",
+      "credits": "{credits} cr."
+    },
+    "reclamations": {
+      "titre": "Réclamations",
+      "aucune": "Aucune réclamation",
+      "aucuneDetail": "Depuis Résultats, vous pouvez réclamer pendant le délai qui suit la publication.",
+      "deposeeLe": "Déposée le {date}",
+      "issue": "Issue :",
+      "statuts": {
+        "RECUE": "Reçue",
+        "EN_INSTRUCTION": "En instruction",
+        "ACCEPTEE": "Acceptée",
+        "REJETEE": "Rejetée"
+      }
+    },
+    "profil": {
+      "matricule": "Matricule",
+      "ecole": "École",
+      "oubli": "Mot de passe oublié : votre école vous remet un nouveau code d’activation.",
+      "deconnexion": "Se déconnecter"
+    }
   }
 }

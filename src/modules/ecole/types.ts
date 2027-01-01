@@ -11,9 +11,14 @@ export type EcoleCourante = {
   nombreComptesActifs: number | null;
 };
 
-/** Logo prêt à afficher : PNG en adresse data, ou SVG (nettoyé par l'API, décision 0034). */
-export type LogoEcole =
-  { type: "png"; uri: string } | { type: "svg"; xml: string };
+/**
+ * Logo prêt à afficher : PNG en adresse data, ou SVG (nettoyé par l'API, décision 0034).
+ * `proportion` (largeur sur hauteur) : le logo peut avoir toutes proportions (décision 0052) ;
+ * absente, le logo est traité comme carré.
+ */
+export type LogoEcole = { proportion?: number } & (
+  { type: "png"; uri: string } | { type: "svg"; xml: string }
+);
 
 /** Corps de PATCH /ecoles/courante (PARAM_GERER) : un champ absent ne change pas. */
 export type ParametresEcole = {

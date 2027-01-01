@@ -1,5 +1,6 @@
 import { ErreurApi } from "@/lib/api/probleme";
 
+import { proportionSvg } from "./proportion-logo";
 import type { EcoleCourante, LogoEcole, ParametresEcole } from "./types";
 
 /** École fictive (mode fictif seulement), sans logo au départ : l'en-tête montre le sigle. */
@@ -52,7 +53,10 @@ export async function deposerLogoFictif(fichier: {
   await attendre(300);
   logo =
     fichier.type === "image/svg+xml"
-      ? { type: "svg", xml: await (await fetch(fichier.uri)).text() }
+      ? await (async () => {
+          const xml = await (await fetch(fichier.uri)).text();
+          return { type: "svg" as const, xml, proportion: proportionSvg(xml) };
+        })()
       : { type: "png", uri: fichier.uri };
   ECOLE.logo = true;
   return { ...ECOLE };

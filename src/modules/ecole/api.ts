@@ -8,6 +8,7 @@ import {
   parametrerEcoleFictive,
   retirerLogoFictif,
 } from "./fictif";
+import { proportion, proportionSvg } from "./proportion-logo";
 import type {
   EcoleCourante,
   FichierLogo,
@@ -43,14 +44,29 @@ function enBase64(octets: Uint8Array): string {
 }
 
 /**
- * Le logo, PNG ou SVG (seuls formats admis par l'API), reconnu à son contenu comme le fait l'API.
- * Le client binaire ne donne pas le type : la signature PNG suffit à trancher.
+ * Le logo, PNG ou SVG (seuls formats stockés par l'API, qui convertit le JPEG en PNG), reconnu à
+ * son contenu comme le fait l'API. Le client binaire ne donne pas le type : la signature PNG
+ * suffit à trancher. La proportion vient de l'en-tête IHDR d'un PNG, de la `viewBox` d'un SVG.
  */
 export function decoderLogo(contenu: ArrayBuffer): LogoEcole {
   const octets = new Uint8Array(contenu);
-  if (estPng(octets))
-    return { type: "png", uri: `data:image/png;base64,${enBase64(octets)}` };
-  return { type: "svg", xml: new TextDecoder().decode(octets) };
+  if (estPng(octets)) {
+    const vue = new DataView(
+      octets.buffer,
+      octets.byteOffset,
+      octets.byteLength,
+    );
+    return {
+      type: "png",
+      uri: `data:image/png;base64,${enBase64(octets)}`,
+      proportion:
+        octets.length >= 24
+          ? proportion(vue.getUint32(16), vue.getUint32(20))
+          : undefined,
+    };
+  }
+  const xml = new TextDecoder().decode(octets);
+  return { type: "svg", xml, proportion: proportionSvg(xml) };
 }
 
 /** GET /ecoles/courante/logo, pour tout utilisateur de l'école. */
@@ -76,7 +92,10 @@ export function parametrerEcole(
   });
 }
 
-/** PUT /ecoles/courante/logo (multipart, partie « fichier ») : PNG ou SVG, carré, 1 Mo au plus. */
+/**
+ * PUT /ecoles/courante/logo (multipart, partie « fichier ») : PNG, JPEG ou SVG, de toutes
+ * proportions, 1 Mo au plus ; l'API réduit l'image à 512 px et la convertit en PNG (décision 0052).
+ */
 export function deposerLogo(
   appeler: AppelAuthentifie,
   fichier: FichierLogo,

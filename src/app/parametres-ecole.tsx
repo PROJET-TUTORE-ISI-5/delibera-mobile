@@ -25,12 +25,16 @@ import {
   TAILLE_MAX_LOGO,
 } from "@/modules/ecole/api";
 import type { EcoleCourante, ParametresEcole } from "@/modules/ecole/types";
+import { tailleLogo } from "@/modules/ecole/proportion-logo";
 import { useSession } from "@/modules/securite/session";
 import { useCouleurs } from "@/theme/use-couleurs";
 
-const TYPES_LOGO = ["image/png", "image/svg+xml"];
+const TYPES_LOGO = ["image/png", "image/jpeg", "image/svg+xml"];
 
-/** Aperçu 72 px du logo, ou le sigle (maquette « Paramètres de l'école »). */
+/**
+ * Aperçu du logo, 72 px de haut et large selon ses proportions (décision 0052), ou le sigle dans
+ * une tuile carrée (maquette « Paramètres de l'école »).
+ */
 function ApercuLogo({ ecole }: { ecole: EcoleCourante }) {
   const t = useTranslations("espaces");
   const { appeler } = useSession();
@@ -39,9 +43,10 @@ function ApercuLogo({ ecole }: { ecole: EcoleCourante }) {
     queryFn: () => lireLogo(appeler),
     enabled: ecole.logo,
   });
+  const taille = tailleLogo(64, logo.data?.proportion);
   return (
     <View
-      className="h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-card bg-bg-inset"
+      className="h-[72px] min-w-[72px] items-center justify-center overflow-hidden rounded-card bg-bg-inset px-1"
       accessibilityLabel={
         ecole.logo
           ? t("logoEcole")
@@ -53,15 +58,15 @@ function ApercuLogo({ ecole }: { ecole: EcoleCourante }) {
         <Image
           testID="apercu-logo"
           source={{ uri: logo.data.uri }}
-          style={{ width: 64, height: 64 }}
+          style={taille}
           resizeMode="contain"
         />
       ) : ecole.logo && logo.data?.type === "svg" ? (
         <SvgXml
           testID="apercu-logo"
           xml={logo.data.xml}
-          width={64}
-          height={64}
+          width={taille.width}
+          height={taille.height}
         />
       ) : (
         <Typo style="titre" couleur="lien">
@@ -73,8 +78,8 @@ function ApercuLogo({ ecole }: { ecole: EcoleCourante }) {
 }
 
 /**
- * Paramètres de l'école (maquette « Paramètres de l'école », PARAM_GERER) : logo (PNG ou SVG,
- * 1 Mo au plus), nom, sigle, application d'authentification exigée (décision 0038 : sinon, un
+ * Paramètres de l'école (maquette « Paramètres de l'école », PARAM_GERER) : logo (PNG, JPEG ou
+ * SVG, de toutes proportions, 1 Mo au plus), nom, sigle, application d'authentification exigée (décision 0038 : sinon, un
  * compte sans application reçoit un code par e-mail). Le code de l'école et le fuseau
  * horaire sont fixés par l'administrateur de la plateforme. Chaque modification est journalisée.
  */
@@ -136,7 +141,11 @@ export default function ParametresEcoleEcran() {
     if (!f) return;
     const type =
       f.mimeType ??
-      (f.name.toLowerCase().endsWith(".svg") ? "image/svg+xml" : "image/png");
+      (/\.svg$/i.test(f.name)
+        ? "image/svg+xml"
+        : /\.jpe?g$/i.test(f.name)
+          ? "image/jpeg"
+          : "image/png");
     if (!TYPES_LOGO.includes(type))
       return setErreurLogo(t("logoDoitEtreFichier"));
     if (f.size !== undefined && f.size > TAILLE_MAX_LOGO)
@@ -168,9 +177,7 @@ export default function ParametresEcoleEcran() {
       ) : null}
       {e ? (
         <>
-          <Alerte ton="neutre">
-            {t("reglagesAppliquentTouteEcole")}
-          </Alerte>
+          <Alerte ton="neutre">{t("reglagesAppliquentTouteEcole")}</Alerte>
           <Carte>
             <Typo style="intertitre" accessibilityRole="header">
               {t("logo")}
@@ -194,9 +201,7 @@ export default function ParametresEcoleEcran() {
                 ) : null}
               </View>
             </View>
-            <Typo style="petit">
-              {t("pngOuSvgCarre")}
-            </Typo>
+            <Typo style="petit">{t("pngOuSvgCarre")}</Typo>
             {erreurLogo ? (
               <Typo style="petit" couleur="erreur">
                 {erreurLogo}
@@ -233,9 +238,7 @@ export default function ParametresEcoleEcran() {
                 <Typo style="libelle" couleur="primaire">
                   {t("exigerApplicationAuthentification")}
                 </Typo>
-                <Typo style="petit">
-                  {t("codeToujoursDemandeCelui")}
-                </Typo>
+                <Typo style="petit">{t("codeToujoursDemandeCelui")}</Typo>
               </View>
               <Switch
                 accessibilityLabel={t("exigerApplicationAuthentification")}
@@ -249,9 +252,7 @@ export default function ParametresEcoleEcran() {
               />
             </View>
           </Carte>
-          <Typo style="petit">
-            {t("codeEcoleFixe", { code: e.code })}
-          </Typo>
+          <Typo style="petit">{t("codeEcoleFixe", { code: e.code })}</Typo>
           {enregistrement.isSuccess && !aEnregistrer ? (
             <Alerte ton="info">{t("parametresEnregistres")}</Alerte>
           ) : null}

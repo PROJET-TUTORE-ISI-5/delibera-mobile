@@ -11,14 +11,15 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
  * - En local, `google-services.json` à la racine, ignoré par git.
  * - Sans l'un ni l'autre, l'application se construit, mais sans push sur Android.
  *
- * Profil EAS « preview » (APK de test interne) : il parle à une API de test servie en http, ce
- * qu'Android refuse par défaut. Le http n'est autorisé que dans ce profil, jamais en production.
+ * API : https://api.delibera.space (décision 0053 de l'API) dans les profils « preview » et
+ * « production ». Android refuse le http par défaut : il n'est autorisé que pour un APK de test
+ * interne (« preview ») qui viserait encore une API en http, jamais en production.
  */
 export default ({ config }: ConfigContext): ExpoConfig => {
   const fichier =
     process.env.GOOGLE_SERVICES_JSON ??
     (existsSync("./google-services.json") ? "./google-services.json" : undefined);
-  const httpPermis = process.env.EXPO_PUBLIC_PROFIL === "preview";
+  const httpPermis = permettreHttp(process.env.EXPO_PUBLIC_PROFIL, process.env.EXPO_PUBLIC_API_URL);
   return {
     ...(config as ExpoConfig),
     android: {
@@ -33,3 +34,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ],
   };
 };
+
+/** Le http en clair : seulement pour un APK de test interne qui vise une API en http. */
+export function permettreHttp(profil: string | undefined, apiUrl: string | undefined): boolean {
+  return profil === "preview" && (apiUrl ?? "").startsWith("http://");
+}
